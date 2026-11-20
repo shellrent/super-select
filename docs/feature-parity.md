@@ -48,7 +48,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `header` | Intestazione del menu con pulsante di chiusura | | Da fare | |
 | `liveSearch` | Campo di ricerca nel menu | ✓ (`data-live-search`) | Da fare | |
 | `liveSearchPlaceholder` | Placeholder del campo di ricerca | | Da fare | |
-| `liveSearchNormalize` | Ricerca senza accenti | | Da fare | Proposta: attiva di default |
+| `liveSearchNormalize` | Ricerca senza accenti | | Da fare | Attiva di default (decisione del 2026-11-20) |
 | `liveSearchStyle` | `contains` o `startsWith` | | Da fare | |
 | `actionsBox` | "Seleziona tutto" e "Deseleziona tutto" nelle multiple | ✓ | Da fare | |
 | `iconBase`, `tickIcon`, `showTick` | Icona di spunta, anche nelle singole | ✓ (`icon`, `wb-check`) | Da fare | Spunta come SVG del tema, icona sostituibile |

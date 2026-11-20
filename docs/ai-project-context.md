@@ -46,7 +46,7 @@ la sua adozione nel Manager.
 
 ### Decisioni del 2026-11-20
 
-Prese dal manutentore dopo l'inizializzazione del repository.
+Prese dal manutentore dopo l'inizializzazione del repository. Non restano proposte aperte.
 
 | Tema | Decisione |
 | --- | --- |
@@ -57,20 +57,13 @@ Prese dal manutentore dopo l'inizializzazione del repository.
 | Inizializzazione | Il modello della [#24](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/24) di Tick Tock Picker: `init(root)`, automatica al `DOMContentLoaded`, opt-out `data-super-select-no-auto-init`, listener globali alla prima istanza |
 | Posizionamento | Come Tick Tock Picker: Popper (`@popperjs/core`) come peer dependency, bundle UMD `.bundle` che lo include, opzione `container`. L'uso del top layer (Popover API) si valuta nel task del menu |
 | Codice di base | Ripreso da Tick Tock Picker e adattato, senza il codice morto della sua [#7](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/7). Più avanti diventa un pacchetto esterno comune ai due progetti, con un piccolo refactor anche di Tick Tock Picker ([tick-tock-picker#28](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/28)) |
+| Nomi delle opzioni | Quelli di bootstrap-select dove il concetto è lo stesso (`liveSearch`, `actionsBox`, `maxOptions`, `selectedTextFormat`…); quelli di select2, tagsinput e typeahead per le altre modalità, raggruppati (`remote`, `tags`, `autocomplete`) |
+| Modalità | Scelta dall'elemento e dalle opzioni, senza un'opzione `mode`: `<select>` = tendina; con `remote` = ricerca remota; `<input>` con `tags` = tag; con `autocomplete` = autocompletamento |
+| Ricerca senza accenti | Attiva di default (`liveSearchNormalize: true`), diversamente dall'originale |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
 controlla la loro evoluzione prima di riprendere una parte comune.
-
-## Proposte da confermare
-
-Scelte iniziali ancora da confermare con il manutentore prima di costruirci sopra.
-
-| Tema | Proposta | Alternativa |
-| --- | --- | --- |
-| Nomi delle opzioni | Quelli di bootstrap-select dove il concetto è lo stesso (`liveSearch`, `actionsBox`, `maxOptions`, `selectedTextFormat`…); quelli di select2, tagsinput e typeahead per le altre modalità, raggruppati (`remote`, `tags`, `autocomplete`) | Nomi nuovi |
-| Modalità | Scelta dall'elemento e dalle opzioni: `<select>` = tendina; con `remote` = ricerca remota; `<input>` con `tags` = tag; con `autocomplete` = autocompletamento | Opzione esplicita `mode` |
-| Ricerca senza accenti | Attiva di default (`liveSearchNormalize: true`) | Default dell'originale (`false`) |
 
 ## Mappa dei sorgenti
 
@@ -103,33 +96,32 @@ Scelte iniziali ancora da confermare con il manutentore prima di costruirci sopr
 Proposta di task, da trasformare in issue GitLab. Ogni task aggiorna il documento dei
 requisiti, i test e, quando il comportamento è stabile, il relativo contratto in `docs/`.
 
-1. **Decisioni iniziali:** confermare le proposte ancora aperte.
-2. **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
+1. **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
    registro delle istanze, configurazione da JS e da attributi, sanitizer, `ResourceScope`),
    `init(root)`, registrazione jQuery automatica, Popper; pagina di confronto locale con
    gli originali.
-3. **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
+2. **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
    icone, placeholder, disabilitati; tastiera e ARIA; posizionamento e `windowPadding`.
-4. **Ricerca interna:** `liveSearch`, `contains`/`startsWith`, normalizzazione, `data-tokens`,
+3. **Ricerca interna:** `liveSearch`, `contains`/`startsWith`, normalizzazione, `data-tokens`,
    messaggio senza risultati.
-5. **Tendina multipla:** formati del testo selezionato, `maxOptions` anche per gruppo,
+4. **Tendina multipla:** formati del testo selezionato, `maxOptions` anche per gruppo,
    "Seleziona tutto", pulsante di chiusura, spunta.
-6. **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
+5. **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
    `render`, valore da script, reset, `disabled`, `required`, `dispose`, contenuto
    aggiunto dopo.
-7. **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
+6. **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
    Bootstrap, chiaro/scuro, RTL, taglie, movimento ridotto, axe.
-8. **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
+7. **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
    paginazione, adattatori, header), risultati con HTML, svuotamento, valori iniziali.
-9. **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
+8. **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
    da virgole, tag su `<select multiple>`, suggerimenti.
-10. **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
+9. **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
     evidenziazione, hint, selezione obbligata.
-11. **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
-12. **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
+10. **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
+11. **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
     contratti in `docs/`, `CHANGELOG.md`.
-13. **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
-14. **Più avanti:** modalità tendina con `appearance: base-select` quando tutti i browser
+12. **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
+13. **Più avanti:** modalità tendina con `appearance: base-select` quando tutti i browser
     usati la supportano.
 
 ## Uso nel Manager
