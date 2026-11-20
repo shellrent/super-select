@@ -35,7 +35,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `doneButton`, `doneButtonText` | Pulsante di chiusura in fondo al menu | | Da fare | |
 | `multipleSeparator` | Separatore dei valori sul bottone (default `, `) | | Da fare | |
 | `styleBase`, `style` | Classi del bottone | ✓ (`btn-select`) | Da fare | Classi `super-select-*`; classi aggiuntive configurabili |
-| `size` | Altezza del menu: `auto`, numero di option visibili, `false` | | Da fare | |
+| `size` | Altezza del menu: `auto`, numero di option visibili, `false` | | Da fare | La taglia del campo è `fieldSize` |
 | `title` | Testo del bottone al posto del placeholder | | Da fare | Anche attributo `title` della select |
 | `selectedTextFormat` | `values`, `static`, `count`, `count > N` | | Da fare | |
 | `width` | `auto`, `fit`, valore CSS, `false` | | Da fare | |

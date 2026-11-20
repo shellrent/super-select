@@ -58,8 +58,9 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 | Posizionamento | Come Tick Tock Picker: Popper (`@popperjs/core`) come peer dependency, bundle UMD `.bundle` che lo include, opzione `container`. L'uso del top layer (Popover API) si valuta nel task del menu |
 | Codice di base | Ripreso da Tick Tock Picker e adattato, senza il codice morto della sua [#7](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/7). Più avanti diventa un pacchetto esterno comune ai due progetti, con un piccolo refactor anche di Tick Tock Picker ([tick-tock-picker#28](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/28)) |
 | Nomi delle opzioni | Quelli di bootstrap-select dove il concetto è lo stesso (`liveSearch`, `actionsBox`, `maxOptions`, `selectedTextFormat`…); quelli di select2, tagsinput e typeahead per le altre modalità, raggruppati (`remote`, `tags`, `autocomplete`) |
-| Modalità | Scelta dall'elemento e dalle opzioni, senza un'opzione `mode`: `<select>` = tendina; con `remote` = ricerca remota; `<input>` con `tags` = tag; con `autocomplete` = autocompletamento |
+| Modalità | Scelta dall'elemento e dalle opzioni, senza un'opzione `mode`: `<select>` = tendina; con `remote` = ricerca remota; `<input>` o `<select multiple>` con `tags` = tag (come tagsinput su una select); con `autocomplete` = autocompletamento |
 | Ricerca senza accenti | Attiva di default (`liveSearchNormalize: true`), diversamente dall'originale |
+| Taglia del campo | Opzione `fieldSize` (`'sm'`, `'lg'`), oltre alle classi di taglia di Bootstrap lette come l'originale; `size` resta il numero di option visibili nel menu, come in bootstrap-select |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
