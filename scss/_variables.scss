@@ -1,0 +1,38 @@
+// Public CSS names are fixed; Sass configuration changes values, not the namespace.
+// Every configurable default ends with !default. Component variables (toggle, menu,
+// options, search, tags, suggestions) are added by the task that introduces the
+// component, together with the CSS that uses them: a variable without CSS is not
+// a supported option.
+$prefix: "super-select-";
+
+// Palette. Semantic tokens are inheritable CSS inputs with standalone fallbacks.
+$primary: #5856d6 !default;
+$danger: #e55353 !default;
+$success: #1b9e3e !default;
+$white: #fff !default;
+$accent-color: var(--#{$prefix}accent-color, light-dark(var(--#{$prefix}primary, #{$primary}), color-mix(in srgb, var(--#{$prefix}primary, #{$primary}) 55%, #fff))) !default;
+$body-color: var(--#{$prefix}body-color, light-dark(#212631, #dbdfe6)) !default;
+$body-bg: var(--#{$prefix}body-bg, light-dark(#fff, #212631)) !default;
+$secondary-color: var(--#{$prefix}secondary-color, light-dark(#526079, #aab3c5)) !default;
+$tertiary-color: var(--#{$prefix}tertiary-color, light-dark(#aab3c5, #6d7d9c)) !default;
+$tertiary-bg: var(--#{$prefix}tertiary-bg, light-dark(#f3f4f7, #323a49)) !default;
+$border-color: var(--#{$prefix}border-color, light-dark(#dbdfe6, #323a49)) !default;
+$border-width: var(--#{$prefix}border-width, 1px) !default;
+
+// Typography and shape.
+$font-family: var(--#{$prefix}font-family, inherit) !default;
+$font-size: var(--#{$prefix}font-size, 1rem) !default;
+$font-size-sm: .875rem !default;
+$font-size-lg: 1.25rem !default;
+$line-height: 1.5 !default;
+$spacer: 1rem !default;
+$border-radius: .375rem !default;
+$border-radius-sm: .25rem !default;
+$border-radius-lg: .5rem !default;
+
+// Focus.
+$focus-ring-box-shadow: 0 0 0 var(--#{$prefix}focus-ring-width, .25rem) var(--#{$prefix}focus-ring-color, color-mix(in srgb, var(--#{$prefix}primary, #{$primary}) 25%, transparent)) !default;
+
+// Features.
+$enable-shadows: false !default;
+$enable-rtl: false !default;

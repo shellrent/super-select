@@ -1,0 +1,161 @@
+# Contesto e stato del progetto per gli agent AI
+
+Questo documento raccoglie decisioni, stato dei lavori e problemi aperti, così che gli
+agent possano riprendere il lavoro senza dipendere dalla cronologia di una chat. Le
+istruzioni operative sono in [AGENTS.md](../AGENTS.md); comandi e output della build nel
+[README](../README.md); le funzioni da replicare nel [documento dei requisiti](feature-parity.md).
+
+## Obiettivo e decisioni concordate
+
+Super Select sostituisce, nel Manager Shellrent e in altri progetti, quattro plugin
+jQuery con un componente JavaScript senza jQuery. Nasce dalla roadmap del frontend del
+Manager ([manager-shellrent#6003](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6003)):
+[#6195](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6195)
+descrive il componente, [#6017](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6017)
+la sua adozione nel Manager.
+
+- **Perché un componente nostro.** bootstrap-select piace molto ed è usato ovunque nel
+  Manager: HTML nelle option, sia nel menu sia sul bottone; ricerca interna; aspetto
+  curato e comodo. Tom Select è stato provato e non ha convinto. select2 serve quando le
+  option sono tante e si cercano via ajax. La UX a due box affiancati di multi-select
+  non piace: nel Manager diventa una tendina multipla.
+- **Obiettivo:** replicare **completamente** bootstrap-select 1.13.14 e includere select2
+  4.0.13 (ricerca remota), bootstrap-tagsinput 0.7.1 (tag) e typeahead.js 0.11.1 con
+  Bloodhound (autocompletamento). Un solo componente con più modalità.
+- Pacchetto `@shellrent-library/super-select`, versione iniziale `0.0.1`.
+- Autore: Tobia Zanarella. Licenza: MIT, con `LICENSE` nella root.
+- Repository `git@dev-git.shellrent.com:shellrent-library/super-select.git`, progetto
+  GitLab privato ID `168`, ramo predefinito `main`.
+- **Distribuzione interna** con il registry npm di GitLab, come Tick Tock Picker:
+  `private: false`, `publishConfig.registry` del progetto, `.npmrc` con `${NPM_TOKEN}`,
+  pubblicazione manuale dalla pipeline dei tag con `CI_JOB_TOKEN`. Chi installa usa il
+  deploy token del gruppo `shellrent-library` (Syspass) e l'endpoint di gruppo.
+- **Struttura e stile come Tick Tock Picker:** sorgenti in `js/` e `scss/`, build con
+  Rollup e Sass (`build/`), tema autonomo con variabili Sass `!default` e custom property
+  `--super-select-*`, varianti predefinita, Bootstrap e RTL, test Vitest e Playwright,
+  CI con build, prove sui tre motori e pubblicazione da tag.
+- **Sviluppo in vibe coding** da parte di persone diverse: le regole stanno in
+  `AGENTS.md` e in questi documenti, non nella memoria di una chat.
+- **Plugin originali consultabili:** `npm run originals` ne scarica una copia in
+  `.cache/originals/` per studiarli. Si replica il comportamento con codice nostro,
+  secondo gli standard di questo repository (vedi `AGENTS.md`, "Plugin originali").
+- **Regole tecniche** già decise in manager-shellrent#6195: elemento nativo come fonte
+  del valore, eventi nativi, menu che non viene tagliato da modali e tabelle, pattern
+  ARIA combobox, HTML solo dal server e passato dal sanitizer, parte di rendering
+  separata per poter adottare più avanti `appearance: base-select`.
+
+### Decisioni del 2026-11-20
+
+Prese dal manutentore dopo l'inizializzazione del repository.
+
+| Tema | Decisione |
+| --- | --- |
+| Identità | Classe `SuperSelect`, `NAME = 'super-select'`, globale UMD `window.superSelect` |
+| Attributi HTML | `data-super-select` attiva il componente; `data-super-select-*` e `data-super-select-config` (JSON) lo configurano; sulle option `data-super-select-content`, `-subtext`, `-icon`, `-tokens`, `-divider`. Nessun alias degli attributi di bootstrap-select: nel Manager si aggiornano i partial |
+| Eventi | Come Tick Tock Picker: `<evento>.super-select`, payload come proprietà dell'evento, `show`, `hide` e gli eventi "prima" cancellabili. Cathedral, nel Manager, verrà staccata da jQuery (manager-shellrent#6025): non pone vincoli sui nomi |
+| jQuery | Il modello che Tick Tock Picker adotta con la [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8), non il suo adapter separato di oggi: plugin `superSelect` registrato dal nucleo se `window.jQuery` è presente, opt-out `data-super-select-no-jquery`, `registerJQuery($)`, eventi anche ai listener jQuery, nessuna dipendenza |
+| Inizializzazione | Il modello della [#24](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/24) di Tick Tock Picker: `init(root)`, automatica al `DOMContentLoaded`, opt-out `data-super-select-no-auto-init`, listener globali alla prima istanza |
+| Posizionamento | Come Tick Tock Picker: Popper (`@popperjs/core`) come peer dependency, bundle UMD `.bundle` che lo include, opzione `container`. L'uso del top layer (Popover API) si valuta nel task del menu |
+| Codice di base | Ripreso da Tick Tock Picker e adattato, senza il codice morto della sua [#7](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/7). Più avanti diventa un pacchetto esterno comune ai due progetti, con un piccolo refactor anche di Tick Tock Picker ([tick-tock-picker#28](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/28)) |
+
+Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
+segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
+controlla la loro evoluzione prima di riprendere una parte comune.
+
+## Proposte da confermare
+
+Scelte iniziali ancora da confermare con il manutentore prima di costruirci sopra.
+
+| Tema | Proposta | Alternativa |
+| --- | --- | --- |
+| Nomi delle opzioni | Quelli di bootstrap-select dove il concetto è lo stesso (`liveSearch`, `actionsBox`, `maxOptions`, `selectedTextFormat`…); quelli di select2, tagsinput e typeahead per le altre modalità, raggruppati (`remote`, `tags`, `autocomplete`) | Nomi nuovi |
+| Modalità | Scelta dall'elemento e dalle opzioni: `<select>` = tendina; con `remote` = ricerca remota; `<input>` con `tags` = tag; con `autocomplete` = autocompletamento | Opzione esplicita `mode` |
+| Ricerca senza accenti | Attiva di default (`liveSearchNormalize: true`) | Default dell'originale (`false`) |
+
+## Mappa dei sorgenti
+
+| Percorso | Contenuto |
+| --- | --- |
+| `js/index.esm.js` | Entry point ESM/CommonJS, solo export nominati (oggi `VERSION`) |
+| `js/index.umd.js` | Entry point UMD, oggetto `window.superSelect` |
+| `js/src/version.js` | Versione da `package.json` |
+| `js/src/` | Componente, `dom/` e `util/` (da creare, sul modello di Tick Tock Picker) |
+| `types/` | Dichiarazioni TypeScript scritte a mano, copiate in `dist/types/` dalla build |
+| `scss/super-select.scss`, `.rtl.scss` | Entry point del tema |
+| `scss/_variables.scss` | Default Sass e fallback dei token |
+| `scss/_base.scss` | Normalizzazione dei soli elementi con namespace e attributo del tema |
+| `scss/themes/bootstrap/` | Variante con palette ispirata a Bootstrap |
+| `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
+| `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser |
+| `tests/unit/`, `tests/browser/` | Test Vitest e Playwright |
+
+## Stato corrente
+
+- Repository inizializzato: strumenti, build, tema base, pagina di prova, CI e documentazione.
+- Verificato in locale: `npm run lint`, `npm test`, `npm run build` e le prove Playwright
+  sui tre motori passano; `npm run originals` scarica i quattro pacchetti.
+- Il componente non esiste ancora; nessuna versione pubblicata.
+- La CI non è ancora stata eseguita su GitLab: alla prima pipeline verificare il job
+  `build` (accesso al registry) e la matrice `test:browser`.
+
+## Piano di lavoro
+
+Proposta di task, da trasformare in issue GitLab. Ogni task aggiorna il documento dei
+requisiti, i test e, quando il comportamento è stabile, il relativo contratto in `docs/`.
+
+1. **Decisioni iniziali:** confermare le proposte ancora aperte.
+2. **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
+   registro delle istanze, configurazione da JS e da attributi, sanitizer, `ResourceScope`),
+   `init(root)`, registrazione jQuery automatica, Popper; pagina di confronto locale con
+   gli originali.
+3. **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
+   icone, placeholder, disabilitati; tastiera e ARIA; posizionamento e `windowPadding`.
+4. **Ricerca interna:** `liveSearch`, `contains`/`startsWith`, normalizzazione, `data-tokens`,
+   messaggio senza risultati.
+5. **Tendina multipla:** formati del testo selezionato, `maxOptions` anche per gruppo,
+   "Seleziona tutto", pulsante di chiusura, spunta.
+6. **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
+   `render`, valore da script, reset, `disabled`, `required`, `dispose`, contenuto
+   aggiunto dopo.
+7. **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
+   Bootstrap, chiaro/scuro, RTL, taglie, movimento ridotto, axe.
+8. **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
+   paginazione, adattatori, header), risultati con HTML, svuotamento, valori iniziali.
+9. **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
+   da virgole, tag su `<select multiple>`, suggerimenti.
+10. **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
+    evidenziazione, hint, selezione obbligata.
+11. **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
+12. **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
+    contratti in `docs/`, `CHANGELOG.md`.
+13. **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
+14. **Più avanti:** modalità tendina con `appearance: base-select` quando tutti i browser
+    usati la supportano.
+
+## Uso nel Manager
+
+Vincoli che arrivano da manager-shellrent#6017 e che il componente deve permettere:
+
+- **Formati delle richieste esistenti**, senza cambiare le rotte: `GET <url>?term=<testo>`
+  con risposta `[{id, text, html?}]` (select2); `?term=` con risposta di stringhe o
+  `{label, value}` (jQuery UI); testo concatenato all'URL con risposta
+  `{<campo>: [...]}` (typeahead e tagsinput).
+- **Header** `X-Requested-With: XMLHttpRequest` su ogni richiesta: senza, il router del
+  Manager non raggiunge le azioni ajax.
+- **Valore dei tag** inviato come stringa separata da virgole.
+- **Eventi ascoltati da Cathedral** (oggi `hidden.bs.select` e `autocompleteselect`):
+  Cathedral verrà staccata da jQuery (manager-shellrent#6025); nel frattempo gli eventi
+  arrivano anche ai listener jQuery grazie alla registrazione automatica.
+- **Menu dentro modali, slide panel e filtri delle tabelle**, attivazione sul contenuto
+  aggiornato via ajax.
+- **Bootstrap 4 oggi, Bootstrap 5 dopo:** il componente non dipende da nessuno dei due.
+- **CSS dei rivenditori:** il Manager ricompila i suoi CSS con i colori del rivenditore;
+  i colori del componente devono poter arrivare da variabili Sass o custom property.
+
+## Come mantenere questa documentazione
+
+- Spostare una proposta tra le decisioni solo dopo la conferma del manutentore, con la data.
+- Aggiornare "Stato corrente" quando cambia ciò che è verificato, senza registrare come
+  fatto un lavoro non provato.
+- Quando un comportamento è stabile, descriverlo in un contratto in `docs/` e qui lasciare
+  solo il rimando.

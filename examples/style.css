@@ -1,0 +1,42 @@
+/* Demo page only: not part of the package. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: light-dark(#212631, #dbdfe6);
+  background: light-dark(#f3f4f7, #1a1f29);
+  color-scheme: light dark;
+}
+
+.demo {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 48rem;
+  padding: 2rem 1rem;
+  margin: 0 auto;
+}
+
+.demo section {
+  display: grid;
+  gap: .5rem;
+  padding: 1.25rem;
+  background: light-dark(#fff, #212631);
+  border: 1px solid light-dark(#dbdfe6, #323a49);
+  border-radius: .5rem;
+}
+
+.demo h1,
+.demo h2 {
+  margin: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: .875rem;
+  color: light-dark(#526079, #aab3c5);
+}
+
+.notice {
+  padding: .75rem 1rem;
+  background: light-dark(#fff4cc, #3d3415);
+  border-radius: .375rem;
+}

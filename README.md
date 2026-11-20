@@ -1,93 +1,165 @@
-# super-select
+# Super Select
 
+`@shellrent-library/super-select`: tendina di selezione, ricerca remota, tag e
+autocompletamento in JavaScript, senza jQuery.
+Autore: Tobia Zanarella. Licenza del progetto: MIT.
 
+Il repository è sul [GitLab interno](https://dev-git.shellrent.com/shellrent-library/super-select),
+progetto privato ID `168`. Il pacchetto è configurato per il registry npm del progetto
+con `private: false`; l'accesso dipende dai permessi GitLab.
 
-## Getting started
+## Scopo
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Un solo componente, indipendente dai framework, che sostituisce quattro plugin jQuery
+usati oggi nel Manager Shellrent:
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| Plugin originale | Versione nel Manager | Cosa deve fare Super Select |
+| --- | --- | --- |
+| [bootstrap-select](https://developer.snapappointments.com/bootstrap-select/) | 1.13.14 | **Tutto quello che fa oggi**, con lo stesso aspetto e la stessa esperienza d'uso: è il riferimento principale |
+| [select2](https://select2.org/) | 4.0.13 | Ricerca remota (ajax), risultati con HTML, svuotamento, tag creati dall'utente |
+| [bootstrap-tagsinput](https://bootstrap-tagsinput.github.io/bootstrap-tagsinput/examples/) | 0.7.1 | Tag in un campo di testo, con suggerimenti |
+| [typeahead.js](https://github.com/twitter/typeahead.js) con Bloodhound | 0.11.1 | Autocompletamento di un campo di testo con suggerimenti locali o remoti |
 
-## Add your files
+L'elenco completo di opzioni, metodi, eventi e attributi da replicare è nel
+[documento dei requisiti](docs/feature-parity.md). Decisioni, architettura e piano
+di lavoro sono nel [contesto del progetto](docs/ai-project-context.md).
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Il primo utilizzatore è il Manager Shellrent:
+[manager-shellrent#6195](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6195)
+descrive il componente e
+[manager-shellrent#6017](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6017)
+la sua adozione al posto dei plugin.
 
+La struttura, la build e il tema seguono
+[Tick Tock Picker](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker):
+tema autonomo personalizzabile con variabili Sass e custom property, varianti
+predefinita, Bootstrap e RTL, output ESM, CommonJS e UMD.
+
+## Stato
+
+Progetto inizializzato: strumenti, build, tema base, pagina di prova e documentazione.
+Il componente non esiste ancora e nessuna versione è stata pubblicata.
+
+## Modalità previste
+
+| Modalità | Elemento | Sostituisce |
+| --- | --- | --- |
+| Tendina | `<select>`, singola o `multiple`, con `optgroup` | bootstrap-select (e multi-select, che nel Manager diventa una tendina multipla) |
+| Ricerca remota | `<select>` con sorgente ajax | select2 |
+| Tag | `<input>` (o `<select multiple>`) | bootstrap-tagsinput |
+| Autocompletamento | `<input>` di testo | typeahead.js e Bloodhound, autocomplete di jQuery UI |
+
+## Sviluppo locale
+
+Usare Node.js 24 LTS (`.nvmrc`) e npm. Le dipendenze sono fissate da `package-lock.json`.
+
+```sh
+nvm use
+npm ci
+npm run dev
 ```
-cd existing_repo
-git remote add origin https://dev-git.shellrent.com/shellrent-library/super-select.git
-git branch -M main
-git push -uf origin main
+
+Aprire [la pagina di prova](http://127.0.0.1:5173/examples/). Il server Vite carica
+direttamente i sorgenti JS e SCSS e aggiorna la pagina durante lo sviluppo.
+
+| Comando | Funzione |
+| --- | --- |
+| `npm run dev` / `npm start` | Server locale Vite |
+| `npm run lint` | Controlli JS e CSS/SCSS |
+| `npm test` | Test unitari Vitest |
+| `npm run test:coverage` | Test unitari con coverage di `js/src` (report in `coverage/`) |
+| `npm run test:watch` | Test unitari durante le modifiche |
+| `npm run build` | Ricrea `dist/` con JS, CSS, versioni minificate e source map |
+| `npm run build:js` / `npm run build:css` | Ricompila solo una parte, senza svuotare `dist/` |
+| `npm run test:browser` | Build e prove Playwright in Chromium |
+| `npm run test:browser:all` | Build e prove su Chromium, Firefox e WebKit |
+| `npm run check` | Lint, unitari, build e prove Chromium |
+| `npm run originals` | Scarica in `.cache/originals/` i plugin originali, per studiarli (vedi [AGENTS.md](AGENTS.md#plugin-originali)) |
+| `npm pack` | Build e creazione di un archivio npm locale |
+
+Prima delle prove browser installare i motori:
+
+```sh
+npx playwright install chromium
+# Per la matrice completa:
+npx playwright install chromium firefox webkit
 ```
 
-## Integrate with your tools
+Le prove avviano un server separato sulla porta 4183 (Tick Tock Picker usa la 4173,
+così i due progetti possono girare insieme). Su Linux, se mancano librerie di sistema,
+Playwright indica quali installare; con Node installato tramite nvm:
 
-* [Set up project integrations](https://dev-git.shellrent.com/shellrent-library/super-select/-/settings/integrations)
+```sh
+sudo env "PATH=$PATH" npx playwright install-deps chromium firefox webkit
+```
 
-## Collaborate with your team
+## Output della build
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+- `dist/js/super-select.esm.mjs` e `dist/js/super-select.cjs`: moduli ESM e CommonJS, solo export nominati.
+- `dist/js/super-select.js`: UMD, espone `window.superSelect`.
+- `dist/types/`: dichiarazioni ESM e CommonJS, scelte dagli export condizionali.
+- `dist/css/super-select.css` e `.rtl.css`: tema autonomo nelle due direzioni.
+- `dist/css/themes/bootstrap/`: variante con palette ispirata a Bootstrap, che non richiede Bootstrap.
+- Ogni output JS e CSS ha anche la versione `.min` e la source map.
 
-## Test and Deploy
+I file generati non sono versionati. Export: la root, `/css`, `/css/rtl`,
+`/css/bootstrap`, `/css/bootstrap/rtl`, i percorsi completi di `dist/` e `/scss/*`.
 
-Use the built-in continuous integration in GitLab.
+## Personalizzazione con Sass
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+L'entry point Sass è `scss/super-select.scss`. I default hanno `!default` in
+`scss/_variables.scss` e si configurano prima del primo caricamento del modulo:
 
-***
+```scss
+@use "pkg:@shellrent-library/super-select" with (
+  $primary: #12654a,
+  $border-radius: .25rem
+);
+```
 
-# Editing this README
+Oppure, senza il NodePackageImporter di Sass,
+`@use "node_modules/@shellrent-library/super-select/scss/super-select" with (…)`.
+Le classi generate usano il prefisso `super-select-` e le custom property
+`--super-select-`: si possono cambiare anche a runtime, senza ricompilare. Caricare
+una sola variante CSS; non servono Bootstrap, reset o font esterni.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Registry interno GitLab
 
-## Suggestions for a good README
+- Progetto: [shellrent-library/super-select](https://dev-git.shellrent.com/shellrent-library/super-select), ID `168`.
+- Remote SSH: `git@dev-git.shellrent.com:shellrent-library/super-select.git`.
+- Registry del progetto: `https://dev-git.shellrent.com/api/v4/projects/168/packages/npm/`.
+- `.npmrc` associa lo scope `@shellrent-library` a questo endpoint e legge il token da
+  `NPM_TOKEN`. `publishConfig.registry` fissa la stessa destinazione per la pubblicazione.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+La [pipeline](.gitlab-ci.yml) esegue lint, test unitari, build e prove sui tre motori.
+Si pubblica **solo da un tag di rilascio**, come in Tick Tock Picker:
 
-## Name
-Choose a self-explaining name for your project.
+1. In una merge request cambiare la versione senza creare il tag, per esempio
+   `npm version preminor --preid rc --no-git-tag-version` (da `0.0.1` a `0.1.0-rc.0`).
+2. Dopo il merge creare da `main` il tag `v<versione>`.
+3. Nella pipeline del tag, dopo il successo dei job, avviare a mano `publish:npm`.
+   Il job usa `CI_JOB_TOKEN` e pubblica l'archivio prodotto da `build`; fallisce se
+   il tag non corrisponde alla versione o se la versione esiste già. Le prerelease
+   vanno sul dist-tag `next`, le versioni stabili su `latest`.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+I tag `v*` vanno protetti (**Settings > Repository > Protected tags**), con creazione
+consentita solo ai Maintainer.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Installazione da un altro progetto
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Si usa il **deploy token del gruppo `shellrent-library`** con `read_package_registry`,
+salvato nel Syspass aziendale, e l'endpoint npm di gruppo, che non dipende dall'ID
+del progetto:
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```ini
+@shellrent-library:registry=https://dev-git.shellrent.com/api/v4/groups/shellrent-library/-/packages/npm/
+//dev-git.shellrent.com/api/v4/groups/shellrent-library/-/packages/npm/:_authToken=${NPM_TOKEN}
+```
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Nel progetto che usa la libreria si committano le due righe lasciando `${NPM_TOKEN}`;
+in locale e in CI `NPM_TOKEN` contiene il deploy token. Non committare mai il token.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```sh
+npm install @shellrent-library/super-select        # versione stabile (latest)
+npm install @shellrent-library/super-select@next   # release candidate
+```

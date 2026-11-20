@@ -1,0 +1,118 @@
+{
+  "name": "@shellrent-library/super-select",
+  "version": "0.0.1",
+  "private": false,
+  "description": "Framework-independent select, remote search, tags and autocomplete without jQuery.",
+  "author": "Tobia Zanarella",
+  "license": "MIT",
+  "keywords": [
+    "select",
+    "multiselect",
+    "autocomplete",
+    "tags",
+    "typeahead",
+    "javascript",
+    "scss"
+  ],
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "start": "npm run dev",
+    "dev": "vite --config vite.config.mjs",
+    "build": "node build/build.mjs",
+    "build:js": "node build/javascript.mjs",
+    "build:css": "node build/styles.mjs",
+    "lint": "npm run lint:js && npm run lint:css",
+    "lint:js": "eslint . --max-warnings 0",
+    "lint:css": "stylelint \"scss/**/*.scss\" \"examples/**/*.css\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:browser": "npm run build && playwright test --project=chromium",
+    "test:browser:all": "npm run build && playwright test",
+    "check": "npm run lint && npm test && npm run build && playwright test --project=chromium",
+    "originals": "node build/originals.mjs",
+    "prepack": "npm run build"
+  },
+  "main": "dist/js/super-select.cjs",
+  "module": "dist/js/super-select.esm.mjs",
+  "style": "dist/css/super-select.css",
+  "sass": "scss/super-select.scss",
+  "types": "dist/types/index.d.cts",
+  "files": [
+    "dist/",
+    "scss/**/*.scss",
+    "docs/*.md",
+    "!docs/ai-project-context.md",
+    "!docs/feature-parity.md"
+  ],
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.64.1",
+    "@rollup/plugin-terser": "^1.0.2",
+    "@vitest/coverage-v8": "^4.1.12",
+    "autoprefixer": "^10.6.1",
+    "cssnano": "^9.9.0",
+    "eslint": "^10.13.0",
+    "globals": "^17.13.0",
+    "postcss": "^8.5.30",
+    "postcss-scss": "^4.0.9",
+    "rollup": "^4.62.3",
+    "sass": "^1.106.1",
+    "stylelint": "^17.16.0",
+    "vite": "^8.3.5",
+    "vitest": "^4.1.10"
+  },
+  "browserslist": [
+    "defaults",
+    "not IE 11"
+  ],
+  "exports": {
+    ".": {
+      "sass": "./scss/super-select.scss",
+      "import": {
+        "types": "./dist/types/index.d.mts",
+        "default": "./dist/js/super-select.esm.mjs"
+      },
+      "require": {
+        "types": "./dist/types/index.d.cts",
+        "default": "./dist/js/super-select.cjs"
+      }
+    },
+    "./css": {
+      "types": "./dist/types/style.d.ts",
+      "default": "./dist/css/super-select.css"
+    },
+    "./css/rtl": {
+      "types": "./dist/types/style.d.ts",
+      "default": "./dist/css/super-select.rtl.css"
+    },
+    "./css/bootstrap": {
+      "types": "./dist/types/style.d.ts",
+      "default": "./dist/css/themes/bootstrap/super-select.css"
+    },
+    "./css/bootstrap/rtl": {
+      "types": "./dist/types/style.d.ts",
+      "default": "./dist/css/themes/bootstrap/super-select.rtl.css"
+    },
+    "./dist/css/*.css": {
+      "types": "./dist/types/style.d.ts",
+      "default": "./dist/css/*.css"
+    },
+    "./dist/js/*.js": "./dist/js/*.js",
+    "./scss/*": "./scss/*",
+    "./package.json": "./package.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@dev-git.shellrent.com/shellrent-library/super-select.git"
+  },
+  "homepage": "https://dev-git.shellrent.com/shellrent-library/super-select#readme",
+  "bugs": {
+    "url": "https://dev-git.shellrent.com/shellrent-library/super-select/-/issues"
+  },
+  "publishConfig": {
+    "registry": "https://dev-git.shellrent.com/api/v4/projects/168/packages/npm/"
+  }
+}

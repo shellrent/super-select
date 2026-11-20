@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Super Select — esempi locali</title>
+    <link rel="icon" href="data:,">
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <main class="demo">
+      <header>
+        <p class="eyebrow">@shellrent-library/super-select <span data-version></span></p>
+        <h1>Super Select</h1>
+        <p>Pagina di sviluppo per tendina, ricerca remota, tag e autocompletamento.</p>
+        <p class="notice">Progetto appena inizializzato: i campi qui sotto sono ancora controlli nativi. Ogni task di sviluppo li collega al componente.</p>
+      </header>
+      <section aria-labelledby="dropdown-heading" data-example="dropdown">
+        <h2 id="dropdown-heading">Tendina</h2>
+        <label for="dropdown-single">Paese</label>
+        <select id="dropdown-single" name="country">
+          <option value="">Nessuna selezione</option>
+          <optgroup label="Europa">
+            <option value="it" selected>Italia</option>
+            <option value="fr">Francia</option>
+            <option value="de">Germania</option>
+          </optgroup>
+          <optgroup label="America">
+            <option value="us">Stati Uniti</option>
+            <option value="br">Brasile</option>
+          </optgroup>
+        </select>
+        <label for="dropdown-multiple">Servizi</label>
+        <select id="dropdown-multiple" name="services[]" multiple>
+          <option value="hosting" selected>Hosting</option>
+          <option value="domain">Dominio</option>
+          <option value="mail">Posta</option>
+          <option value="vps">VPS</option>
+        </select>
+      </section>
+      <section aria-labelledby="remote-heading" data-example="remote">
+        <h2 id="remote-heading">Ricerca remota</h2>
+        <label for="remote-select">Cliente</label>
+        <select id="remote-select" name="customer"></select>
+      </section>
+      <section aria-labelledby="tags-heading" data-example="tags">
+        <h2 id="tags-heading">Tag</h2>
+        <label for="tags-input">Etichette</label>
+        <input id="tags-input" name="labels" value="priorità,rinnovo">
+      </section>
+      <section aria-labelledby="autocomplete-heading" data-example="autocomplete">
+        <h2 id="autocomplete-heading">Autocompletamento</h2>
+        <label for="autocomplete-input">Città</label>
+        <input id="autocomplete-input" name="city" autocomplete="off">
+      </section>
+    </main>
+  </body>
+</html>
