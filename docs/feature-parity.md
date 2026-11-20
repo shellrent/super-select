@@ -142,7 +142,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `closeOnSelect`, `selectOnClose`, `scrollAfterSelect` | Comportamento dopo la scelta | | Da fare | |
 | `dropdownParent` | Contenitore del menu (modali) | ✓ | Da fare | Coincide con `container` |
 | `dropdownAutoWidth`, `width` | Larghezza del menu e del campo | ✓ (`width: 100%`) | Da fare | |
-| `language` | Testi: errore, testo troppo corto o lungo, caricamento, nessun risultato, ricerca, limite | ✓ | Da fare | Testi dalla configurazione, nessun file di lingua |
+| `language` | Testi: errore, testo troppo corto o lungo, caricamento, nessun risultato, ricerca, limite | ✓ | Da fare | Dizionari italiano e inglese inclusi, testi sostituibili con `labels`, come Tick Tock Picker |
 | `dir`, `disabled`, `multiple`, `theme`, `debug` | Direzione, stato, tema | | Da fare | |
 
 ### Metodi ed eventi
@@ -203,7 +203,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | --- | --- | --- |
 | Valore sempre nell'elemento nativo, `input` e `change` nativi, invio, `FormData`, reset | ✓ | Da fare |
 | Header aggiuntivi nelle richieste (`X-Requested-With: XMLHttpRequest`) | ✓ | Da fare |
-| Testi tradotti dalla configurazione | ✓ | Da fare |
+| Testi in italiano e inglese inclusi, sostituibili con l'opzione `labels` | ✓ | Da fare |
 | Tema chiaro e scuro, variante Bootstrap, RTL | ✓ | Da fare |
 | Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Da fare |
 | Plugin jQuery `superSelect` registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery (modello della #8 di Tick Tock Picker) | ✓ | Da fare |

@@ -87,26 +87,36 @@ controlla la loro evoluzione prima di riprendere una parte comune.
 - Repository inizializzato: strumenti, build, tema base, pagina di prova, CI e documentazione.
 - Verificato in locale: `npm run lint`, `npm test`, `npm run build` e le prove Playwright
   sui tre motori passano; `npm run originals` scarica i quattro pacchetti.
-- Il componente non esiste ancora; nessuna versione pubblicata.
+- Il componente non esiste ancora; nessuna versione pubblicata. Issue scritte: #1–#5 (M1).
 - La CI non è ancora stata eseguita su GitLab: alla prima pipeline verificare il job
   `build` (accesso al registry) e la matrice `test:browser`.
 
 ## Piano di lavoro
 
-Proposta di task, da trasformare in issue GitLab. Ogni task aggiorna il documento dei
-requisiti, i test e, quando il comportamento è stabile, il relativo contratto in `docs/`.
+Task raggruppati in fasi, segnate nel titolo delle issue come in Tick Tock Picker
+(`[M1]`, `[M2]`…). Ogni task aggiorna il documento dei requisiti, i test e, quando il
+comportamento è stabile, il relativo contratto in `docs/`. Le issue si scrivono a gruppi:
+i task senza numero non hanno ancora la loro.
 
-1. **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
+| Fase | Task |
+| --- | --- |
+| M1 Fondamenta e tendina | 1–6 |
+| M2 Ricerca remota, tag, autocompletamento | 7–9 |
+| M3 jQuery e distribuzione | 10–11 |
+| M4 Release candidate e Manager | 12 |
+| Più avanti | 13 |
+
+1. [#1](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/1) **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
    registro delle istanze, configurazione da JS e da attributi, sanitizer, `ResourceScope`),
    `init(root)`, registrazione jQuery automatica, Popper; pagina di confronto locale con
    gli originali.
-2. **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
+2. [#2](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/2) **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
    icone, placeholder, disabilitati; tastiera e ARIA; posizionamento e `windowPadding`.
-3. **Ricerca interna:** `liveSearch`, `contains`/`startsWith`, normalizzazione, `data-tokens`,
+3. [#3](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/3) **Ricerca interna:** `liveSearch`, `contains`/`startsWith`, normalizzazione, `data-tokens`,
    messaggio senza risultati.
-4. **Tendina multipla:** formati del testo selezionato, `maxOptions` anche per gruppo,
+4. [#4](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/4) **Tendina multipla:** formati del testo selezionato, `maxOptions` anche per gruppo,
    "Seleziona tutto", pulsante di chiusura, spunta.
-5. **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
+5. [#5](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/5) **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
    `render`, valore da script, reset, `disabled`, `required`, `dispose`, contenuto
    aggiunto dopo.
 6. **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
