@@ -87,7 +87,7 @@ controlla la loro evoluzione prima di riprendere una parte comune.
 - Repository inizializzato: strumenti, build, tema base, pagina di prova, CI e documentazione.
 - Verificato in locale: `npm run lint`, `npm test`, `npm run build` e le prove Playwright
   sui tre motori passano; `npm run originals` scarica i quattro pacchetti.
-- Il componente non esiste ancora; nessuna versione pubblicata. Issue scritte: #1–#6 (M1) e #7–#9 (M2).
+- Il componente non esiste ancora; nessuna versione pubblicata. Piano completo nelle issue #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (sospesa finché i browser non supportano la select personalizzabile).
 - La CI non è ancora stata eseguita su GitLab: alla prima pipeline verificare il job
   `build` (accesso al registry) e la matrice `test:browser`.
 
@@ -96,7 +96,7 @@ controlla la loro evoluzione prima di riprendere una parte comune.
 Task raggruppati in fasi, segnate nel titolo delle issue come in Tick Tock Picker
 (`[M1]`, `[M2]`…). Ogni task aggiorna il documento dei requisiti, i test e, quando il
 comportamento è stabile, il relativo contratto in `docs/`. Le issue si scrivono a gruppi:
-i task senza numero non hanno ancora la loro.
+ogni task ha la sua issue.
 
 | Fase | Task |
 | --- | --- |
@@ -104,7 +104,7 @@ i task senza numero non hanno ancora la loro.
 | M2 Ricerca remota, tag, autocompletamento | 7–9 |
 | M3 jQuery e distribuzione | 10–11 |
 | M4 Release candidate e Manager | 12 |
-| Più avanti | 13 |
+| M5 Più avanti (sospeso) | 13 |
 
 1. [#1](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/1) **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
    registro delle istanze, configurazione da JS e da attributi, sanitizer, `ResourceScope`),
@@ -128,11 +128,11 @@ i task senza numero non hanno ancora la loro.
    suggerimenti arrivano con #9.
 9. [#9](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/9) **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
     evidenziazione, hint, selezione obbligata, suggerimenti nella modalità tag.
-10. **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
-11. **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
+10. [#10](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/10) **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
+11. [#11](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/11) **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
     contratti in `docs/`, `CHANGELOG.md`.
-12. **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
-13. **Più avanti:** modalità tendina con `appearance: base-select` quando tutti i browser
+12. [#12](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/12) **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
+13. [#13](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/13) **Più avanti:** modalità tendina con `appearance: base-select` quando tutti i browser
     usati la supportano.
 
 ## Uso nel Manager
