@@ -124,9 +124,10 @@ i task senza numero non hanno ancora la loro.
 7. [#7](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/7) **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
    paginazione, adattatori, header), risultati con HTML, svuotamento, valori iniziali.
 8. [#8](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/8) **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
-   da virgole, tag su `<select multiple>`, suggerimenti.
+   da virgole, tag su `<select multiple>`, valori creati dall'utente di select2; i
+   suggerimenti arrivano con #9.
 9. [#9](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/9) **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
-    evidenziazione, hint, selezione obbligata.
+    evidenziazione, hint, selezione obbligata, suggerimenti nella modalità tag.
 10. **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
 11. **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
     contratti in `docs/`, `CHANGELOG.md`.
