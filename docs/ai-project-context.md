@@ -87,7 +87,7 @@ controlla la loro evoluzione prima di riprendere una parte comune.
 - Repository inizializzato: strumenti, build, tema base, pagina di prova, CI e documentazione.
 - Verificato in locale: `npm run lint`, `npm test`, `npm run build` e le prove Playwright
   sui tre motori passano; `npm run originals` scarica i quattro pacchetti.
-- Il componente non esiste ancora; nessuna versione pubblicata. Issue scritte: #1–#5 (M1).
+- Il componente non esiste ancora; nessuna versione pubblicata. Issue scritte: #1–#6 (M1) e #7–#9 (M2).
 - La CI non è ancora stata eseguita su GitLab: alla prima pipeline verificare il job
   `build` (accesso al registry) e la matrice `test:browser`.
 
@@ -119,13 +119,13 @@ i task senza numero non hanno ancora la loro.
 5. [#5](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/5) **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
    `render`, valore da script, reset, `disabled`, `required`, `dispose`, contenuto
    aggiunto dopo.
-6. **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
+6. [#6](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/6) **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
    Bootstrap, chiaro/scuro, RTL, taglie, movimento ridotto, axe.
-7. **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
+7. [#7](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/7) **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
    paginazione, adattatori, header), risultati con HTML, svuotamento, valori iniziali.
-8. **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
+8. [#8](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/8) **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
    da virgole, tag su `<select multiple>`, suggerimenti.
-9. **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
+9. [#9](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/9) **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
     evidenziazione, hint, selezione obbligata.
 10. **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
 11. **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
