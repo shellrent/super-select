@@ -83,7 +83,7 @@ Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-
 
 ### Decisioni prese con la M2
 
-Proposte nella merge request !7 e confermate dal manutentore il 2026-11-30.
+Proposte nelle merge request !7 e !8 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
@@ -95,6 +95,10 @@ Proposte nella merge request !7 e confermate dal manutentore il 2026-11-30.
 | Opzioni di select2 nella tendina | `allowClear`, `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, `data`, i template, `sorter` e gli eventi `select`/`selected`, `unselect`/`unselected`, `clear`/`cleared` valgono anche nella tendina; `closeOnSelect: null` segue l'originale di ogni modalità. `matcher` e `minimumResultsForSearch` valgono solo nella tendina |
 | `data()` e jQuery | `data()` passa dal plugin jQuery con #10, insieme agli altri metodi che restituiscono un valore |
 | Messaggio della ricerca | `.super-select-no-results` è diventata `.super-select-message`, con il token `--super-select-message-color`: non c'era ancora una versione pubblicata |
+| Tastiera dei tag (#8) | Le frecce spostano il focus sui pulsanti dei tag (fuori dalla sequenza di tabulazione), dove `Backspace` e `Canc` li tolgono, invece di spostare il campo di testo tra i tag come bootstrap-tagsinput; i nuovi tag vanno in fondo, o dove dice `insertTag`. `Backspace` toglie l'ultimo tag solo a campo di testo vuoto |
+| Tag su `<select multiple>` | I tag iniziali sono le option scelte (l'originale le sceglie tutte); togliere un tag deseleziona la sua option e rimuove solo le option create per i tag. Una stringa mostra il testo della sua option |
+| Oggetti e opzioni dei tag | Senza `itemValue` un oggetto dà `value` o `id` e `text` o `label` (l'originale solleva un errore). `confirmKeys` di default Invio e virgola, come l'originale: lo spazio del Manager si configura. Nomi nuovi `tags.items` (valori iniziali) e `tags.block` (tag in blocco) |
+| Eventi dei tag | `tagAdd`/`tagAdded` e `tagRemove`/`tagRemoved` con `item` e `reason`; `tagAdded` con `initial: true` per i tag della creazione; `removeAll()` li emette per ogni tag; `maxTags` emette `maxReached`. Il testo incollato si divide anche sugli a capo |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
