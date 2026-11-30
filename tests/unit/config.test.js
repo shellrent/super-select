@@ -17,8 +17,8 @@ const element = (attributes = {}, { localName = 'select', multiple = false, type
 const configOf = (source, config) => Object.assign(Object.create(SuperSelect.prototype), { _source: source })._getConfig(config)
 
 class Sample extends Config {
-  static get Default() { return { format: null, name: null, required: true } }
-  static get DefaultType() { return { format: '(string|null)', name: '(string|null)', required: 'boolean' } }
+  static get Default() { return { format: 'd/m/Y', name: null, required: true } }
+  static get DefaultType() { return { format: 'string', name: '(string|null)', required: 'boolean' } }
   static get NAME() { return 'sample' }
 }
 
@@ -39,11 +39,29 @@ describe('configuration', () => {
     const source = element({ 'data-super-select-tags': 'true', 'data-super-select-autocomplete': '{"limit":5}' }, { localName: 'input', type: 'text' })
     expect(configOf(source)).toMatchObject({ tags: true, autocomplete: { limit: 5 } })
     expect(Manipulator.getDataAttributes(element({ 'data-super-select-remote': '', 'data-super-select-size': '8', 'data-super-select-x': 'null' })))
-      .toEqual({ remote: null, size: 8, x: null })
+      .toEqual({ remote: '', size: 8, x: null })
   })
 
-  it('ignores JSON that cannot be parsed, as Tick Tock Picker does', () => {
-    expect(configOf(element({ 'data-super-select-config': '{"locale":' }))).toEqual(SuperSelect.Default)
+  it('reads an empty attribute as the presence of the option, as for HTML boolean attributes', () => {
+    const tags = element({ 'data-super-select-tags': '', 'data-super-select-autocomplete': '', 'data-super-select-live-search': '' }, { localName: 'input', type: 'text' })
+    expect(configOf(tags)).toMatchObject({ tags: true, autocomplete: true, liveSearch: true })
+    expect(configOf(element({ 'data-super-select-remote': '' }))).toMatchObject({ remote: true })
+    // Options that do not accept a boolean get null or the empty string, as their type allows.
+    const sample = new Sample()
+    const markup = element({ 'data-super-select-format': '', 'data-super-select-name': '', 'data-super-select-required': '' })
+    expect(sample._mergeConfigObj({}, markup)).toEqual({ format: '', name: null, required: true })
+    // An empty value for an option that accepts neither null nor a string fails the type check.
+    expect(() => configOf(element({ 'data-super-select-labels': '' }))).toThrow(/Option "labels" provided type "null"/)
+  })
+
+  it('throws a clear error for data-super-select-config that is not a JSON object', () => {
+    expect(configOf(element({ 'data-super-select-config': '' }))).toEqual(SuperSelect.Default)
+    expect(configOf(element({ 'data-super-select-config': '  ' }))).toEqual(SuperSelect.Default)
+    expect(() => configOf(element({ 'data-super-select-config': '{"locale":' }))).toThrow(TypeError)
+    expect(() => configOf(element({ 'data-super-select-config': "{'locale':'it-IT'}" }))).toThrow(/data-super-select-config attribute does not contain valid JSON/)
+    for (const value of ['[]', '"it-IT"', '42', 'null', 'true']) {
+      expect(() => configOf(element({ 'data-super-select-config': value }))).toThrow(/must contain a JSON object/)
+    }
   })
 
   it('keeps the sanitizer options out of the markup', () => {

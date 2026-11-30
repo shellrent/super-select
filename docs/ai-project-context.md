@@ -85,8 +85,16 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   sono copiati.
 - `data-api.js` è scritto per un solo componente attivato da `data-super-select`, con la
   stessa struttura di quello di Tick Tock Picker.
-- Comportamento conservato e documentato nel contratto: un JSON non leggibile in
-  `data-super-select-config` viene ignorato senza errori; l'attributo vuoto vale `null`.
+- **Attributo vuoto** (decisione del 2026-11-30): indica la presenza dell'opzione, come gli
+  attributi booleani di HTML. `Manipulator` lo lascia stringa vuota e `Config` lo traduce
+  in base al tipo dichiarato (`true`, `null` o `''`). In Tick Tock Picker vale sempre `null`.
+- **JSON non valido** in `data-super-select-config` (decisione del 2026-11-30): solleva
+  `TypeError` con il motivo (`Manipulator.getJsonAttribute`), invece di essere ignorato
+  come in Tick Tock Picker.
+- Le stesse due correzioni sono previste per Tick Tock Picker in
+  [tick-tock-picker#30](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/30),
+  indipendente dalla #28 (che potrebbe non farsi); sulla #28 c'è una nota con tutte queste
+  differenze.
 
 ## Mappa dei sorgenti
 

@@ -7,7 +7,7 @@ const MARKUP = `
   <select id="dropdown" data-super-select><option>Uno</option></select>
   <select id="multiple" multiple data-super-select data-super-select-tags="true"></select>
   <select id="remote" data-super-select data-super-select-remote='{"url":"/search"}'></select>
-  <input id="tags" data-super-select data-super-select-tags="true">
+  <input id="tags" data-super-select data-super-select-tags>
   <input id="autocomplete" type="search" data-super-select data-super-select-config='{"autocomplete":{"minLength":2}}'>`
 const IDS = ['dropdown', 'multiple', 'remote', 'tags', 'autocomplete']
 
@@ -65,6 +65,7 @@ test('an invalid element does not stop init() from initializing the others', asy
     const app = document.getElementById('app')
     app.innerHTML = `<div id="bad" data-super-select></div>
       <select id="worse" data-super-select data-super-select-tags="true"></select>
+      <select id="json" data-super-select data-super-select-config="{locale: 'it-IT'}"></select>
       <select id="good" data-super-select></select>`
     const badHtml = document.getElementById('bad').outerHTML
     let error = null
@@ -74,12 +75,13 @@ test('an invalid element does not stop init() from initializing the others', asy
       error = caught
     }
     return {
-      aggregate: error instanceof AggregateError && error.errors.length === 2 && error.errors.every(item => item instanceof TypeError),
+      aggregate: error instanceof AggregateError && error.errors.length === 3 && error.errors.every(item => item instanceof TypeError),
+      json: error.errors.some(item => /data-super-select-config attribute does not contain valid JSON/.test(item.message)),
       good: Boolean(window.api.SuperSelect.getInstance('#good')),
       bad: window.api.SuperSelect.getInstance('#bad'),
       untouched: document.getElementById('bad').outerHTML === badHtml
     }
-  })).toEqual({ aggregate: true, good: true, bad: null, untouched: true })
+  })).toEqual({ aggregate: true, json: true, good: true, bad: null, untouched: true })
 })
 
 for (const build of ['esm', 'umd']) {

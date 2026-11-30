@@ -17,7 +17,7 @@ export default defineConfig({
       // state, focus) are exercised by the Playwright suites, which do not contribute
       // here. The thresholds sit just below the values measured with #1 and are only
       // ever raised (see AGENTS.md).
-      thresholds: { statements: 50, branches: 46, functions: 52, lines: 50 }
+      thresholds: { statements: 52, branches: 48, functions: 53, lines: 52 }
     }
   }
 })

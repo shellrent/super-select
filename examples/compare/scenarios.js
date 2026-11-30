@@ -41,7 +41,7 @@ export const scenarios = {
     },
     superSelect: `
       <label for="single">Paese</label>
-      <select id="single" data-super-select data-super-select-live-search="true" title="Scegli un paese">
+      <select id="single" data-super-select data-super-select-live-search title="Scegli un paese">
         <optgroup label="Europa">
           <option value="it" data-super-select-subtext="IT" data-super-select-tokens="italia roma">Italia</option>
           <option value="fr" data-super-select-content="<strong>Francia</strong> <small>FR</small>">Francia</option>
@@ -54,7 +54,7 @@ export const scenarios = {
         </optgroup>
       </select>
       <label for="multiple">Servizi</label>
-      <select id="multiple" multiple data-super-select data-super-select-actions-box="true" data-super-select-selected-text-format="count > 2">
+      <select id="multiple" multiple data-super-select data-super-select-actions-box data-super-select-selected-text-format="count > 2">
         <option value="hosting" selected>Hosting</option>
         <option value="domain">Dominio</option>
         <option value="mail">Posta</option>
@@ -77,7 +77,7 @@ export const scenarios = {
     },
     superSelect: `
       <label for="remote">Città</label>
-      <select id="remote" data-super-select data-super-select-remote="{}" data-super-select-allow-clear="true"></select>`
+      <select id="remote" data-super-select data-super-select-remote="{}" data-super-select-allow-clear></select>`
   },
   'bootstrap-tagsinput': {
     title: 'Tag (bootstrap-tagsinput 0.7.1)',
@@ -90,7 +90,7 @@ export const scenarios = {
     },
     superSelect: `
       <label for="tags">Etichette</label>
-      <input id="tags" value="priorità,rinnovo" data-super-select data-super-select-tags="true">`
+      <input id="tags" value="priorità,rinnovo" data-super-select data-super-select-tags>`
   },
   'typeahead.js': {
     title: 'Autocompletamento (typeahead.js 0.11.1)',
@@ -109,7 +109,7 @@ export const scenarios = {
     },
     superSelect: `
       <label for="autocomplete">Città</label>
-      <input id="autocomplete" autocomplete="off" data-super-select data-super-select-autocomplete="true">`
+      <input id="autocomplete" autocomplete="off" data-super-select data-super-select-autocomplete>`
   }
 }
 

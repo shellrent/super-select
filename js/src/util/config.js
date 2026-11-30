@@ -14,6 +14,23 @@ import { isElement, toType } from './index.js'
 
 const DISALLOWED_ATTRIBUTES = new Set(['sanitize', 'allowList', 'sanitizeFn'])
 
+const accepts = (expectedTypes, type) => new RegExp(expectedTypes).test(type)
+
+// An empty attribute is the presence of the option, as for the boolean attributes of HTML:
+// true when the option accepts a boolean or is not declared, otherwise null or the empty
+// string, as its type allows.
+const emptyAttributeValue = expectedTypes => {
+  if (expectedTypes === undefined || accepts(expectedTypes, 'boolean')) {
+    return true
+  }
+
+  if (!accepts(expectedTypes, 'null') && accepts(expectedTypes, 'string')) {
+    return ''
+  }
+
+  return null
+}
+
 /**
  * Class definition
  */
@@ -45,11 +62,15 @@ class Config {
 
   // Precedence: defaults, values derived from adopted inputs (#11), markup, JavaScript.
   _mergeConfigObj(config, element, derived = {}) {
-    const jsonConfig = isElement(element) ? Manipulator.getDataAttribute(element, 'config') : {} // try to parse
-    const markupConfig = {
-      ...(typeof jsonConfig === 'object' ? jsonConfig : {}),
-      ...(isElement(element) ? Manipulator.getDataAttributes(element) : {})
+    const jsonConfig = isElement(element) ? Manipulator.getJsonAttribute(element, 'config') : {}
+    const attributes = isElement(element) ? Manipulator.getDataAttributes(element) : {}
+    for (const [key, value] of Object.entries(attributes)) {
+      if (value === '') {
+        attributes[key] = emptyAttributeValue(this.constructor.DefaultType[key])
+      }
     }
+
+    const markupConfig = { ...jsonConfig, ...attributes }
 
     for (const key of DISALLOWED_ATTRIBUTES) {
       delete markupConfig[key]

@@ -18,8 +18,14 @@ function normalizeData(value) {
     return Number(value)
   }
 
-  if (value === '' || value === 'null') {
+  // An empty attribute stays an empty string: Config gives it a meaning from the type of
+  // the option (see Config#_mergeConfigObj).
+  if (value === 'null') {
     return null
+  }
+
+  if (value === '') {
+    return value
   }
 
   if (typeof value !== 'string') {
@@ -65,6 +71,30 @@ const Manipulator = {
 
   getDataAttribute(element, key) {
     return normalizeData(element.getAttribute(`data-super-select-${normalizeDataKey(key)}`))
+  },
+
+  // The JSON object of an attribute such as data-super-select-config. Missing or empty is
+  // an empty object; anything else must be a JSON object, or a TypeError says why, so that
+  // a mistake in the markup is not silently ignored.
+  getJsonAttribute(element, key) {
+    const name = `data-super-select-${normalizeDataKey(key)}`
+    const value = element.getAttribute(name)
+    if (value === null || !value.trim()) {
+      return {}
+    }
+
+    let parsed
+    try {
+      parsed = JSON.parse(value)
+    } catch (error) {
+      throw new TypeError(`The ${name} attribute does not contain valid JSON: ${error.message}`, { cause: error })
+    }
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new TypeError(`The ${name} attribute must contain a JSON object.`)
+    }
+
+    return parsed
   }
 }
 

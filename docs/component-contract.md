@@ -69,12 +69,23 @@ La precedenza, dalla più bassa alla più alta, è quella di Tick Tock Picker:
 4. oggetto passato da JavaScript.
 
 `Manipulator` traduce i nomi in camelCase (`liveSearch` ↔ `data-super-select-live-search`)
-e normalizza i valori: `true`/`false`, numeri, JSON; l'attributo vuoto e la stringa
-`null` diventano `null`. Per accendere un'opzione booleana dall'HTML va quindi scritto il
-valore (`data-super-select-tags="true"`): `data-super-select-tags` senza valore vale
-`null`, cioè spento. `data-super-select` (senza suffisso) e `data-super-select-config` non
-diventano opzioni. Un JSON che non si riesce a leggere viene ignorato, come in Tick Tock
-Picker. Le opzioni del sanitizer (`sanitize`, `allowList`, `sanitizeFn`) sono escluse da
+e normalizza i valori: `true`/`false`, numeri, JSON; la stringa `null` diventa `null`.
+
+**Attributo vuoto.** Come per gli attributi booleani di HTML, un attributo senza valore
+indica la presenza dell'opzione: `<input data-super-select data-super-select-tags>`
+accende `tags`. Il valore dipende dal tipo dichiarato dell'opzione: `true` se accetta un
+booleano o non è dichiarata; altrimenti `null` se accetta `null`, oppure la stringa vuota
+se accetta solo stringhe. Per le altre opzioni (per esempio `labels`) l'attributo vuoto
+non supera la verifica dei tipi. Nel JSON una stringa vuota resta una stringa vuota.
+
+**JSON non valido.** `data-super-select-config` deve contenere un oggetto JSON. Assente o
+vuoto vale `{}`; un testo che non è JSON (per esempio con apici singoli) o un JSON che non
+è un oggetto (array, stringa, numero, `null`) solleva `TypeError` con il nome
+dell'attributo e il motivo, senza creare l'istanza. Con `init` l'errore si aggiunge a
+quelli degli altri elementi.
+
+`data-super-select` (senza suffisso) e `data-super-select-config` non diventano opzioni.
+Le opzioni del sanitizer (`sanitize`, `allowList`, `sanitizeFn`) sono escluse da
 entrambe le forme HTML e si possono impostare solo da JavaScript.
 
 La verifica dei tipi e la validazione (modalità e testi) avvengono sull'oggetto finale:
@@ -203,7 +214,7 @@ differenze di comportamento rispetto a Tick Tock Picker sono annotate nel
 | Area | Regressioni di riferimento | Limite della verifica |
 | --- | --- | --- |
 | Modalità ed errori delle combinazioni | [mode.test.js](../tests/unit/mode.test.js) | Logica pura, su oggetti al posto degli elementi |
-| Precedenza, normalizzazione, tipi, JSON non valido, opzioni del sanitizer, registro delle istanze | [config.test.js](../tests/unit/config.test.js) | Elementi simulati; le stesse regole nel browser in identity.spec.js |
+| Precedenza, normalizzazione, attributo vuoto, tipi, JSON non valido, opzioni del sanitizer, registro delle istanze | [config.test.js](../tests/unit/config.test.js) | Elementi simulati; attributo vuoto e JSON non valido anche nel browser in data-api.spec.js |
 | Testi e lingue | [labels.test.js](../tests/unit/labels.test.js) | Solo le chiavi attuali |
 | Namespace, `one()`, eventi e bridge | [event-handler.test.js](../tests/unit/event-handler.test.js) | Su `EventTarget`, senza DOM |
 | Listener e timer di una vista | [resource-scope.test.js](../tests/unit/resource-scope.test.js) | |
