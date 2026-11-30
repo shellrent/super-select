@@ -47,3 +47,24 @@ body {
   color: light-dark(#526079, #aab3c5);
   content: " · modalità " attr(data-mode);
 }
+
+.demo-clip {
+  display: grid;
+  gap: .5rem;
+  height: 5.5rem;
+  padding: .5rem;
+  overflow: hidden;
+  border: 1px dashed light-dark(#aab3c5, #6d7d9c);
+}
+
+.demo-icon-star::before {
+  content: "★";
+}
+
+dialog[open] {
+  display: grid;
+  gap: .5rem;
+  min-width: 20rem;
+  max-height: 12rem;
+  overflow: hidden;
+}

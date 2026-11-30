@@ -13,11 +13,11 @@ export default defineConfig({
       include: ['js/src/**/*.js'],
       reporter: ['text-summary', 'html', 'cobertura'],
       reportsDirectory: 'coverage',
-      // Unit coverage only: the DOM parts (BaseComponent, Data API, sanitizer, host
-      // state, focus) are exercised by the Playwright suites, which do not contribute
-      // here. The thresholds sit just below the values measured with #1 and are only
-      // ever raised (see AGENTS.md).
-      thresholds: { statements: 52, branches: 48, functions: 53, lines: 52 }
+      // Unit coverage only, Playwright does not contribute here. The DOM logic is also
+      // covered by unit tests in jsdom (`// @vitest-environment jsdom` in the file);
+      // layout, positioning and real input stay in the browser suites. The thresholds sit
+      // just below the values measured with #2 and are only ever raised (see AGENTS.md).
+      thresholds: { statements: 83, branches: 74, functions: 81, lines: 83 }
     }
   }
 })

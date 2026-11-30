@@ -1,0 +1,338 @@
+@use "functions/escape-svg" as *;
+@use "variables" as *;
+
+// Dropdown (#2). The tokens are declared on the host and on a menu moved to a `container`,
+// so that both can be customized at runtime with the custom properties.
+.super-select,
+*:not(.super-select) > .super-select-menu {
+  // scss-docs-start dropdown-css-vars
+  --#{$prefix}width: #{$dropdown-width};
+  --#{$prefix}toggle-padding-y: #{$dropdown-toggle-padding-y};
+  --#{$prefix}toggle-padding-x: #{$dropdown-toggle-padding-x};
+  --#{$prefix}toggle-gap: #{$dropdown-toggle-gap};
+  --#{$prefix}toggle-color: #{$dropdown-toggle-color};
+  --#{$prefix}toggle-bg: #{$dropdown-toggle-bg};
+  --#{$prefix}toggle-border-width: #{$dropdown-toggle-border-width};
+  --#{$prefix}toggle-border-color: #{$dropdown-toggle-border-color};
+  --#{$prefix}toggle-border-radius: #{$dropdown-toggle-border-radius};
+  --#{$prefix}toggle-placeholder-color: #{$dropdown-toggle-placeholder-color};
+  --#{$prefix}toggle-focus-border-color: #{$dropdown-toggle-focus-border-color};
+  --#{$prefix}toggle-focus-box-shadow: #{$dropdown-toggle-focus-box-shadow};
+  --#{$prefix}toggle-disabled-color: #{$dropdown-toggle-disabled-color};
+  --#{$prefix}toggle-disabled-bg: #{$dropdown-toggle-disabled-bg};
+  --#{$prefix}caret-size: #{$dropdown-caret-size};
+  --#{$prefix}caret-color: #{$dropdown-caret-color};
+  --#{$prefix}caret-icon: #{escape-svg($dropdown-caret-icon)};
+  --#{$prefix}menu-zindex: #{$dropdown-menu-zindex};
+  --#{$prefix}menu-color: #{$dropdown-menu-color};
+  --#{$prefix}menu-bg: #{$dropdown-menu-bg};
+  --#{$prefix}menu-border-width: #{$dropdown-menu-border-width};
+  --#{$prefix}menu-border-color: #{$dropdown-menu-border-color};
+  --#{$prefix}menu-border-radius: #{$dropdown-menu-border-radius};
+  --#{$prefix}menu-box-shadow: #{$dropdown-menu-box-shadow};
+  --#{$prefix}menu-padding-y: #{$dropdown-menu-padding-y};
+  --#{$prefix}option-padding-y: #{$dropdown-option-padding-y};
+  --#{$prefix}option-padding-x: #{$dropdown-option-padding-x};
+  --#{$prefix}option-group-indent: #{$dropdown-option-group-indent};
+  --#{$prefix}option-color: #{$dropdown-option-color};
+  --#{$prefix}option-active-color: #{$dropdown-option-active-color};
+  --#{$prefix}option-active-bg: #{$dropdown-option-active-bg};
+  --#{$prefix}option-selected-font-weight: #{$dropdown-option-selected-font-weight};
+  --#{$prefix}option-disabled-color: #{$dropdown-option-disabled-color};
+  --#{$prefix}subtext-color: #{$dropdown-subtext-color};
+  --#{$prefix}subtext-active-color: #{$dropdown-subtext-active-color};
+  --#{$prefix}subtext-font-size: #{$dropdown-subtext-font-size};
+  --#{$prefix}group-label-color: #{$dropdown-group-label-color};
+  --#{$prefix}group-label-font-size: #{$dropdown-group-label-font-size};
+  --#{$prefix}group-label-padding-y: #{$dropdown-group-label-padding-y};
+  --#{$prefix}divider-margin-y: #{$dropdown-divider-margin-y};
+  --#{$prefix}divider-color: #{$dropdown-divider-color};
+  --#{$prefix}tick-size: #{$dropdown-tick-size};
+  --#{$prefix}tick-icon: #{escape-svg($dropdown-tick-icon)};
+  --#{$prefix}header-padding-y: #{$dropdown-header-padding-y};
+  --#{$prefix}header-padding-x: #{$dropdown-header-padding-x};
+  --#{$prefix}header-color: #{$dropdown-header-color};
+  --#{$prefix}close-icon: #{escape-svg($dropdown-close-icon)};
+  // scss-docs-end dropdown-css-vars
+}
+
+.super-select-dropdown {
+  position: relative;
+  display: inline-block;
+  width: var(--#{$prefix}width);
+  max-width: 100%;
+  vertical-align: middle;
+
+  &.super-select-width-fit,
+  &.super-select-width-auto {
+    width: auto;
+  }
+}
+
+// The <select> stays in the page as the source of the value, invisible and out of the
+// tab order, under the button: the validation messages of the browser point at the field.
+.super-select-native {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  z-index: 0;
+  display: block;
+  width: .5px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+// With `mobile` on touch devices the <select> covers the button and opens its native menu.
+.super-select-mobile > .super-select-native {
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  pointer-events: auto;
+}
+
+.super-select-toggle {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: var(--#{$prefix}toggle-gap);
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: var(--#{$prefix}toggle-padding-y) var(--#{$prefix}toggle-padding-x);
+  margin: 0;
+  font: inherit;
+  color: var(--#{$prefix}toggle-color);
+  text-align: start;
+  cursor: pointer;
+  background-color: var(--#{$prefix}toggle-bg);
+  border: var(--#{$prefix}toggle-border-width) solid var(--#{$prefix}toggle-border-color);
+  border-radius: var(--#{$prefix}toggle-border-radius);
+  transition: $input-transition;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  &:focus-visible,
+  .super-select-show > & {
+    border-color: var(--#{$prefix}toggle-focus-border-color);
+    outline: 0;
+    box-shadow: var(--#{$prefix}toggle-focus-box-shadow);
+  }
+
+  &.super-select-placeholder {
+    color: var(--#{$prefix}toggle-placeholder-color);
+  }
+
+  &:disabled {
+    color: var(--#{$prefix}toggle-disabled-color);
+    cursor: default;
+    background-color: var(--#{$prefix}toggle-disabled-bg);
+  }
+}
+
+.super-select-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.super-select-caret {
+  flex: none;
+  width: var(--#{$prefix}caret-size);
+  height: var(--#{$prefix}caret-size);
+  background-color: var(--#{$prefix}caret-color);
+  mask: var(--#{$prefix}caret-icon) center / contain no-repeat;
+}
+
+.super-select-menu {
+  z-index: var(--#{$prefix}menu-zindex);
+  box-sizing: border-box;
+  display: none;
+  flex-direction: column;
+  min-width: var(--#{$prefix}menu-min-width, 100%);
+  max-width: calc(100vw - 1rem);
+  padding: var(--#{$prefix}menu-padding-y) 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: $font-family;
+  font-size: $font-size;
+  line-height: $line-height;
+  color: var(--#{$prefix}menu-color);
+  text-align: start;
+  background-color: var(--#{$prefix}menu-bg);
+  border: var(--#{$prefix}menu-border-width) solid var(--#{$prefix}menu-border-color);
+  border-radius: var(--#{$prefix}menu-border-radius);
+  box-shadow: var(--#{$prefix}menu-box-shadow);
+  color-scheme: var(--#{$prefix}color-scheme, light);
+
+  // The Popover API (top layer) adds its own position and box: Popper places the menu.
+  &[popover] {
+    position: fixed;
+    inset: auto;
+    width: auto;
+    height: auto;
+  }
+
+  &.super-select-show {
+    display: flex;
+  }
+
+  &.super-select-size-auto {
+    max-height: var(--#{$prefix}menu-available-height, none);
+  }
+
+  // Width measured with `width: 'auto'`: the menu is laid out without being visible.
+  &.super-select-measure {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: flex;
+    width: max-content;
+    visibility: hidden;
+  }
+}
+
+// `display: 'static'`: below the field, without Popper.
+.super-select-static > .super-select-menu {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  margin-block-start: 2px;
+}
+
+.super-select-header {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--#{$prefix}header-padding-x) var(--#{$prefix}header-padding-y);
+  margin-block-end: var(--#{$prefix}divider-margin-y);
+  color: var(--#{$prefix}header-color);
+  border-block-end: 1px solid var(--#{$prefix}divider-color);
+}
+
+.super-select-close {
+  display: inline-flex;
+  padding: .25rem;
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: .25rem;
+
+  &:focus-visible {
+    outline: 0;
+    box-shadow: var(--#{$prefix}toggle-focus-box-shadow);
+  }
+}
+
+.super-select-close-icon {
+  width: .75rem;
+  height: .75rem;
+  background-color: currentcolor;
+  mask: var(--#{$prefix}close-icon) center / contain no-repeat;
+}
+
+.super-select-listbox {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: var(--#{$prefix}listbox-min-height, 0);
+  max-height: var(--#{$prefix}listbox-max-height, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: 0;
+}
+
+.super-select-option {
+  position: relative;
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  padding: var(--#{$prefix}option-padding-y) var(--#{$prefix}option-padding-x);
+  color: var(--#{$prefix}option-color);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+
+  &.super-select-selected {
+    font-weight: var(--#{$prefix}option-selected-font-weight);
+  }
+
+  &.super-select-active {
+    color: var(--#{$prefix}option-active-color);
+    background-color: var(--#{$prefix}option-active-bg);
+
+    .super-select-subtext {
+      color: var(--#{$prefix}subtext-active-color);
+    }
+  }
+
+  &.super-select-disabled {
+    color: var(--#{$prefix}option-disabled-color);
+    cursor: default;
+    background-color: transparent;
+  }
+
+  .super-select-group & {
+    padding-inline-start: calc(var(--#{$prefix}option-padding-x) + var(--#{$prefix}option-group-indent));
+  }
+}
+
+.super-select-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.super-select-subtext {
+  font-size: var(--#{$prefix}subtext-font-size);
+  color: var(--#{$prefix}subtext-color);
+}
+
+.super-select-icon {
+  font-style: normal;
+}
+
+// The tick: hidden on a plain single select, shown on the selected options with
+// `showTick` and on a multiple select (bootstrap-select's check-mark).
+.super-select-tick {
+  display: none;
+  flex: none;
+  width: var(--#{$prefix}tick-size);
+  height: var(--#{$prefix}tick-size);
+  margin-inline-start: auto;
+  visibility: hidden;
+}
+
+span.super-select-tick {
+  background-color: currentcolor;
+  mask: var(--#{$prefix}tick-icon) center / contain no-repeat;
+}
+
+.super-select-show-tick .super-select-tick {
+  display: inline-block;
+}
+
+.super-select-option.super-select-selected .super-select-tick {
+  visibility: visible;
+}
+
+.super-select-group-label {
+  padding: var(--#{$prefix}group-label-padding-y) var(--#{$prefix}option-padding-x);
+  font-size: var(--#{$prefix}group-label-font-size);
+  color: var(--#{$prefix}group-label-color);
+  white-space: nowrap;
+}
+
+.super-select-divider {
+  height: 0;
+  margin: var(--#{$prefix}divider-margin-y) 0;
+  overflow: hidden;
+  border-block-start: 1px solid var(--#{$prefix}divider-color);
+}

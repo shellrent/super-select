@@ -36,10 +36,11 @@ test('one identity for initialization, instances and events; dispose frees the e
     const identity = { name: SuperSelect.NAME, key: SuperSelect.DATA_KEY, event: SuperSelect.eventName('show'), version: SuperSelect.VERSION }
     const same = SuperSelect.getOrCreateInstance('#field', { locale: 'fr-FR' }) === instance && SuperSelect.getInstance('#field') === instance
     const config = { locale: instance._config.locale, labels: instance._config.labels }
-    const html = field.outerHTML
     instance.dispose()
     instance.dispose()
-    const removed = SuperSelect.getInstance(field) === null && instance.mode === null && field.outerHTML === html
+    // The <select> goes back in its place, out of the interface (#2).
+    const removed = SuperSelect.getInstance(field) === null && instance.mode === null && !field.closest('.super-select') &&
+      field.parentElement.id === 'app' && !field.hasAttribute('class')
     const next = SuperSelect.getOrCreateInstance(field)
     const recreated = next !== instance && SuperSelect.getInstance(field) === next
     // The constructor called directly replaces the instance of the same class.

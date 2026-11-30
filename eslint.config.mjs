@@ -19,5 +19,10 @@ export default [
   {
     files: ['build/**/*.mjs', '*.config.mjs', 'tests/**/*.{js,mjs}'],
     languageOptions: { globals: globals.node }
+  },
+  {
+    // Unit tests that run in jsdom (`// @vitest-environment jsdom`).
+    files: ['tests/unit/**/*-dom.test.js'],
+    languageOptions: { globals: globals.browser }
   }
 ]

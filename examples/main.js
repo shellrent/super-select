@@ -10,3 +10,6 @@ for (const element of document.querySelectorAll('[data-super-select]')) {
   const mode = SuperSelect.getInstance(element)?.mode
   if (mode) element.closest('section')?.querySelector('h2')?.setAttribute('data-mode', mode)
 }
+
+const dialog = document.querySelector('[data-dialog]')
+document.querySelector('[data-open-dialog]').addEventListener('click', () => dialog.showModal())

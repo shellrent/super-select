@@ -124,7 +124,7 @@ class BaseComponent extends Config {
       this._syncVisibleView?.()
       // Super Select keeps the focus on its control (ARIA combobox): no focus trap is required.
       this._focustrap?.activate()
-      this._popper.update()
+      this._popper?.update()
     }
     if (initial) {
       for (const node of new Set([element, this._source])) {

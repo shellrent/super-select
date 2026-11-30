@@ -27,57 +27,57 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 
 | Opzione originale | Comportamento | Manager | Stato | Note |
 | --- | --- | --- | --- | --- |
-| `noneSelectedText` | Testo del bottone senza selezione | ✓ (`data-none-selected-text`) | Da fare | |
+| `noneSelectedText` | Testo del bottone senza selezione | ✓ (`data-none-selected-text`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `noneResultsText` | Messaggio senza risultati, con `{0}` = testo cercato | ✓ | Da fare | |
 | `countSelectedText` | Testo "N elementi selezionati" (funzione di numero scelto e totale) | | Da fare | |
 | `maxOptionsText` | Messaggi del limite raggiunto, totale e per gruppo | | Da fare | |
 | `selectAllText`, `deselectAllText` | Testi delle azioni | ✓ | Da fare | |
 | `doneButton`, `doneButtonText` | Pulsante di chiusura in fondo al menu | | Da fare | |
-| `multipleSeparator` | Separatore dei valori sul bottone (default `, `) | | Da fare | |
-| `styleBase`, `style` | Classi del bottone | ✓ (`btn-select`) | Da fare | Classi `super-select-*`; classi aggiuntive configurabili |
-| `size` | Altezza del menu: `auto`, numero di option visibili, `false` | | Da fare | La taglia del campo è `fieldSize` |
-| `title` | Testo del bottone al posto del placeholder | | Da fare | Anche attributo `title` della select |
+| `multipleSeparator` | Separatore dei valori sul bottone (default `, `) | | Fatto ([dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js)) | |
+| `styleBase`, `style` | Classi del bottone | ✓ (`btn-select`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Classi `super-select-*` del tema al posto di `styleBase`; `style` aggiunge classi |
+| `size` | Altezza del menu: `auto`, numero di option visibili, `false` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | La taglia del campo è `fieldSize` |
+| `title` | Testo del bottone al posto del placeholder | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Anche attributo `title` della select |
 | `selectedTextFormat` | `values`, `static`, `count`, `count > N` | | Da fare | |
-| `width` | `auto`, `fit`, valore CSS, `false` | | Da fare | |
-| `container` | Elemento in cui appendere il menu | | Da fare | Come l'opzione `container` di Tick Tock Picker |
-| `hideDisabled` | Nasconde le option disabilitate | | Da fare | |
-| `showSubtext` | Mostra il `data-subtext` anche sul bottone | | Da fare | |
-| `showIcon` | Mostra `data-icon` | | Da fare | |
-| `showContent` | Usa `data-content` anche sul bottone | ✓ | Da fare | |
-| `dropupAuto` | Apre verso l'alto se sotto manca spazio | ✓ | Da fare | |
-| `header` | Intestazione del menu con pulsante di chiusura | | Da fare | |
+| `width` | `auto`, `fit`, valore CSS, `false` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `container` | Elemento in cui appendere il menu | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Come l'opzione `container` di Tick Tock Picker |
+| `hideDisabled` | Nasconde le option disabilitate | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `showSubtext` | Mostra il `data-subtext` anche sul bottone | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `showIcon` | Mostra `data-icon` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `showContent` | Usa `data-content` anche sul bottone | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `dropupAuto` | Apre verso l'alto se sotto manca spazio | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `header` | Intestazione del menu con pulsante di chiusura | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `liveSearch` | Campo di ricerca nel menu | ✓ (`data-live-search`) | Da fare | |
 | `liveSearchPlaceholder` | Placeholder del campo di ricerca | | Da fare | |
 | `liveSearchNormalize` | Ricerca senza accenti | | Da fare | Attiva di default (decisione del 2026-11-20) |
 | `liveSearchStyle` | `contains` o `startsWith` | | Da fare | |
 | `actionsBox` | "Seleziona tutto" e "Deseleziona tutto" nelle multiple | ✓ | Da fare | |
-| `iconBase`, `tickIcon`, `showTick` | Icona di spunta, anche nelle singole | ✓ (`icon`, `wb-check`) | Da fare | Spunta come SVG del tema, icona sostituibile |
-| `template.caret` | Freccia del bottone | | Da fare | SVG del tema |
+| `iconBase`, `tickIcon`, `showTick` | Icona di spunta, anche nelle singole | ✓ (`icon`, `wb-check`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Spunta come SVG del tema, icona sostituibile |
+| `template.caret` | Freccia del bottone | | Fatto ([styles.test.js](../tests/unit/styles.test.js)) | SVG del tema |
 | `maxOptions` | Massimo di option scelte, anche per gruppo (`data-max-options` su `optgroup`) | | Da fare | |
-| `mobile` | Usa il menu nativo del dispositivo | | Da fare | |
-| `selectOnTab` | Tab sceglie l'option evidenziata | | Da fare | |
-| `dropdownAlignRight` | Allineamento a destra, o `auto` | | Da fare | |
-| `windowPadding` | Margini della finestra da non coprire (navbar fissa) | ✓ (`[66, 0, 0, 0]`) | Da fare | |
+| `mobile` | Usa il menu nativo del dispositivo | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Solo sui dispositivi touch (`pointer: coarse`) |
+| `selectOnTab` | Tab sceglie l'option evidenziata | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `dropdownAlignRight` | Allineamento a destra, o `auto` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `windowPadding` | Margini della finestra da non coprire (navbar fissa) | ✓ (`[66, 0, 0, 0]`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `virtualScroll` | Rendering virtuale oltre N option (default 600) | | Da fare | |
-| `display` | Modo di visualizzazione del menu (static/dynamic di Popper) | | Da fare | Popper, come Tick Tock Picker |
-| `sanitize`, `sanitizeFn`, `whiteList` | Pulizia dell'HTML delle option | | Da fare | Obbligatoria per `data-content` |
+| `display` | Modo di visualizzazione del menu (static/dynamic di Popper) | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Popper 2 con strategia `fixed` e top layer (Popover API); `'static'` senza Popper |
+| `sanitize`, `sanitizeFn`, `whiteList` | Pulizia dell'HTML delle option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | `whiteList` si chiama `allowList`, come in Bootstrap 5; le tre opzioni si impostano solo da JavaScript |
 
 ### Attributi delle option e dei gruppi
 
 | Attributo originale | Comportamento | Manager | Stato |
 | --- | --- | --- | --- |
-| `data-content` | HTML dell'option, nel menu e sul bottone | ✓ (`addHtmlOption()`) | Da fare |
-| `data-subtext` | Testo secondario accanto all'option | | Da fare |
-| `data-icon` | Icona prima del testo | | Da fare |
+| `data-content` | HTML dell'option, nel menu e sul bottone | ✓ (`addHtmlOption()`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `data-subtext` | Testo secondario accanto all'option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `data-icon` | Icona prima del testo | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `data-tokens` | Parole chiave aggiuntive per la ricerca | | Da fare |
-| `data-divider` | Separatore tra le option | | Da fare |
-| `title` | Testo dell'option mostrato sul bottone | | Da fare |
-| `class`, `style` | Stile della singola option | | Da fare |
-| `disabled` (option e `optgroup`) | Option e gruppi non selezionabili | ✓ | Da fare |
-| `optgroup` `label` | Intestazione del gruppo | ✓ (`addOptionGroup()`) | Da fare |
+| `data-divider` | Separatore tra le option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `title` | Testo dell'option mostrato sul bottone | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `class`, `style` | Stile della singola option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `disabled` (option e `optgroup`) | Option e gruppi non selezionabili | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `optgroup` `label` | Intestazione del gruppo | ✓ (`addOptionGroup()`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `optgroup` `data-max-options` | Limite per gruppo | | Da fare |
-| `optgroup` `data-subtext`, `data-icon` | Testo e icona del gruppo | | Da fare |
-| Attributi `data-*` della select | Ogni opzione si può impostare dall'HTML | ✓ | Da fare |
+| `optgroup` `data-subtext`, `data-icon` | Testo e icona del gruppo | | Fatto ([dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js)) |
+| Attributi `data-*` della select | Ogni opzione si può impostare dall'HTML | ✓ | Fatto ([identity.spec.js](../tests/browser/identity.spec.js), [dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 
 ### Metodi
 
@@ -85,34 +85,34 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | --- | --- | --- | --- | --- |
 | `val()` / `val(valore)` | Legge o imposta il valore (anche array) | ✓ (`FormManager`, script di pagina) | Da fare | |
 | `selectAll()`, `deselectAll()` | Seleziona o deseleziona le option visibili | ✓ | Da fare | |
-| `render()` | Ridisegna il bottone dopo modifiche alla select | | Da fare | |
+| `render()` | Ridisegna il bottone dopo modifiche alla select | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `refresh()` | Rilegge option e stato della select | ✓ | Da fare | |
 | `setStyle(classi, add/remove)` | Cambia le classi del bottone | | Da fare | |
-| `mobile()` | Passa al menu nativo | | Da fare | |
-| `toggle()` | Apre o chiude il menu | | Da fare | |
-| `show()`, `hide()` | Nell'originale mostrano e nascondono **l'intero campo** | | Da fare | Nomi da rivedere: in Super Select `show`/`hide` aprono il menu |
+| `mobile()` | Passa al menu nativo | | Da fare | C'è l'opzione `mobile` (#2); il metodo, se serve, con #5 |
+| `toggle()` | Apre o chiude il menu | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `show()`, `hide()` | Nell'originale mostrano e nascondono **l'intero campo** | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | In Super Select `show()`/`hide()` aprono e chiudono il **menu**; per nascondere il campo si usa il CSS |
 | `destroy()` | Rimuove il componente e ripristina la select | ✓ | Da fare | `dispose()` |
 
 ### Eventi
 
 | Evento originale | Quando | Manager | Stato |
 | --- | --- | --- | --- |
-| `show`, `shown` | Apertura del menu, prima e dopo (con `relatedTarget`) | | Da fare |
-| `hide`, `hidden` | Chiusura del menu, prima e dopo | ✓ (`hidden.bs.select` in un filtro di Presence) | Da fare |
-| `loaded` | Fine dell'inizializzazione | | Da fare |
-| `rendered` | Dopo `render()` | | Da fare |
+| `show`, `shown` | Apertura del menu, prima e dopo (con `relatedTarget`) | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `hide`, `hidden` | Chiusura del menu, prima e dopo | ✓ (`hidden.bs.select` in un filtro di Presence) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `loaded` | Fine dell'inizializzazione | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `rendered` | Dopo `render()` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `refreshed` | Dopo `refresh()` | | Da fare |
-| `changed` | Cambio di selezione, con `clickedIndex`, `isSelected`, `previousValue` | | Da fare |
+| `changed` | Cambio di selezione, con `clickedIndex`, `isSelected`, `previousValue` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `maxReached`, `maxReachedGrp` | Limite raggiunto, totale o per gruppo | | Da fare |
-| `change` nativo | Sulla select a ogni modifica | ✓ | Da fare |
+| `change` nativo | Sulla select a ogni modifica | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 
 ### Interazione
 
 | Comportamento | Manager | Stato |
 | --- | --- | --- |
-| Tastiera: frecce, Home/Fine, PagSu/PagGiù, Invio, Spazio, Esc, Tab, ricerca digitando | ✓ | Da fare |
-| Clic fuori chiude; il focus torna al bottone | ✓ | Da fare |
-| Select dentro modali, slide panel e tabelle con `overflow` senza essere tagliata | ✓ | Da fare |
+| Tastiera: frecce, Home/Fine, PagSu/PagGiù, Invio, Spazio, Esc, Tab, ricerca digitando | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| Clic fuori chiude; il focus torna al bottone | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| Select dentro modali, slide panel e tabelle con `overflow` senza essere tagliata | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | Riattivazione sul contenuto caricato dopo (refresh di parti della pagina) | ✓ | Da fare |
 | Campo disabilitato e option disabilitate | ✓ | Da fare |
 | Validazione dei form (`required`, classi di errore del campo) | ✓ | Da fare |
@@ -226,3 +226,13 @@ Oltre alle note nelle tabelle:
 - Il posizionamento usa Popper 2, come Tick Tock Picker; `container` (e il `dropdownParent`
   di select2) diventano un'unica opzione.
 - Le icone sono SVG del tema, non font di icone.
+- Tendina (#2), rispetto a bootstrap-select:
+  - il focus resta sul bottone (combobox ARIA con `aria-activedescendant`) invece di
+    passare al menu;
+  - a menu chiuso le frecce aprono senza spostare l'option attiva;
+  - il menu sta nel top layer (Popover API) con la strategia `fixed` di Popper, invece
+    del `container` per uscire da modali e tabelle;
+  - gli eventi `show`/`hide` portano `reason` oltre a `relatedTarget`;
+  - la scelta lancia `input` oltre a `change`;
+  - le classi della `<select>` che danno l'aspetto di un campo nativo (`form-control`,
+    `custom-select`…) non passano al contenitore.

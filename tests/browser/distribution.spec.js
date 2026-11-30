@@ -16,6 +16,16 @@ test('the core bundles and their chunks contain no jQuery code', () => {
   expect(core.filter(name => /jquery/i.test(readFileSync(path.join(dist, name), 'utf8')))).toEqual([])
 })
 
+test('Popper is external in the modules and in super-select.js, included in the .bundle files', () => {
+  const read = name => readFileSync(path.join(dist, name), 'utf8')
+  expect(read('super-select.esm.mjs') + read('super-select.cjs')).toMatch(/@popperjs\/core/)
+  expect(read('super-select.js')).toMatch(/global\.Popper|\.Popper\b/)
+  for (const name of ['super-select.bundle.js', 'super-select.jquery.bundle.js']) {
+    expect(read(name)).toMatch(/function popperGenerator/)
+    expect(read(name)).not.toMatch(/require\(['"]@popperjs\/core['"]\)/)
+  }
+})
+
 test('the CommonJS modules load in Node without a DOM', () => {
   const require = createRequire(path.resolve('package.json'))
   const api = require(path.join(dist, 'super-select.cjs'))

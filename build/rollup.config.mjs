@@ -33,7 +33,7 @@ const modules = ['es', 'cjs'].flatMap(format => [false, true].map(minify => ({
 
 // UMD builds for pages that load plain scripts: `super-select.js` needs the global
 // `Popper`, the `.bundle` variants include it; the jQuery bundle adds the adapter and
-// exposes `window.superSelectJQuery`. Popper is used from the dropdown task (#2) on.
+// exposes `window.superSelectJQuery`.
 const umd = [
   { filename: 'super-select', bundle: false },
   { filename: 'super-select.bundle', bundle: true },
