@@ -347,7 +347,8 @@ for (const version of VERSIONS) {
       await page.keyboard.press('Escape')
       await page.evaluate(() => window.jQuery('#slow').superSelect('show').superSelect('hide'))
       await page.evaluate(() => window.jQuery('#broken').superSelect('show'))
-      await expect(host(page, 'broken').locator('.super-select-message')).toBeVisible()
+      // The message says "Ricerca in corso…" while the request is pending: wait for the error.
+      await expect(host(page, 'broken').locator('.super-select-message')).toHaveText('Impossibile caricare i risultati.')
       await page.keyboard.press('Escape')
       // Tags and autocomplete (with the hint).
       await page.evaluate(cities => {
