@@ -109,6 +109,7 @@ Proposte nella merge request !10 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
+| Opzioni su un elemento già attivo (#10) | `$(el).superSelect(opzioni)` su un elemento con un'istanza non applica le opzioni, senza avvisi, come in Tick Tock Picker. Si cambiano con `update(opzioni)`, che le unisce a quelle attuali; `update()` senza argomenti non rilegge gli attributi `data-super-select-*`, perché la configurazione attuale prevale sull'HTML |
 | Getter del plugin jQuery (#10) | `val()` senza argomenti, `data`, `items` e `input` restituiscono il valore del primo elemento; `input` restituisce l'elemento DOM, non un oggetto jQuery come bootstrap-tagsinput. Un getter su un elemento senza istanza la crea, come gli altri metodi |
 | `dispose` con jQuery | Toglie i gestori del componente; quelli della pagina, jQuery e nativi, restano e ricevono gli eventi di una nuova istanza (bootstrap-select e select2 toglievano anche quelli del loro namespace) |
 | Payload ai gestori jQuery | Sull'evento e anche come secondo argomento, `(event, payload)`: jQuery sovrascrive `event.data`, e Cathedral legge i dati dall'ultimo argomento |
