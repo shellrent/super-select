@@ -37,10 +37,10 @@ predefinita, Bootstrap e RTL, output ESM, CommonJS e UMD.
 
 ## Stato
 
-Fondamenta pronte (#1) e tendina singola (#2): una `<select>` con `data-super-select`
-diventa una tendina come bootstrap-select, con tastiera, ARIA e menu nel top layer. Ricerca
-interna, tendina multipla completa, form, ricerca remota, tag e autocompletamento arrivano
-con i task successivi. Nessuna versione è stata pubblicata. Il comportamento verificato è
+Fondamenta pronte (#1), tendina singola (#2) e ricerca interna con liste lunghe (#3): una
+`<select>` con `data-super-select` diventa una tendina come bootstrap-select, con tastiera,
+ARIA, menu nel top layer, ricerca senza accenti e scorrimento virtuale. Tendina multipla
+completa, form, ricerca remota, tag e autocompletamento arrivano con i task successivi. Nessuna versione è stata pubblicata. Il comportamento verificato è
 nei contratti del [componente](docs/component-contract.md), dell'[interazione](docs/interaction-contract.md)
 e del [tema](docs/style-contract.md).
 

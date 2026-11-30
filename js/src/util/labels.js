@@ -7,7 +7,10 @@ const en = {
   selectAll: 'Select all',
   deselectAll: 'Deselect all',
   done: 'Done',
-  close: 'Close'
+  close: 'Close',
+  search: 'Search',
+  resultsOne: '1 result',
+  results: '{count} results'
 }
 const it = {
   noneSelected: 'Nessuna selezione',
@@ -15,7 +18,10 @@ const it = {
   selectAll: 'Seleziona tutto',
   deselectAll: 'Deseleziona tutto',
   done: 'Fatto',
-  close: 'Chiudi'
+  close: 'Chiudi',
+  search: 'Cerca',
+  resultsOne: '1 risultato',
+  results: '{count} risultati'
 }
 
 // `locale` accepts every BCP 47 tag known to Intl and 'default', the runtime language.

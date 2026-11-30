@@ -28,7 +28,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | Opzione originale | Comportamento | Manager | Stato | Note |
 | --- | --- | --- | --- | --- |
 | `noneSelectedText` | Testo del bottone senza selezione | ✓ (`data-none-selected-text`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `noneResultsText` | Messaggio senza risultati, con `{0}` = testo cercato | ✓ | Da fare | |
+| `noneResultsText` | Messaggio senza risultati, con `{0}` = testo cercato | ✓ | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Accetta anche `{query}`; il testo cercato è sempre inserito come testo |
 | `countSelectedText` | Testo "N elementi selezionati" (funzione di numero scelto e totale) | | Da fare | |
 | `maxOptionsText` | Messaggi del limite raggiunto, totale e per gruppo | | Da fare | |
 | `selectAllText`, `deselectAllText` | Testi delle azioni | ✓ | Da fare | |
@@ -46,10 +46,10 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `showContent` | Usa `data-content` anche sul bottone | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `dropupAuto` | Apre verso l'alto se sotto manca spazio | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `header` | Intestazione del menu con pulsante di chiusura | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `liveSearch` | Campo di ricerca nel menu | ✓ (`data-live-search`) | Da fare | |
-| `liveSearchPlaceholder` | Placeholder del campo di ricerca | | Da fare | |
-| `liveSearchNormalize` | Ricerca senza accenti | | Da fare | Attiva di default (decisione del 2026-11-20) |
-| `liveSearchStyle` | `contains` o `startsWith` | | Da fare | |
+| `liveSearch` | Campo di ricerca nel menu | ✓ (`data-live-search`) | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Cerca nel testo (o nell'HTML senza tag), nel sottotesto e nei token, non nell'etichetta del gruppo, come l'originale; risultati annunciati con `aria-live` |
+| `liveSearchPlaceholder` | Placeholder del campo di ricerca | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | |
+| `liveSearchNormalize` | Ricerca senza accenti | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Attiva di default (decisione del 2026-11-20) |
+| `liveSearchStyle` | `contains` o `startsWith` | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Con `startsWith` ogni parola chiave di `data-tokens` vale da sola; nell'originale conta solo l'inizio dell'intero attributo |
 | `actionsBox` | "Seleziona tutto" e "Deseleziona tutto" nelle multiple | ✓ | Da fare | |
 | `iconBase`, `tickIcon`, `showTick` | Icona di spunta, anche nelle singole | ✓ (`icon`, `wb-check`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Spunta come SVG del tema, icona sostituibile |
 | `template.caret` | Freccia del bottone | | Fatto ([styles.test.js](../tests/unit/styles.test.js)) | SVG del tema |
@@ -58,7 +58,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `selectOnTab` | Tab sceglie l'option evidenziata | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `dropdownAlignRight` | Allineamento a destra, o `auto` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `windowPadding` | Margini della finestra da non coprire (navbar fissa) | ✓ (`[66, 0, 0, 0]`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `virtualScroll` | Rendering virtuale oltre N option (default 600) | | Da fare | |
+| `virtualScroll` | Rendering virtuale oltre N option (default 600) | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Spento con `size: false`, dove il listbox non scorre |
 | `display` | Modo di visualizzazione del menu (static/dynamic di Popper) | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Popper 2 con strategia `fixed` e top layer (Popover API); `'static'` senza Popper |
 | `sanitize`, `sanitizeFn`, `whiteList` | Pulizia dell'HTML delle option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | `whiteList` si chiama `allowList`, come in Bootstrap 5; le tre opzioni si impostano solo da JavaScript |
 
@@ -69,7 +69,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `data-content` | HTML dell'option, nel menu e sul bottone | ✓ (`addHtmlOption()`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `data-subtext` | Testo secondario accanto all'option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `data-icon` | Icona prima del testo | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `data-tokens` | Parole chiave aggiuntive per la ricerca | | Da fare |
+| `data-tokens` | Parole chiave aggiuntive per la ricerca | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) |
 | `data-divider` | Separatore tra le option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `title` | Testo dell'option mostrato sul bottone | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `class`, `style` | Stile della singola option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
@@ -236,3 +236,9 @@ Oltre alle note nelle tabelle:
   - la scelta lancia `input` oltre a `change`;
   - le classi della `<select>` che danno l'aspetto di un campo nativo (`form-control`,
     `custom-select`…) non passano al contenitore.
+- Ricerca interna (#3), rispetto a bootstrap-select:
+  - senza accenti di default (`liveSearchNormalize: true`);
+  - con `startsWith` ogni parola chiave vale da sola;
+  - il numero di risultati è annunciato ai lettori di schermo;
+  - nella lista virtuale i gruppi non hanno `role="group"`, ma l'etichetta e le option
+    rientrate.

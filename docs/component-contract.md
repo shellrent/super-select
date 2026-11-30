@@ -127,12 +127,19 @@ Opzioni della tendina (#2), con i nomi di bootstrap-select; il comportamento è 
 | `mobile` | `boolean` | `false` | Menu nativo sui dispositivi touch |
 | `selectOnTab` | `boolean` | `false` | `Tab` sceglie l'option attiva prima di uscire |
 | `multipleSeparator` | `string` | `', '` | Separatore delle scelte della multipla sul bottone |
+| `liveSearch` | `boolean` | `false` | Campo di ricerca in cima al menu (#3) |
+| `liveSearchPlaceholder` | `null`, `string` | `null` | Segnaposto del campo di ricerca |
+| `liveSearchNormalize` | `boolean` | `true` | Ricerca senza accenti; attiva di default, diversamente dall'originale |
+| `liveSearchStyle` | `'contains'`, `'startsWith'` | `'contains'` | Dove deve trovarsi il testo cercato |
+| `noneResultsText` | `null`, `string` | `null` | Messaggio senza risultati, `{0}` = testo cercato; `null` usa `labels.noneResults` |
+| `virtualScroll` | `number`, `boolean` | `600` | Da quante option la lista disegna solo le righe in vista; `true` sempre, `false` mai |
 | `sanitize` | `boolean` | `true` | Pulizia dell'HTML delle option (solo da JavaScript) |
 | `sanitizeFn` | `null`, `function` | `null` | Funzione di pulizia al posto di quella inclusa (solo da JavaScript) |
 | `allowList` | `object` | elementi e attributi di Bootstrap | Elementi e attributi ammessi; sostituisce la lista predefinita (solo da JavaScript) |
 
-Valori non ammessi di `size`, `display`, `dropdownAlignRight`, `width` (`true`) e
-`windowPadding` sollevano `RangeError`, come un `container` che non esiste.
+Valori non ammessi di `size`, `display`, `dropdownAlignRight`, `width` (`true`),
+`windowPadding`, `liveSearchStyle` e `virtualScroll` sollevano `RangeError`, come un
+`container` che non esiste.
 
 ### Attributi delle option e dei gruppi
 
@@ -142,6 +149,7 @@ Valori non ammessi di `size`, `display`, `dropdownAlignRight`, `width` (`true`) 
 | `data-super-select-subtext` | Testo secondario, nel menu e con `showSubtext` sul bottone; anche sugli `optgroup` |
 | `data-super-select-icon` | Classi di un'icona davanti al testo (con `iconBase`); anche sugli `optgroup` |
 | `data-super-select-divider` | L'option diventa un separatore (presente, o con qualsiasi valore tranne `false`) |
+| `data-super-select-tokens` | Parole chiave aggiuntive per la ricerca, separate da spazi |
 | `title` | Testo dell'option sul bottone |
 | `class`, `style` | Copiati sull'option del menu; le classi dell'`optgroup` passano alle sue option |
 | `disabled`, `hidden` | Option disabilitate (anche da un `optgroup` disabilitato) o escluse dal menu |
@@ -166,7 +174,8 @@ una chiave sconosciuta o un valore che non è una stringa non vuota solleva `Ran
 Un'opzione esplicita con il nome dell'originale (per esempio `noneSelectedText`), quando
 il task che la introduce la dichiara, prevale sul dizionario. I segnaposto hanno un nome
 (`{query}`), non una posizione come in bootstrap-select (`{0}`). Le chiavi crescono con i
-task: oggi sono `noneSelected`, `noneResults`, `selectAll`, `deselectAll`, `done`, `close`.
+task: oggi sono `noneSelected`, `noneResults`, `selectAll`, `deselectAll`, `done`, `close`,
+`search`, `resultsOne`, `results` (`{count}`).
 
 ## Modalità
 

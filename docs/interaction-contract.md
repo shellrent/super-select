@@ -1,10 +1,10 @@
 # Contratto di interazione
 
 Questo documento descrive tastiera, mouse, ARIA, apertura e posizionamento della tendina
-(#2), come verificati dai test. Identità, configurazione ed eventi sono nel
+(#2), la ricerca interna e le liste lunghe (#3), come verificati dai test. Identità, configurazione ed eventi sono nel
 [contratto del componente](component-contract.md); classi e token nel
-[contratto del tema](style-contract.md). Ricerca interna, tendina multipla completa e form
-arrivano con #3, #4 e #5.
+[contratto del tema](style-contract.md). Tendina multipla completa e form arrivano con #4
+e #5.
 
 ## Struttura
 
@@ -98,6 +98,71 @@ Differenza da bootstrap-select: a menu chiuso le frecce aprono il menu senza spo
 l'option attiva, come nel pattern ARIA; bootstrap-select apre e si sposta già all'option
 successiva.
 
+## Ricerca interna (`liveSearch`)
+
+- **Campo.** In cima al menu, sotto l'eventuale intestazione, c'è un `input type="search"`
+  con il segnaposto di `liveSearchPlaceholder`. È un combobox modificabile:
+  `role="combobox"`, `aria-autocomplete="list"`, `aria-controls` verso il listbox,
+  `aria-expanded`, nome da `labels.search`.
+- **Focus.** All'apertura il focus va nel campo, e lì resta:
+  - `aria-activedescendant` passa dal bottone al campo;
+  - i clic sulle option non lo spostano;
+  - alla chiusura torna al bottone.
+- **Dove si cerca**, come in bootstrap-select 1.13 (verificato sul suo sorgente):
+  - il testo dell'option, oppure l'HTML di `data-super-select-content` senza tag;
+  - il sottotesto;
+  - le parole di `data-super-select-tokens`.
+
+  L'etichetta del gruppo non si cerca. Le option disabilitate restano tra i risultati.
+- **Confronto:**
+  - senza distinzione tra maiuscole e minuscole e, con `liveSearchNormalize` (attivo di
+    default, diversamente dall'originale), senza accenti;
+  - `liveSearchStyle: 'contains'` (default) cerca in qualsiasi punto, `'startsWith'`
+    all'inizio del testo, del sottotesto o di una parola chiave;
+  - il testo vuoto, o di soli spazi, mostra tutto.
+- **Risultati:**
+  - restano i gruppi con almeno un risultato, con la loro etichetta, e i separatori tra
+    le voci rimaste, mai due di fila né in testa o in coda;
+  - il primo risultato abilitato diventa l'option attiva, come nell'originale, quindi
+    `Invio` lo sceglie;
+  - senza risultati compare `noneResultsText`: `{0}` o `{query}` diventano il testo cercato
+    tra virgolette, sempre inserito come testo.
+- **Annuncio.** Una regione `role="status"` cortese (`aria-live="polite"`) annuncia "N
+  risultati" o il messaggio senza risultati 500 ms dopo l'ultimo tasto, non a ogni tasto.
+  Alla chiusura il testo dell'annuncio si svuota.
+- **Alla chiusura** la ricerca si svuota e alla riapertura il menu mostra di nuovo tutte
+  le option.
+
+Tasti nel campo di ricerca:
+
+| Tasto | Effetto |
+| --- | --- |
+| Caratteri, `Home`, `Fine`, frecce laterali | Scrivono e muovono il cursore nel campo |
+| `↓`, `↑`, `PagGiù`, `PagSu` | Muovono l'option attiva tra i risultati, come nel menu |
+| `Invio` | Sceglie l'option attiva senza inviare il form; la singola si chiude |
+| `Alt`+`↑` | Sceglie e chiude |
+| `Esc` | Chiude e rimette il focus sul bottone |
+| `Tab` | Chiude (con `selectOnTab` prima sceglie) e rimette il focus sul bottone, da cui il `Tab` prosegue verso il campo successivo |
+
+A menu chiuso, una lettera sul bottone apre il menu e inizia la ricerca con quella lettera.
+
+## Liste lunghe (`virtualScroll`)
+
+Con almeno `virtualScroll` option (default 600, come l'originale), oppure con
+`virtualScroll: true`, il listbox disegna solo le righe in vista più dieci sopra e sotto.
+Le altre sono sostituite da due spaziatori `aria-hidden`.
+
+- **Altezze.** Option, etichette dei gruppi e separatori hanno altezze uniformi, misurate
+  alla prima apertura.
+- **ARIA.** Le option hanno `aria-setsize` (le option visibili) e `aria-posinset`. I gruppi
+  diventano etichette seguite dalle loro option rientrate, senza `role="group"`.
+- **Tastiera e scorrimento.** Tastiera, `aria-activedescendant` e scorrimento portano
+  qualsiasi option in vista, anche l'ultima.
+- **Quando non si usa.** Con `virtualScroll: false`, oppure con `size: false` (il listbox
+  non scorre), il rendering è quello normale.
+- **Prestazioni**, verificate con 5.000 option: apertura e filtro restano sotto i 100 ms
+  su Chromium (250 ms su Firefox e WebKit, soglie fissate per la CI).
+
 ## Scelta ed eventi nativi
 
 La scelta da mouse o tastiera aggiorna `option.selected` della `<select>`, poi lancia
@@ -146,3 +211,6 @@ la `<select>`; l'aggiornamento del bottone dopo il reset arriva con #5.
 | Navigazione e ricerca per iniziale come funzioni pure | [dropdown-keyboard.test.js](../tests/unit/dropdown-keyboard.test.js) | |
 | Opzioni di Popper (posizioni di ripiego, margini, dimensioni) | [dropdown-position.test.js](../tests/unit/dropdown-position.test.js) | Il risultato a schermo è verificato in dropdown.spec.js |
 | Lettura della `<select>`, nodi, validazione delle opzioni, scelta e `dispose` in jsdom | [dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js) | Senza layout |
+| Ricerca: filtro, campi cercati, accenti, `startsWith`, token, nessun risultato, tastiera nel campo, annuncio, multipla | [search.spec.js](../tests/browser/search.spec.js) | |
+| Confronto del testo, campi cercati, filtro di gruppi e separatori | [dropdown-keyboard.test.js](../tests/unit/dropdown-keyboard.test.js) | Logica pura |
+| Liste lunghe: righe disegnate, `aria-setsize`/`aria-posinset`, ultima option da tastiera e con lo scorrimento, prestazioni con 5.000 option | [search.spec.js](../tests/browser/search.spec.js), [dropdown-list-dom.test.js](../tests/unit/dropdown-list-dom.test.js) | Le soglie di tempo sono larghe per la stabilità della CI |
