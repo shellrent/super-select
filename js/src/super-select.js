@@ -54,6 +54,7 @@ const Default = {
   doneButtonText: null,
   dropdownAlignRight: false,
   dropupAuto: true,
+  fieldSize: null,
   header: false,
   hideDisabled: false,
   iconBase: '',
@@ -101,6 +102,7 @@ const DefaultType = {
   doneButtonText: '(null|string)',
   dropdownAlignRight: '(boolean|string)',
   dropupAuto: 'boolean',
+  fieldSize: '(null|string)',
   header: '(boolean|string)',
   hideDisabled: 'boolean',
   iconBase: 'string',
@@ -364,6 +366,7 @@ class SuperSelect extends BaseComponent {
     if (![false, 'static', 'dynamic'].includes(display)) invalid('display', 'false, "static" or "dynamic"')
     if (![true, false, 'auto'].includes(dropdownAlignRight)) invalid('dropdownAlignRight', 'true, false or "auto"')
     if (width === true) invalid('width', 'false, "auto", "fit" or a CSS width')
+    if (![null, 'sm', 'lg'].includes(config.fieldSize)) invalid('fieldSize', 'null, "sm" or "lg"')
     if (!['contains', 'startsWith'].includes(config.liveSearchStyle)) invalid('liveSearchStyle', '"contains" or "startsWith"')
     if (!['values', 'static', 'count'].includes(config.selectedTextFormat) && !COUNT_FORMAT.test(config.selectedTextFormat)) {
       invalid('selectedTextFormat', '"values", "static", "count" or "count > N"')
@@ -497,8 +500,9 @@ class SuperSelect extends BaseComponent {
     if (this._ids.labelledBy) this._toggle.setAttribute('aria-labelledby', [this._ids.labelledBy, this._count?.id].filter(Boolean).join(' '))
     else if (this._ids.label) this._toggle.setAttribute('aria-label', this._ids.label)
     this._menu = createMenu(this._ids, this._config, labels)
-    // With `size: 'auto'` the menu fits the room left in the window (position.js).
-    this._menu.classList.toggle('super-select-size-auto', this._config.size === 'auto')
+    // Without a number of rows (`size: 'auto'` or false) the menu fits the room left in
+    // the window (position.js) and scrolls inside.
+    this._menu.classList.toggle('super-select-fit-window', !Number.isInteger(this._config.size))
     this._menu.classList.toggle('super-select-show-tick', this._source.multiple || this._config.showTick)
     this._listbox = this._menu.querySelector('[role="listbox"]')
     this._search = this._menu.querySelector('.super-select-search-input')
@@ -569,6 +573,9 @@ class SuperSelect extends BaseComponent {
     for (const name of select.classList) {
       if (!FIELD_CLASSES.has(name) && name !== 'super-select-native') state.className(name, true)
     }
+    const size = this._fieldSize()
+    state.className('super-select-sm', size === 'sm')
+    state.className('super-select-lg', size === 'lg')
     if (this._mobileActive) {
       // The native menu of the device: the <select> covers the button and gets the taps.
       this._toggle.tabIndex = -1
@@ -588,6 +595,19 @@ class SuperSelect extends BaseComponent {
     this._applyWidth()
     this._renderToggle()
     this._syncOptions()
+  }
+
+  // `fieldSize`, otherwise the size classes of Bootstrap 4 and 5 on the <select> or on a
+  // parent input group, as bootstrap-select reads them.
+  _fieldSize() {
+    if (this._config.fieldSize) return this._config.fieldSize
+    const select = this._source
+    for (const size of ['sm', 'lg']) {
+      if (['form-control', 'form-select', 'custom-select'].some(name => select.classList.contains(`${name}-${size}`)) || select.closest(`.input-group-${size}`)) {
+        return size
+      }
+    }
+    return null
   }
 
   // `width`: false leaves it to the theme, 'fit' fits the text of the button, 'auto' the

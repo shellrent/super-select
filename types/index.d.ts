@@ -49,6 +49,8 @@ export interface SuperSelectOptions {
   noneSelectedText?: string | null
   /** Placeholder of the button; default from the `title` attribute of the <select>. */
   title?: string | null
+  /** Size of the field; otherwise the Bootstrap size classes of the <select> or of a parent input group. */
+  fieldSize?: 'sm' | 'lg' | null
   /** Additional classes of the button. */
   style?: string
   /** false (theme), 'auto' (widest option), 'fit' (text of the button) or a CSS width. */

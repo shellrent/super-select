@@ -159,8 +159,7 @@ Le altre sono sostituite da due spaziatori `aria-hidden`.
   diventano etichette seguite dalle loro option rientrate, senza `role="group"`.
 - **Tastiera e scorrimento.** Tastiera, `aria-activedescendant` e scorrimento portano
   qualsiasi option in vista, anche l'ultima.
-- **Quando non si usa.** Con `virtualScroll: false`, oppure con `size: false` (il listbox
-  non scorre), il rendering è quello normale.
+- **Quando non si usa.** Con `virtualScroll: false` il rendering è quello normale.
 - **Prestazioni**, verificate con 5.000 option: apertura e filtro restano sotto i 100 ms
   su Chromium (250 ms su Firefox e WebKit, soglie fissate per la CI).
 
@@ -243,7 +242,9 @@ Il dettaglio è nel [contratto del ciclo di vita](lifecycle-contract.md#form).
     della finestra da non coprire, per esempio una barra fissa.
 - **Altezza del menu (`size`).** Con `'auto'` il menu occupa al massimo lo spazio rimasto
   nella finestra, con almeno tre righe, e il listbox scorre. Con un numero mostra quel
-  numero di righe. Con `false` non ha limite.
+  numero di righe. Con `false` non ha un limite di righe ma, dalla #6, resta comunque
+  nello spazio della finestra e scorre. In ogni caso il menu non supera l'altezza della
+  finestra.
 - **`display: 'static'`.** Niente Popper né top layer: il menu sta sotto il campo, in
   posizione assoluta dentro il contenitore.
 - **`container`.** Sposta il menu nell'elemento indicato (`true` = `<body>`). Gli

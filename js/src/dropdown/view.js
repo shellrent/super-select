@@ -136,8 +136,6 @@ export const createOptionNode = (entry, config, ids) => {
     role: 'option',
     'aria-selected': String(Boolean(entry.option?.selected)),
     'aria-disabled': entry.disabled ? 'true' : null,
-    // The text of the option, never its HTML, gives the accessible name.
-    'aria-label': entry.content ? entry.text : null,
     style: entry.style,
     'data-super-select-index': entry.index,
     'data-super-select-position': entry.position
@@ -146,11 +144,15 @@ export const createOptionNode = (entry, config, ids) => {
   if (entry.option?.selected) node.classList.add('super-select-selected')
   const label = element('span', 'super-select-option-label')
   fillLabel(label, entry, config, { showIcon: config.showIcon })
+  // The name is the visible text (WCAG 2.5.3), also of the sanitized HTML; HTML without
+  // text (an image alone) takes the text of the option.
+  if (entry.content && !label.textContent.trim()) node.setAttribute('aria-label', entry.text)
   node.append(label, tick(config))
   return node
 }
 
-export const createDivider = () => element('div', 'super-select-divider', { role: 'separator' })
+// Only drawn: a listbox can contain options and groups, not separators.
+export const createDivider = () => element('div', 'super-select-divider', { 'aria-hidden': 'true' })
 
 /** The label of a group, referenced by the group or, in a virtual list, standing alone. */
 export const createGroupLabel = (entry, config, ids) => {

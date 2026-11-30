@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test'
+import { axeViolations } from './support/axe.js'
+import { collectErrors, open } from './support/page.js'
+
+// WCAG 2.2 AA with axe (#6): both variants, light and dark, with the menu open, chosen,
+// disabled and grouped options, search, actions and the messages.
+const MARKUP = `
+  <form id="form">
+    <label for="single">Paese</label>
+    <select id="single" required data-super-select data-super-select-show-tick data-super-select-header="Paesi">
+      <option value="">Nessuno</option>
+      <optgroup label="Europa" data-super-select-subtext="UE">
+        <option value="it" data-super-select-subtext="IT" selected>Italia</option>
+        <option value="fr" disabled>Francia</option>
+      </optgroup>
+      <option data-super-select-divider></option>
+      <option value="us" data-super-select-content="<b>Stati Uniti</b> <small>US</small>">Stati Uniti</option>
+    </select>
+    <label for="many">Servizi</label>
+    <select id="many" multiple data-super-select data-super-select-live-search data-super-select-actions-box data-super-select-done-button data-super-select-max-options="2">
+      <option selected>Hosting</option><option selected>Dominio</option><option>Posta</option><option disabled>Cloud</option>
+    </select>
+    <label for="disabled">Disabilitata</label>
+    <select id="disabled" disabled data-super-select><option>Uno</option></select>
+    <button>Invia</button>
+  </form>`
+
+let errors
+test.afterEach(() => {
+  expect(errors).toEqual([])
+})
+
+for (const theme of ['', 'themes/bootstrap/']) {
+  for (const scheme of ['light', 'dark']) {
+    test.describe(`${theme || 'default theme'}, ${scheme}`, () => {
+      test.beforeEach(async ({ page }) => {
+        errors = collectErrors(page)
+        await open(page, {
+          head: `<link rel="stylesheet" href="/dist/css/${theme}super-select.css"><script type="module">import * as api from "/js/index.esm.js"; window.api = api</script>`,
+          html: `data-super-select-theme="${scheme}"`,
+          // The page follows the scheme too, as an application with a dark theme does.
+          body: `<main id="app" style="color-scheme: ${scheme}; background: Canvas; color: CanvasText">${MARKUP}</main>`
+        })
+        await page.waitForFunction(() => window.api)
+      })
+
+      test('closed fields, the single menu open and the validation message', async ({ page }) => {
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+        await page.locator('.super-select:has(#single) .super-select-toggle').click()
+        await expect(page.locator('.super-select:has(#single) .super-select-menu')).toBeVisible()
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+        await page.keyboard.press('Escape')
+        await page.evaluate(() => window.api.SuperSelect.getInstance('#single').val(''))
+        await page.getByRole('button', { name: 'Invia' }).click()
+        await expect(page.locator('.super-select:has(#single) .super-select-feedback')).toBeVisible()
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+      })
+
+      test('the multiple menu with search, actions, no results and the limit message', async ({ page }) => {
+        await page.locator('.super-select:has(#many) .super-select-toggle').click()
+        const menu = page.locator('.super-select:has(#many) .super-select-menu')
+        await menu.getByRole('option', { name: 'Posta' }).click()
+        await expect(menu.locator('.super-select-notice')).toBeVisible()
+        // The message fades after a moment: it is checked at full opacity, before that.
+        await page.evaluate(() => {
+          clearTimeout(window.api.SuperSelect.getInstance('#many')._noticeTimer)
+          for (const animation of document.getAnimations()) animation.pause()
+        })
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+        await menu.getByRole('combobox').fill('zzz')
+        await expect(menu.locator('.super-select-no-results')).toBeVisible()
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+      })
+    })
+  }
+}

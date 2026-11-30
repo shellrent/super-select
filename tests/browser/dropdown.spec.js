@@ -71,7 +71,7 @@ test.describe('structure and accessibility', () => {
         listbox: [list.getAttribute('role'), list.getAttribute('aria-labelledby') === button.getAttribute('aria-labelledby')],
         groups: [...list.querySelectorAll('[role="group"]')].map(group => document.getElementById(group.getAttribute('aria-labelledby')).textContent),
         options: [...list.querySelectorAll('[role="option"]')].map(node => [node.textContent, node.getAttribute('aria-selected'), node.getAttribute('aria-disabled')]),
-        separators: list.querySelectorAll('[role="separator"]').length,
+        separators: list.querySelectorAll('.super-select-divider[aria-hidden="true"]').length,
         value: select.value
       }
     })
@@ -374,8 +374,11 @@ test.describe('options of the menu', () => {
     const auto = await measure('auto')
     expect(auto.bottom).toBeLessThanOrEqual(auto.height)
     expect(auto.scrolls).toBe(true)
+    // Without a number of rows the menu still stays inside the window and scrolls.
     const free = await measure('free')
-    expect(free.scrolls).toBe(false)
+    expect(free.bottom).toBeLessThanOrEqual(free.height)
+    expect(free.scrolls).toBe(true)
+    expect(free.rows).toBeGreaterThan(rows.rows)
   })
 
   test('dropupAuto opens upward near the bottom, windowPadding keeps the margins, alignment follows dropdownAlignRight', async ({ page }) => {
@@ -469,9 +472,15 @@ test.describe('options of the menu', () => {
       new SuperSelect('#b', { allowList: { b: [] }, sanitizeFn: null })
       new SuperSelect('#c')
       const label = id => document.querySelector(`.super-select:has(#${id}) [role="option"] .super-select-option-label`).innerHTML
-      return { a: label('a'), b: label('b'), c: label('c'), name: document.querySelector('.super-select:has(#a) [role="option"]').getAttribute('aria-label'), pwned: window.pwned ?? null }
+      return { a: label('a'), b: label('b'), c: label('c'), name: document.querySelector('.super-select:has(#a) [role="option"]').getAttribute('aria-label'), imageOnly: (() => {
+        const select = document.createElement('select')
+        select.innerHTML = '<option data-super-select-content="<img src=&quot;data:,&quot; alt=&quot;&quot;>">Solo immagine</option>'
+        document.getElementById('app').append(select)
+        new SuperSelect(select)
+        return select.parentElement.querySelector('[role="option"]').getAttribute('aria-label')
+      })(), pwned: window.pwned ?? null }
     // `sanitize` cannot be turned off from the markup.
-    })).toEqual({ a: '<b>Bold</b><img><u>under</u>', b: '<b>Bold</b>', c: '<u>C</u>', name: 'A', pwned: null })
+    })).toEqual({ a: '<b>Bold</b><img><u>under</u>', b: '<b>Bold</b>', c: '<u>C</u>', name: null, imageOnly: 'Solo immagine', pwned: null })
     expect(await page.evaluate(() => {
       const select = document.createElement('select')
       select.innerHTML = '<option data-super-select-content="<i>x</i>">x</option>'

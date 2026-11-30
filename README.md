@@ -40,8 +40,9 @@ predefinita, Bootstrap e RTL, output ESM, CommonJS e UMD.
 Fondamenta pronte (#1), tendina singola (#2), ricerca interna con liste lunghe (#3) e
 tendina multipla (#4), form e ciclo di vita (#5): una `<select>` con `data-super-select`
 diventa una tendina come bootstrap-select, con tastiera, ARIA, menu nel top layer, ricerca
-senza accenti, scorrimento virtuale, limiti, azioni, validazione e metodi da script. Tema
-completo, ricerca remota, tag e autocompletamento arrivano con i task successivi. Nessuna versione è stata pubblicata. Il comportamento verificato è
+senza accenti, scorrimento virtuale, limiti, azioni, validazione e metodi da script, con
+il tema completo (#6): chiaro e scuro, variante Bootstrap, taglie, RTL, contrasto elevato
+e axe. Ricerca remota, tag e autocompletamento arrivano con i task successivi. Nessuna versione è stata pubblicata. Il comportamento verificato è
 nei contratti del [componente](docs/component-contract.md), dell'[interazione](docs/interaction-contract.md)
 e del [tema](docs/style-contract.md).
 
