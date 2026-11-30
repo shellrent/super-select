@@ -5,8 +5,9 @@ identità, istanze, attributi HTML, configurazione, modalità, eventi, inizializ
 e jQuery facoltativo. Le funzioni da replicare sono nel [documento dei requisiti](feature-parity.md);
 decisioni, stato e problemi aperti nel [contesto del progetto](ai-project-context.md).
 Tastiera, ARIA, mouse e posizionamento sono nel [contratto di interazione](interaction-contract.md);
-classi e token nel [contratto del tema](style-contract.md). I contratti del ciclo di vita
-e della distribuzione arrivano con #5 e #11.
+classi e token nel [contratto del tema](style-contract.md); valore da script, form e
+risorse nel [contratto del ciclo di vita](lifecycle-contract.md). Il contratto della
+distribuzione arriva con #11.
 
 Oggi la modalità `dropdown` ha la sua interfaccia (#2): bottone e menu come
 bootstrap-select, singola e multipla (#4), con ricerca interna e liste lunghe (#3). Le
@@ -222,6 +223,7 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | `hide`, `hidden` | Prima (cancellabile) e dopo la chiusura | `relatedTarget`, `reason` |
 | `loaded` | Dopo la creazione, alla fine dello script che l'ha creata, come in bootstrap-select | |
 | `rendered` | Dopo la creazione e dopo `render()` | |
+| `refreshed` | Dopo `refresh()` | |
 | `changed` | Dopo ogni `change` della `<select>`, dal menu o da uno script | `clickedIndex`, `isSelected`, `previousValue` (stringa o elenco), tutti `null` per un `change` lanciato da uno script; con `selectAll()`/`deselectAll()` solo `previousValue` |
 | `maxReached`, `maxReachedGrp` | Una scelta, o "Seleziona tutto", si ferma al limite totale o del gruppo | |
 
@@ -229,7 +231,7 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 
 - `'api'` per una chiamata ai metodi;
 - `'click'` e `'keyboard'` per l'apertura;
-- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'done'`, `'toggle'` e `'other'` (si apre un altro menu) per la chiusura.
+- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'done'`, `'toggle'`, `'other'` (si apre un altro menu), `'reset'`, `'disabled'` e `'removed'` per la chiusura.
 
 ### Metodi
 
@@ -237,6 +239,7 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | --- | --- |
 | `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Aprono e chiudono il **menu** e restituiscono `true` se hanno agito. Diversamente da bootstrap-select, dove `show()` e `hide()` mostrano e nascondono l'intero campo |
 | `render()` | Riscrive il bottone e lo stato delle option dalla `<select>`, poi emette `rendered` |
+| `val(valore?)`, `refresh()`, `update(opzioni)`, `setStyle(classi, azione?)`, `enable()`, `disable()` | Valore e aggiornamenti da script, descritti nel [contratto del ciclo di vita](lifecycle-contract.md) |
 | `selectAll()`, `deselectAll()` | Sulla multipla scelgono o tolgono le option visibili (i risultati di una ricerca attiva) e abilitate, entro i limiti, con un solo `change`; restituiscono `true` se la selezione è cambiata, `false` su una singola |
 | `dispose()` | Distrugge l'istanza e rimette la `<select>` com'era |
 | `SuperSelect.clearMenus(event)` | Chiude i menu aperti per un clic o un `Tab` fuori; lo usa il listener sul documento |
@@ -292,7 +295,7 @@ Il plugin accetta `$(el).superSelect(config)` (crea le istanze mancanti con
 `getOrCreateInstance`) e `$(el).superSelect('metodo', ...argomenti)`, restituisce
 l'oggetto jQuery per il chaining, espone `Constructor` (la classe) e `noConflict()`, che
 ripristina il plugin precedente e restituisce l'interfaccia. Accetta solo i metodi
-pubblici elencati nell'adapter (oggi `show`, `hide`, `toggle`, `render`, `selectAll`, `deselectAll`, `dispose`; la lista cresce con i task, #10) e
+pubblici elencati nell'adapter (oggi `show`, `hide`, `toggle`, `render`, `refresh`, `update`, `setStyle`, `enable`, `disable`, `selectAll`, `deselectAll`, `dispose`; `val`, che restituisce un valore, con #10) e
 rifiuta con `TypeError` i metodi privati o sconosciuti. Gli oggetti jQuery nelle opzioni
 e negli argomenti diventano l'elemento DOM che contengono.
 

@@ -83,15 +83,15 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 
 | Metodo originale | Comportamento | Manager | Stato | Note |
 | --- | --- | --- | --- | --- |
-| `val()` / `val(valore)` | Legge o imposta il valore (anche array) | ✓ (`FormManager`, script di pagina) | Da fare | |
+| `val()` / `val(valore)` | Legge o imposta il valore (anche array) | ✓ (`FormManager`, script di pagina) | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | Lancia anche `input` e `change` nativi; l'originale solo `changed` |
 | `selectAll()`, `deselectAll()` | Seleziona o deseleziona le option visibili | ✓ | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
 | `render()` | Ridisegna il bottone dopo modifiche alla select | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `refresh()` | Rilegge option e stato della select | ✓ | Da fare | |
-| `setStyle(classi, add/remove)` | Cambia le classi del bottone | | Da fare | |
+| `refresh()` | Rilegge option e stato della select | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | Non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione c'è `update()` |
+| `setStyle(classi, add/remove)` | Cambia le classi del bottone | | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | |
 | `mobile()` | Passa al menu nativo | | Da fare | C'è l'opzione `mobile` (#2); il metodo, se serve, con #5 |
 | `toggle()` | Apre o chiude il menu | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `show()`, `hide()` | Nell'originale mostrano e nascondono **l'intero campo** | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | In Super Select `show()`/`hide()` aprono e chiudono il **menu**; per nascondere il campo si usa il CSS |
-| `destroy()` | Rimuove il componente e ripristina la select | ✓ | Da fare | `dispose()` |
+| `destroy()` | Rimuove il componente e ripristina la select | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | `dispose()` |
 
 ### Eventi
 
@@ -101,7 +101,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `hide`, `hidden` | Chiusura del menu, prima e dopo | ✓ (`hidden.bs.select` in un filtro di Presence) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `loaded` | Fine dell'inizializzazione | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `rendered` | Dopo `render()` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `refreshed` | Dopo `refresh()` | | Da fare |
+| `refreshed` | Dopo `refresh()` | | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) |
 | `changed` | Cambio di selezione, con `clickedIndex`, `isSelected`, `previousValue` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `maxReached`, `maxReachedGrp` | Limite raggiunto, totale o per gruppo | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) |
 | `change` nativo | Sulla select a ogni modifica | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
@@ -113,9 +113,9 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | Tastiera: frecce, Home/Fine, PagSu/PagGiù, Invio, Spazio, Esc, Tab, ricerca digitando | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | Clic fuori chiude; il focus torna al bottone | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | Select dentro modali, slide panel e tabelle con `overflow` senza essere tagliata | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| Riattivazione sul contenuto caricato dopo (refresh di parti della pagina) | ✓ | Da fare |
-| Campo disabilitato e option disabilitate | ✓ | Da fare |
-| Validazione dei form (`required`, classi di errore del campo) | ✓ | Da fare |
+| Riattivazione sul contenuto caricato dopo (refresh di parti della pagina) | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) |
+| Campo disabilitato e option disabilitate | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js), [dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| Validazione dei form (`required`, classi di errore del campo) | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) |
 | Taglie `sm` e `lg` | ✓ | Da fare |
 
 ## 2. Ricerca remota (select2 4.0.13)
@@ -208,6 +208,9 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Da fare |
 | Plugin jQuery `superSelect` nell'adapter facoltativo, registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery; nucleo senza jQuery (modello finale della #8 di Tick Tock Picker) | ✓ | Da fare |
 
+La riga sull'elemento nativo e i form è verificata per la tendina (#5, [forms.spec.js](../tests/browser/forms.spec.js)); resta
+**Da fare** finché le altre modalità non la soddisfano.
+
 Con #1 esistono i meccanismi comuni: testi italiani e inglesi sostituibili con `labels`,
 eventi nativi con il punto di estensione per jQuery, adapter jQuery con registrazione
 automatica (vedi il [contratto del componente](component-contract.md)). Le righe restano
@@ -242,6 +245,10 @@ Oltre alle note nelle tabelle:
   - il numero di risultati è annunciato ai lettori di schermo;
   - nella lista virtuale i gruppi non hanno `role="group"`, ma l'etichetta e le option
     rientrate.
+- Form e ciclo di vita (#5), rispetto a bootstrap-select:
+  - `val(valore)` lancia `input` e `change` nativi;
+  - ci sono `update()`, `enable()` e `disable()`;
+  - il menu aperto si chiude se il campo viene tolto dalla pagina o disabilitato.
 - Tendina multipla (#4), rispetto a bootstrap-select:
   - "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi;
   - `Ctrl`+`A` sceglie o toglie tutte le option visibili;

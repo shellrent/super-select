@@ -4,7 +4,8 @@ Questo documento descrive tastiera, mouse, ARIA, apertura e posizionamento della
 (#2), la ricerca interna e le liste lunghe (#3) e la tendina multipla (#4), come verificati
 dai test. Identità, configurazione ed eventi sono nel
 [contratto del componente](component-contract.md); classi e token nel
-[contratto del tema](style-contract.md). Form e ciclo di vita arrivano con #5.
+[contratto del tema](style-contract.md). Valore da script, stato del campo e risorse sono nel
+[contratto del ciclo di vita](lifecycle-contract.md).
 
 ## Struttura
 
@@ -210,8 +211,18 @@ l'option già scelta di una singola non lancia eventi di modifica.
 
 Uno script che cambia il valore e lancia `change` ottiene lo stesso aggiornamento, con
 `clickedIndex`, `isSelected` e `previousValue` a `null`. Senza `change` il bottone resta
-com'era finché non si chiama `render()`, come nell'originale. Il reset del form aggiorna
-la `<select>`; l'aggiornamento del bottone dopo il reset arriva con #5.
+com'era finché non si chiama `render()`, come nell'originale.
+
+## Form
+
+- La `<label for>` della `<select>` dà il nome al bottone e il clic sulla label lo mette a
+  fuoco; `tabindex` e `autofocus` passano al bottone.
+- Il valore, l'invio, `FormData`, il reset e `disabled` (anche da un `<fieldset>`) sono
+  quelli della `<select>`.
+- Con `required` l'invio senza valore è bloccato dal browser: il bottone riceve il focus e
+  mostra l'errore, con il messaggio collegato da `aria-describedby`.
+
+Il dettaglio è nel [contratto del ciclo di vita](lifecycle-contract.md#form).
 
 ## Apertura, posizionamento e ritagli
 
