@@ -83,7 +83,7 @@ Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-
 
 ### Decisioni prese con la M2
 
-Proposte nelle merge request !7 e !8 e confermate dal manutentore il 2026-11-30.
+Proposte nelle merge request !7, !8 e !9 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
@@ -99,6 +99,9 @@ Proposte nelle merge request !7 e !8 e confermate dal manutentore il 2026-11-30.
 | Tag su `<select multiple>` | I tag iniziali sono le option scelte (l'originale le sceglie tutte); togliere un tag deseleziona la sua option e rimuove solo le option create per i tag. Una stringa mostra il testo della sua option |
 | Oggetti e opzioni dei tag | Senza `itemValue` un oggetto dà `value` o `id` e `text` o `label` (l'originale solleva un errore). `confirmKeys` di default Invio e virgola, come l'originale: lo spazio del Manager si configura. Nomi nuovi `tags.items` (valori iniziali) e `tags.block` (tag in blocco) |
 | Eventi dei tag | `tagAdd`/`tagAdded` e `tagRemove`/`tagRemoved` con `item` e `reason`; `tagAdded` con `initial: true` per i tag della creazione; `removeAll()` li emette per ogni tag; `maxTags` emette `maxReached`. Il testo incollato si divide anche sugli a capo |
+| Autocompletamento (#9) | Un solo gruppo `autocomplete` con le opzioni di typeahead e i dataset, che includono quelle di Bloodhound (senza `datasets` il gruppo è l'unico dataset). Confronto senza maiuscole e accenti; tokenizer con default (gli spazi del testo mostrato). `delay` al posto di `rateLimitWait` (default 0); senza `wildcard` né `prepare` il testo va in `term` e `q`; `remote.cache` attivo di default |
+| Comportamento dell'autocompletamento | `Invio` a menu aperto non invia mai il form; la scelta e l'hint accettato lanciano `input` e `change` nativi; `display` al posto di `displayKey`, con `{ label, value }` che mostra `label` e scrive `value`; `classNames` aggiunge classi senza sostituire le `super-select-*`; il menu si apre solo con contenuto e con il focus nel campo; il prefetch parte alla creazione |
+| Eventi dell'autocompletamento | `highlight` per `cursorchange`, `rendered` con `query` e `suggestions`, `focus`/`blur` nativi per `active`/`idle`, `select`/`selected` con `suggestion` e `dataset`, `autocomplete`, gli eventi delle richieste con `dataset` |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
@@ -127,6 +130,10 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 - **Attributo vuoto** (decisione del 2026-11-30): indica la presenza dell'opzione, come gli
   attributi booleani di HTML. `Manipulator` lo lascia stringa vuota e `Config` lo traduce
   in base al tipo dichiarato (`true`, `null` o `''`). In Tick Tock Picker vale sempre `null`.
+- **JSON con `%`** (#9): `Manipulator` prova `JSON.parse` sul valore prima di
+  `decodeURIComponent`, che rifiuta i `%` di un URL come `/cerca/%QUERY`; la forma codificata
+  di Bootstrap resta come ripiego. Confermata il 2026-11-30, da riportare in Tick Tock Picker
+  (nota su tick-tock-picker#30).
 - **JSON non valido** in `data-super-select-config` (decisione del 2026-11-30): solleva
   `TypeError` con il motivo (`Manipulator.getJsonAttribute`), invece di essere ignorato
   come in Tick Tock Picker.
@@ -145,6 +152,7 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `js/src/super-select.js` | Classe `SuperSelect`: configurazione, modalità, ciclo di vita, eventi, metodi, tastiera e scelta; la ricerca remota usa la stessa vista della tendina |
 | `js/src/dropdown/` | Tendina e ricerca remota: `model.js` (lettura della `<select>`, oggetti delle option, risultati remoti, `sorter`), `view.js` (nodi e template), `list.js` (listbox normale e virtuale), `keyboard.js` (navigazione pura), `position.js` (configurazione di Popper) |
 | `js/src/tags/` | Tag (#8): `parse.js` (opzioni, divisione del testo, accessori, logica pura), `view.js` (nodi del campo e dei tag), `tags-mode.js` (metodi della modalità tag, uniti a `SuperSelect`) |
+| `js/src/autocomplete/` | Autocompletamento (#9): `options.js` (gruppo `autocomplete` e dataset), `bloodhound.js` (tokenizer, indice, `prefetch` con localStorage, sorgente con `sufficient` e remoto), `view.js` (menu, hint, evidenziazione), `autocomplete-mode.js` (metodi uniti a `SuperSelect`, usati anche dai tag) |
 | `js/src/util/remote.js` | Motore delle richieste remote, indipendente dalla modalità (#7, poi #8 e #9): opzioni, parametri, `fetch` con `AbortController`, attesa, cache, adattatori, errori |
 | `js/src/data-api.js` | `init(root)`, inizializzazione automatica, listener globali alla prima istanza |
 | `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`), `util/labels.js` (testi) e `util/search.js` (confronto e filtro della ricerca) |
@@ -153,7 +161,7 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `scss/super-select.scss`, `.rtl.scss` | Entry point del tema |
 | `scss/_variables.scss` | Default Sass e fallback dei token |
 | `scss/_base.scss` | Normalizzazione dei soli elementi con namespace e attributo del tema |
-| `scss/_dropdown.scss`, `scss/_tags.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina e tag con i loro token, colori forzati, codifica degli SVG |
+| `scss/_dropdown.scss`, `scss/_tags.scss`, `scss/_autocomplete.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina, tag e autocompletamento con i loro token, colori forzati, codifica degli SVG |
 | `scss/themes/bootstrap/` | Variante con i valori di Bootstrap 4.6 |
 | `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
 | `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI); `examples/mock-api.mjs` rotte simulate della ricerca remota (`/examples/api/`), plugin di Vite |
@@ -189,7 +197,26 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
   - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
   - [contratto del tema](style-contract.md) completo.
-- #8 (tag, in corso nella MR): modalità tag su `<input>` e `<select multiple>` come
+- Review della M2 (2026-11-30): confronto delle issue #7–#9 con codice, prove e documenti e
+  review indipendente del codice. Correzioni nella MR della #9:
+  - incompletezze: `limit: Infinity` (tag del Manager), `display: 'static'`
+    nell'autocompletamento, taglie dei tag allineate alla tendina (pulsante in `em`),
+    righe comuni dei requisiti aggiornate, hint in RTL provato;
+  - 11 difetti con una prova ciascuno in `m2-regressions-dom.test.js` (risultato remoto senza
+    `id`, `data()` dell'autocompletamento dopo `val()` e reset, tag tolto con il mouse
+    durante la scrittura, `Invio` nei tag con i suggerimenti aperti, valore dei tag non
+    riscritto, regione `aria-live` staccata dopo `refresh`, `render()` dell'autocompletamento,
+    motori dei suggerimenti aggiunti con `update()`, menu chiuso e riaperto da una risposta
+    immediata, `update({ data })`, oggetto di `select` di un risultato remoto) e 3 minori
+    (`hide` annullato durante una scelta, campo rimosso a menu aperto, option create per i
+    tag rimaste nella `<select>`).
+- #9 (autocompletamento, in corso nella MR): modalità `autocomplete` su un `<input>` come
+  typeahead.js con Bloodhound (dataset, sorgenti sincrone e asincrone, `local`, `prefetch`
+  con localStorage, `remote` sul motore di #7 con `prepare` e `transform`, tokenizer,
+  `sufficient`, `sorter`, template ripuliti, evidenziazione, hint, `forceSelection`), eventi,
+  formati del Manager (TypeaheadField, AutocompleteField, tag), suggerimenti dei tag con
+  `freeInput: false`, tema e axe.
+- #8 (tag, MR !8): modalità tag su `<input>` e `<select multiple>` come
   bootstrap-tagsinput, con le opzioni nel gruppo `tags` (oggetti, limiti, duplicati,
   separatori, incolla, `createTag`/`insertTag`/`tokenizer` di select2, tag in blocco),
   frecce sui pulsanti dei tag, metodi `add`/`remove`/`removeAll`/`items`/`input`/`focus`

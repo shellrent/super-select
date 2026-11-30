@@ -26,6 +26,8 @@ const MARKUP = `
     </select>
     <label for="labels">Etichette</label>
     <input id="labels" name="labels" value="priorità,rinnovo" data-super-select data-super-select-tags='{"maxTags": 3}'>
+    <label for="suggest">Città suggerite</label>
+    <input id="suggest" name="suggest" data-super-select data-super-select-autocomplete='{"highlight": true, "datasets": [{"name": "nord", "local": ["Milano", "Monza"], "templates": {"header": "Nord"}}, {"name": "sud", "local": ["Matera"], "templates": {"header": "Sud", "footer": "Fine"}}]}'>
     <label for="disabled">Disabilitata</label>
     <select id="disabled" disabled data-super-select><option>Uno</option></select>
     <button>Invia</button>
@@ -112,6 +114,17 @@ for (const theme of ['', 'themes/bootstrap/']) {
         await expect(tags.locator('.super-select-tag-remove').last()).toBeFocused()
         expect(await axeViolations(page, '.super-select')).toEqual([])
         await page.evaluate(() => window.api.SuperSelect.getInstance('#labels').disable())
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+      })
+
+      test('the autocomplete with two datasets, an active suggestion, the highlight and the hint', async ({ page }) => {
+        const field = page.locator('#suggest')
+        await field.click()
+        await page.keyboard.type('m')
+        await expect(page.locator('.super-select:has(#suggest) .super-select-suggestion')).toHaveCount(3)
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+        await page.keyboard.press('ArrowDown')
+        await expect(field).toHaveAttribute('aria-activedescendant', /option-0$/)
         expect(await axeViolations(page, '.super-select')).toEqual([])
       })
     })

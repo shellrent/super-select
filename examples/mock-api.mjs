@@ -6,7 +6,12 @@
 //   header X-Requested-With: XMLHttpRequest (400 without it, as the router of the Manager);
 // - /examples/api/cities-paged?term=&page=: { results, pagination: { more } }, 10 per page;
 // - /examples/api/slow: as cities, after 1.5 s;
-// - /examples/api/error: 500.
+// - /examples/api/error: 500;
+// - /examples/api/typeahead/<text>: { cities: [strings] }, the text concatenated to the URL,
+//   as TypeaheadField;
+// - /examples/api/autocomplete?term=: [{ label, value }], as AutocompleteField;
+// - /examples/api/tags/<text>: { regions: [{ value, text }] }, as the suggestions of the tags;
+// - /examples/api/prefetch: every city, for prefetch.
 const CITIES = [
   ['Bari', 'Puglia'], ['Bergamo', 'Lombardia'], ['Bologna', 'Emilia-Romagna'], ['Bolzano', 'Trentino-Alto Adige'],
   ['Brescia', 'Lombardia'], ['Cagliari', 'Sardegna'], ['Catania', 'Sicilia'], ['Città di Castello', 'Umbria'],
@@ -43,7 +48,20 @@ const handle = (request, response) => {
   const route = url.pathname.replace(/^\/+/, '')
   const term = fold(url.searchParams.get('term') ?? '')
   const found = CITIES.filter(city => fold(city.text).includes(term))
-  if (route === 'error') {
+  const [base, rest = ''] = route.split(/\/(.*)/s)
+  if (base === 'typeahead' || base === 'tags') {
+    const text = fold(decodeURIComponent(rest))
+    if (base === 'typeahead') {
+      send(response, 200, { cities: CITIES.filter(city => fold(city.text).includes(text)).map(city => city.text) })
+    } else {
+      const regions = [...new Set(CITIES.map(city => city.region))].filter(region => fold(region).includes(text))
+      send(response, 200, { regions: regions.map(region => ({ value: fold(region).replace(/\W+/g, '-'), text: region })) })
+    }
+  } else if (route === 'autocomplete') {
+    send(response, 200, found.map(city => ({ label: `${city.text} (${city.region})`, value: city.text })))
+  } else if (route === 'prefetch') {
+    send(response, 200, CITIES.map(city => city.text))
+  } else if (route === 'error') {
     send(response, 500, { error: 'Errore simulato' })
   } else if (route === 'cities-paged') {
     const page = Math.max(1, Number(url.searchParams.get('page')) || 1)

@@ -147,6 +147,11 @@ export const TagsMode = {
   _bindTags() {
     const { EVENT_KEY } = this.constructor
     const input = this._tagsInput
+    // The focus stays in the text input: blur (addOnBlur) would redraw the tags before the
+    // click reaches the button (review of M2).
+    this._listen(this._tagsField, `mousedown${EVENT_KEY}`, event => {
+      if (event.target.closest('.super-select-tag-remove')) event.preventDefault()
+    })
     this._listen(this._tagsField, `click${EVENT_KEY}`, event => {
       const remove = event.target.closest('.super-select-tag-remove')
       if (remove && this._tagList.contains(remove)) {
@@ -162,7 +167,8 @@ export const TagsMode = {
     this._listen(input, `paste${EVENT_KEY}`, event => this._handleTagsPaste(event))
     this._listen(input, `blur${EVENT_KEY}`, () => {
       const options = this._config.tags
-      if (options.addOnBlur && input.value && this._canCreateTag()) this._commitText([input.value], 'blur')
+      // With the suggestions the text is not added on blur, as bootstrap-tagsinput with typeahead.
+      if (options.addOnBlur && input.value && this._canCreateTag() && !this._config.autocomplete) this._commitText([input.value], 'blur')
     })
     this._listen(this._tagList, `keydown${EVENT_KEY}`, event => this._handleTagKeydown(event))
   },
@@ -295,6 +301,8 @@ export const TagsMode = {
     const input = this._tagsInput
     const { key } = event
     if (event.isComposing || this._isDisabled()) return
+    // The suggestions (#9) take the keys of their menu first.
+    if (this._acInput && this._acKeydown(event)) return
     const confirm = options.confirmKeys.includes(key) || options.tokenSeparators.includes(key)
     if (confirm && !event.ctrlKey && !event.metaKey && !event.altKey && this._canCreateTag()) {
       if (!input.value) {

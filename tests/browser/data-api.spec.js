@@ -8,7 +8,7 @@ const MARKUP = `
   <select id="multiple" multiple data-super-select data-super-select-tags="true"></select>
   <select id="remote" data-super-select data-super-select-remote='{"url":"/search"}'></select>
   <input id="tags" data-super-select data-super-select-tags>
-  <input id="autocomplete" type="search" data-super-select data-super-select-config='{"autocomplete":{"minLength":2}}'>`
+  <input id="autocomplete" type="search" data-super-select data-super-select-config='{"autocomplete":{"minLength":2,"local":["a"]}}'>`
 const IDS = ['dropdown', 'multiple', 'remote', 'tags', 'autocomplete']
 
 const modes = page => page.evaluate(ids => ids.map(id => window.api.SuperSelect.getInstance(`#${id}`)?.mode ?? null), IDS)

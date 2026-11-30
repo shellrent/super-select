@@ -27,7 +27,8 @@
   --super-select-color-scheme: light dark;
 }
 
-:is(.super-select, [class^="super-select-"], [class*=" super-select-"]) {
+// The field of the autocomplete belongs to the application: its box stays as it is (#9).
+:is(.super-select, [class^="super-select-"], [class*=" super-select-"]):not(.super-select-autocomplete-input) {
   &,
   &::before,
   &::after {

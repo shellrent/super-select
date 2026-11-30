@@ -129,17 +129,23 @@ export const scenarios = {
       scripts: [jquery, `${ORIGINALS}/typeahead.js@0.11.1/dist/typeahead.bundle.js`],
       markup: `
         <label for="autocomplete">Città</label>
-        <input id="autocomplete" class="form-control" autocomplete="off">`,
+        <input id="autocomplete" class="form-control" autocomplete="off">
+        <label for="autocomplete-prefetch">Città da prefetch</label>
+        <input id="autocomplete-prefetch" class="form-control" autocomplete="off">`,
       init: $ => {
-        const engine = new window.Bloodhound({
-          local: cities, datumTokenizer: window.Bloodhound.tokenizers.whitespace, queryTokenizer: window.Bloodhound.tokenizers.whitespace
-        })
+        const { Bloodhound } = window
+        const engine = new Bloodhound({ local: cities, datumTokenizer: Bloodhound.tokenizers.whitespace, queryTokenizer: Bloodhound.tokenizers.whitespace })
         $('#autocomplete').typeahead({ hint: true, highlight: true, minLength: 1 }, { name: 'cities', source: engine })
+        // The same route of the development server (examples/mock-api.mjs).
+        const prefetch = new Bloodhound({ prefetch: '/examples/api/prefetch', datumTokenizer: Bloodhound.tokenizers.whitespace, queryTokenizer: Bloodhound.tokenizers.whitespace })
+        $('#autocomplete-prefetch').typeahead({ hint: true, highlight: true }, { name: 'all', source: prefetch })
       }
     },
     superSelect: `
       <label for="autocomplete">Città</label>
-      <input id="autocomplete" autocomplete="off" data-super-select data-super-select-autocomplete>`
+      <input id="autocomplete" class="form-control" data-super-select data-super-select-autocomplete='{"local": ${JSON.stringify(cities)}, "highlight": true}'>
+      <label for="autocomplete-prefetch">Città da prefetch</label>
+      <input id="autocomplete-prefetch" class="form-control" data-super-select data-super-select-autocomplete='{"prefetch": "/examples/api/prefetch", "highlight": true}'>`
   }
 }
 

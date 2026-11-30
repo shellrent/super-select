@@ -48,6 +48,68 @@ export interface SuperSelectLabels {
   tagExists: string
 }
 
+/** A tokenizer of Bloodhound: by name, on the fields of an object, or a function. */
+export type SuperSelectTokenizer = 'whitespace' | 'nonword' | { type?: 'whitespace' | 'nonword', keys: string[] } | ((datum: unknown) => string[])
+
+/** The context of the templates of a dataset. */
+export interface SuperSelectTemplateContext {
+  query: string
+  suggestions: unknown[]
+  dataset: string
+}
+
+/** A dataset of the autocomplete: typeahead.js with the options of Bloodhound. */
+export interface SuperSelectDataset {
+  name?: string | null
+  /** A list (local data) or a function as typeahead. */
+  source?: unknown[] | ((query: string, sync: (suggestions: unknown[]) => void, async: (suggestions: unknown[]) => void) => void) | null
+  async?: boolean | null
+  limit?: number
+  /** Text written in the field. */
+  display?: string | ((suggestion: unknown) => string) | null
+  templates?: {
+    notFound?: string | ((context: SuperSelectTemplateContext) => string | Node | null) | null
+    pending?: string | ((context: SuperSelectTemplateContext) => string | Node | null) | null
+    header?: string | ((context: SuperSelectTemplateContext) => string | Node | null) | null
+    footer?: string | ((context: SuperSelectTemplateContext) => string | Node | null) | null
+    suggestion?: ((suggestion: unknown) => string | Node | null) | null
+  } | null
+  local?: unknown[] | null
+  prefetch?: string | {
+    url: string
+    cache?: boolean
+    cacheKey?: string | null
+    ttl?: number
+    thumbprint?: string
+    prepare?: ((request: { url: string, method: string, headers: Record<string, string>, credentials: RequestCredentials }) => object) | null
+    transform?: ((response: unknown) => unknown[]) | null
+    headers?: Record<string, string>
+    credentials?: RequestCredentials
+  } | null
+  /** The engine of the remote search, with `prepare` and `transform` of Bloodhound. */
+  remote?: string | (Omit<SuperSelectRemoteOptions, 'prepare'> & {
+    prepare?: ((query: string, request: Omit<SuperSelectRequest, 'params' | 'signal'>) => object) | null
+    transform?: ((response: unknown) => unknown[]) | null
+  }) | null
+  datumTokenizer?: SuperSelectTokenizer | null
+  queryTokenizer?: SuperSelectTokenizer | null
+  identify?: string | ((datum: unknown) => string) | null
+  sufficient?: number
+  sorter?: ((a: unknown, b: unknown) => number) | null
+}
+
+/** Options of the autocomplete; without `datasets` the group is the only dataset. */
+export interface SuperSelectAutocompleteOptions extends SuperSelectDataset {
+  minLength?: number
+  highlight?: boolean
+  hint?: boolean
+  /** Empties a text not chosen from the suggestions when the field loses the focus. */
+  forceSelection?: boolean
+  /** Additional classes; the classes super-select-* stay. */
+  classNames?: Partial<Record<'input' | 'hint' | 'menu' | 'dataset' | 'suggestion' | 'cursor' | 'highlight', string>> | null
+  datasets?: SuperSelectDataset[] | null
+}
+
 /** A tag: a string, or an object read with `itemValue`, `itemText` and `itemTitle`. */
 export type SuperSelectTagItem = string | Record<string, unknown>
 
@@ -160,6 +222,8 @@ export interface SuperSelectRemoteOptions {
   credentials?: RequestCredentials
   /** Adapts the response to `{ results, pagination: { more } }`; without it the response is a list or already has `results`. */
   processResults?: ((response: unknown, params: SuperSelectQueryParams) => SuperSelectResults | SuperSelectItem[]) | null
+  /** Changes the request of a query (Bloodhound): returns the request to send. */
+  prepare?: ((params: SuperSelectQueryParams, request: Omit<SuperSelectRequest, 'params' | 'signal'>) => object) | null
   /** Makes the request in place of `fetch`; the return value may have `abort()`. */
   transport?: ((request: SuperSelectRequest, success: (response: unknown) => void, failure: (error?: unknown) => void) => { abort?: () => void } | void) | null
   /** Keeps the results of every request for the life of the instance. */
@@ -169,10 +233,7 @@ export interface SuperSelectRemoteOptions {
 /** Elements and attributes allowed in the HTML of the options, as in Bootstrap. */
 export type SuperSelectAllowList = Record<string, Array<string | RegExp>>
 
-/**
- * Options. The groups `remote`, `tags` and `autocomplete` choose the mode; the content of
- * `autocomplete` is defined by the task that implements it.
- */
+/** Options. The groups `remote`, `tags` and `autocomplete` choose the mode. */
 export interface SuperSelectOptions {
   /** BCP 47 tag of the interface texts, or 'default' for the language of the runtime. */
   locale?: string
@@ -182,7 +243,7 @@ export interface SuperSelectOptions {
   /** Tags on an <input> or a <select multiple> (bootstrap-tagsinput). */
   tags?: boolean | SuperSelectTagsOptions | null
   /** Suggestions on an <input>, or for the tags (typeahead.js and Bloodhound). */
-  autocomplete?: boolean | Record<string, unknown> | null
+  autocomplete?: SuperSelectAutocompleteOptions | null
   /** Text of the button without a choice; default from `labels.noneSelected`. */
   noneSelectedText?: string | null
   /** Placeholder of the button; default from the `title` attribute of the <select>. */
@@ -313,6 +374,13 @@ export interface SuperSelectTagEvent extends Event {
   readonly initial?: boolean
 }
 
+/** Autocomplete: `select` (cancelable), `selected`, `autocomplete` (cancelable), `highlight` (cancelable). */
+export interface SuperSelectSuggestionEvent extends Event {
+  readonly suggestion: unknown
+  readonly dataset: string | null
+  readonly reason?: string
+}
+
 /** `clear` (cancelable) and `cleared`. */
 export interface SuperSelectClearEvent extends Event {
   readonly data: SuperSelectData[]
@@ -355,8 +423,8 @@ export interface SuperSelectEventMap {
   'changed.super-select': SuperSelectChangedEvent
   'maxReached.super-select': Event
   'maxReachedGrp.super-select': Event
-  'select.super-select': SuperSelectSelectEvent
-  'selected.super-select': SuperSelectSelectEvent
+  'select.super-select': SuperSelectSelectEvent | SuperSelectSuggestionEvent
+  'selected.super-select': SuperSelectSelectEvent | SuperSelectSuggestionEvent
   'unselect.super-select': SuperSelectSelectEvent
   'unselected.super-select': SuperSelectSelectEvent
   'clear.super-select': SuperSelectClearEvent
@@ -365,6 +433,8 @@ export interface SuperSelectEventMap {
   'response.super-select': SuperSelectResponseEvent
   'requestAbort.super-select': Event & { readonly params: SuperSelectQueryParams }
   'requestError.super-select': SuperSelectRequestErrorEvent
+  'autocomplete.super-select': SuperSelectSuggestionEvent
+  'highlight.super-select': SuperSelectSuggestionEvent
   'tagAdd.super-select': SuperSelectTagEvent
   'tagAdded.super-select': SuperSelectTagEvent
   'tagRemove.super-select': SuperSelectTagEvent

@@ -59,7 +59,14 @@ virgole) o su una `<select multiple>`:
   data-super-select-tags='{"confirmKeys": ["Enter", ",", " "], "trimValue": true}'>
 ```
 
-L'autocompletamento arriva con il task successivo. Nessuna versione è stata pubblicata. Il comportamento verificato è
+Con #9 c'è l'autocompletamento come typeahead.js con Bloodhound: il campo resta quello
+dell'applicazione e suggerisce valori da dati locali, scaricati una volta o remoti, anche
+nei tag:
+
+```html
+<input name="city" data-super-select
+  data-super-select-autocomplete='{"remote": {"url": "/cities/search/%QUERY", "wildcard": "%QUERY", "delay": 300}, "highlight": true}'>
+``` Nessuna versione è stata pubblicata. Il comportamento verificato è
 nei contratti del [componente](docs/component-contract.md), dell'[interazione](docs/interaction-contract.md)
 e del [tema](docs/style-contract.md).
 
@@ -84,7 +91,7 @@ npm run dev
 
 Aprire [la pagina di prova](http://127.0.0.1:5173/examples/). Il server Vite carica
 direttamente i sorgenti JS e SCSS e aggiorna la pagina durante lo sviluppo; simula anche
-le rotte della ricerca remota sotto `/examples/api/` (`examples/mock-api.mjs`).
+le rotte della ricerca remota e dell'autocompletamento sotto `/examples/api/` (`examples/mock-api.mjs`).
 
 [La pagina di confronto](http://127.0.0.1:5173/examples/compare/) mostra ogni plugin
 originale accanto a Super Select, ciascuno in un iframe. Richiede `npm run originals`,

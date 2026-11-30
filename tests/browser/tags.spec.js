@@ -168,4 +168,27 @@ test.describe('tags', () => {
     await expect(host(page).getByRole('button', { name: 'Rimuovi priorità' })).toBeDisabled()
     expect(await formData(page)).toEqual([])
   })
+
+  test('follows the sizes of the dropdown: sm and lg give the field the height of the button', async ({ page }) => {
+    await page$(page, `<label for="small">Piccolo</label><input id="small" value="a" data-super-select data-super-select-tags data-super-select-field-size="sm">
+      <label for="small-select">Tendina piccola</label><select id="small-select" class="form-control-sm" data-super-select><option>Uno</option></select>
+      <label for="large">Grande</label><input id="large" value="a" data-super-select data-super-select-tags data-super-select-field-size="lg">
+      <label for="large-select">Tendina grande</label><select id="large-select" class="form-control-lg" data-super-select><option>Uno</option></select>`)
+    for (const [tags, dropdown] of [['small', 'small-select'], ['large', 'large-select']]) {
+      const [field, toggle] = await Promise.all([host(page, tags).locator('.super-select-tags-field').boundingBox(), host(page, dropdown).locator('.super-select-toggle').boundingBox()])
+      expect(Math.abs(field.height - toggle.height)).toBeLessThan(2)
+    }
+    const [small, large] = await Promise.all([host(page, 'small'), host(page, 'large')].map(locator => locator.locator('.super-select-tags-field').boundingBox()))
+    expect(large.height).toBeGreaterThan(small.height)
+  })
+
+  test('removes a tag with the mouse while text is typed, and the text stays (review of M2)', async ({ page }) => {
+    await page$(page, field('data-super-select-tags', 'alpha,beta'))
+    await input(page).click()
+    await page.keyboard.type('gamma')
+    await host(page).getByRole('button', { name: 'Rimuovi alpha' }).click()
+    await expect(tags(page)).toHaveText(['beta'])
+    await expect(input(page)).toHaveValue('gamma')
+    await expect(input(page)).toBeFocused()
+  })
 })

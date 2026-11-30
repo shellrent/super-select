@@ -13,7 +13,7 @@
         <p class="eyebrow">@shellrent-library/super-select <span data-version></span></p>
         <h1>Super Select</h1>
         <p>Pagina di sviluppo per tendina, ricerca remota, tag e autocompletamento.</p>
-        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni: tendina (#2), ricerca remota (#7) e tag (#8) hanno la loro interfaccia, l'autocompletamento resta un controllo nativo fino al suo task. La ricerca remota usa le rotte simulate dal server di sviluppo (<code>examples/mock-api.mjs</code>). Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
+        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni: tendina (#2), ricerca remota (#7), tag (#8) e autocompletamento (#9) hanno la loro interfaccia. La ricerca remota usa le rotte simulate dal server di sviluppo (<code>examples/mock-api.mjs</code>). Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
       </header>
       <section aria-labelledby="dropdown-heading" data-example="dropdown">
         <h2 id="dropdown-heading">Tendina</h2>
@@ -136,8 +136,18 @@
       </section>
       <section aria-labelledby="autocomplete-heading" data-example="autocomplete">
         <h2 id="autocomplete-heading">Autocompletamento</h2>
-        <label for="autocomplete-input">Città</label>
-        <input id="autocomplete-input" name="city" autocomplete="off" data-super-select data-super-select-autocomplete>
+        <label for="autocomplete-input">Città, sorgente locale con hint ed evidenziazione</label>
+        <input id="autocomplete-input" name="city" data-super-select data-super-select-autocomplete='{"local": ["Bari", "Bergamo", "Bologna", "Bolzano", "Brescia", "Cagliari", "Catania", "Firenze", "Genova", "Milano", "Modena", "Napoli", "Padova", "Palermo", "Parma", "Perugia", "Pisa", "Roma", "Torino", "Trento", "Trieste", "Venezia", "Verona"], "highlight": true}'>
+        <label for="autocomplete-prefetch">Città scaricate una volta (<code>prefetch</code>, conservate in localStorage)</label>
+        <input id="autocomplete-prefetch" name="prefetch" data-super-select data-super-select-autocomplete='{"prefetch": "/examples/api/prefetch"}'>
+        <label for="autocomplete-datasets">Due dataset con intestazioni</label>
+        <input id="autocomplete-datasets" name="datasets" data-super-select data-super-select-autocomplete='{"hint": false, "datasets": [{"name": "nord", "local": ["Bergamo", "Bologna", "Milano", "Torino", "Venezia", "Verona"], "templates": {"header": "<strong>Nord</strong>"}}, {"name": "sud", "local": ["Bari", "Catania", "Napoli", "Palermo", "Reggio Calabria"], "templates": {"header": "<strong>Sud</strong>", "notFound": "Nessuna città del sud"}}]}'>
+        <label for="autocomplete-force">Come AutocompleteField: <code>?term=</code>, <code>{label, value}</code> e selezione obbligata</label>
+        <input id="autocomplete-force" name="force" data-super-select data-super-select-autocomplete='{"remote": {"url": "/examples/api/autocomplete", "delay": 300}, "hint": false, "forceSelection": true}'>
+        <label for="autocomplete-typeahead">Come TypeaheadField: testo nell'URL, risposta <code>{cities: [...]}</code>, con un template</label>
+        <input id="autocomplete-typeahead" name="typeahead" data-autocomplete-typeahead>
+        <label for="autocomplete-tags">Tag con suggerimenti (solo dai suggerimenti), come i tag del Manager</label>
+        <input id="autocomplete-tags" name="regions" data-autocomplete-tags>
       </section>
     </main>
   </body>

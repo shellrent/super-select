@@ -62,7 +62,7 @@ test('JavaScript options win over the markup, and the mode follows element and o
   expect(await page.evaluate(() => {
     const { SuperSelect } = window.api
     const plain = new SuperSelect('#plain', { remote: { url: '/search' }, labels: { done: 'OK' } })
-    const text = new SuperSelect(document.getElementById('text'), { tags: true, autocomplete: {} })
+    const text = new SuperSelect(document.getElementById('text'), { tags: true, autocomplete: { local: ['uno'] } })
     return { plain: plain.mode, text: text.mode, labels: plain._config.labels, value: document.getElementById('text').value }
   })).toEqual({ plain: 'remote', text: 'tags', labels: { done: 'OK' }, value: 'uno,due' })
 })

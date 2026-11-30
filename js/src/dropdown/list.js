@@ -202,7 +202,8 @@ export default class ListView {
   /** Updates selection state of the rendered options from the <select>. */
   sync(options) {
     for (const [position, node] of this._nodes) {
-      const selected = options[position].option.selected
+      // A remote result without id has no option (review of M2).
+      const selected = Boolean(options[position].option?.selected)
       node.classList.toggle(CLASS_SELECTED, selected)
       node.setAttribute('aria-selected', String(selected))
     }
