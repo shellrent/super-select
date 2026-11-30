@@ -300,7 +300,11 @@ export const AutocompleteMode = {
     this._acCursor = -1
     this._acMarkCursor()
     if (this._acHint) this._acHint.value = ''
-    for (const dataset of this._acDatasets) dataset.engine?.cancel()
+    // A menu left empty while the remote suggestions are coming closes, but their requests
+    // go on and open it again: as typeahead, only a new query or an empty field stops them.
+    if (reason !== 'empty') {
+      for (const dataset of this._acDatasets) dataset.engine?.cancel()
+    }
     this._trigger('hidden', { relatedTarget: this._acInput, reason })
     return true
   },

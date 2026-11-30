@@ -156,8 +156,13 @@ test.describe('autocomplete', () => {
     await page.keyboard.press('Enter')
     await expect(input(page)).toHaveValue('Verona')
     await page.locator('#typeahead').click()
-    await page.keyboard.type('pa')
-    await expect(page.locator('.super-select:has(#typeahead) [role="option"]')).toHaveText(['Padova', 'Palermo', 'Parma'])
+    const cities = page.locator('.super-select:has(#typeahead) [role="option"]')
+    // The menu of "p" is open when "a" is typed: emptied, it closes without aborting the
+    // request of "pa" (failed on Firefox in CI, when the answer to "p" came first).
+    await page.keyboard.type('p')
+    await expect(cities).toHaveCount(5)
+    await page.keyboard.type('a')
+    await expect(cities).toHaveText(['Padova', 'Palermo', 'Parma'])
   })
 
   test('gives the suggestions to the tags in the format of the Manager, only from the suggestions', async ({ page }) => {

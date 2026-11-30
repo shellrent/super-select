@@ -302,6 +302,28 @@ describe('autocomplete', () => {
     await vi.waitFor(() => expect(suggestions(instance)).toEqual(['Rovigo']))
   })
 
+  it('keeps the request of a new query when the open menu is left empty, and opens again with its answer', async () => {
+    // Firefox in CI (pipeline 23660): the answer to "p" opened the menu, "pa" emptied it
+    // and closing it aborted the request of "pa", so the suggestions never came.
+    const answers = []
+    vi.stubGlobal('fetch', vi.fn((url, init) => new Promise((resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+      answers.push({ url, resolve })
+    })))
+    const element = setup()
+    const instance = create(element, { hint: false, remote: { url: '/cities/%QUERY', wildcard: '%QUERY' } })
+    const aborted = record(element, ['requestAbort'])
+    type(element, 'p')
+    answers[0].resolve({ ok: true, status: 200, json: async () => ['Padova', 'Palermo', 'Pisa'] })
+    await vi.waitFor(() => expect(suggestions(instance)).toEqual(['Padova', 'Palermo', 'Pisa']))
+    expect(instance._acIsOpen()).toBe(true)
+    type(element, 'pa')
+    expect([instance._acIsOpen(), aborted]).toEqual([false, []])
+    answers[1].resolve({ ok: true, status: 200, json: async () => ['Padova', 'Palermo'] })
+    await vi.waitFor(() => expect(suggestions(instance)).toEqual(['Padova', 'Palermo']))
+    expect([answers.map(answer => answer.url), instance._acIsOpen(), aborted]).toEqual([['/cities/p', '/cities/pa'], true, []])
+  })
+
   it('accepts the hint with the left arrow in RTL', () => {
     document.body.setAttribute('dir', 'rtl')
     try {
