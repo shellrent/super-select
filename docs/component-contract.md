@@ -425,17 +425,42 @@ registra subito `$.fn.superSelect`; se jQuery arriva dopo, lo registra al
 registrazione è idempotente e solleva `TypeError` se l'argomento non è jQuery.
 `data-super-select-no-jquery` sul `<body>` impedisce registrazione e inoltro degli eventi.
 
-Il plugin accetta `$(el).superSelect(config)` (crea le istanze mancanti con
-`getOrCreateInstance`) e `$(el).superSelect('metodo', ...argomenti)`, restituisce
-l'oggetto jQuery per il chaining, espone `Constructor` (la classe) e `noConflict()`, che
-ripristina il plugin precedente e restituisce l'interfaccia. Accetta solo i metodi
-pubblici elencati nell'adapter (oggi `show`, `hide`, `toggle`, `render`, `refresh`, `update`, `setStyle`, `enable`, `disable`, `mobile`, `selectAll`, `deselectAll`, `dispose`; `val`, che restituisce un valore, con #10) e
-rifiuta con `TypeError` i metodi privati o sconosciuti. Gli oggetti jQuery nelle opzioni
-e negli argomenti diventano l'elemento DOM che contengono.
+Il plugin accetta `$(el).superSelect(config)` e `$(el).superSelect('metodo', ...argomenti)`,
+espone `Constructor` (la classe) e `noConflict()`, che ripristina il plugin precedente e
+restituisce l'interfaccia.
+
+- **Creazione.** `$(el).superSelect(config)` crea le istanze mancanti con
+  `getOrCreateInstance`. Su un elemento che ha già un'istanza le opzioni **non** si
+  applicano, come in Tick Tock Picker: per cambiare la configurazione c'è `update`.
+- **Metodi.** Tutti i metodi pubblici di ogni modalità: `show`, `hide`, `toggle`,
+  `render`, `refresh`, `update`, `setStyle`, `enable`, `disable`, `mobile`, `selectAll`,
+  `deselectAll`, `val`, `data`, `add`, `remove`, `removeAll`, `items`, `input`, `focus`,
+  `dispose`. I metodi privati o sconosciuti sollevano `TypeError`. Gli oggetti jQuery nelle
+  opzioni e negli argomenti diventano l'elemento DOM che contengono.
+- **Valori restituiti.** I metodi che leggono un valore (`val()` senza argomenti, `data`,
+  `items`, `input`) restituiscono quello del primo elemento, come `.val()` di jQuery, e
+  `undefined` su una collezione vuota; `input` restituisce l'elemento DOM. Gli altri
+  restituiscono l'oggetto jQuery per il chaining, anche quando il metodo del nucleo
+  restituisce un booleano.
 
 Con l'adapter, ogni evento della libreria arriva una volta ai listener jQuery e una ai
-listener nativi, prima ai primi. `preventDefault()` funziona da entrambi i lati;
-`stopPropagation()` in un listener jQuery ferma la risalita nativa.
+listener nativi, prima ai primi, con lo stesso payload:
+
+- il payload è sull'evento, come per i listener nativi, ed è anche il secondo argomento
+  dei gestori jQuery, `(event, payload)`. jQuery sostituisce `event.data` con i dati
+  passati a `.on()`: il `data` di `select`, `unselect` e `clear` si legge da `payload.data`;
+- `preventDefault()` funziona da entrambi i lati; `stopPropagation()` in un listener jQuery
+  ferma la risalita nativa;
+- un gestore di `select.super-select` riceve solo l'evento della libreria, non l'evento
+  nativo `select` della selezione di testo in un `<input>`, che jQuery darebbe a ogni
+  gestore di quel tipo; e l'evento della libreria non chiama `input.select()`, come
+  `trigger()` farebbe con il metodo che ha il nome dell'evento. Per entrambe le cose
+  l'adapter aggiunge degli agganci in `$.event.special.select` (`handle` e `_default`),
+  che agiscono solo sui gestori e sugli eventi del namespace `super-select` e chiamano gli
+  agganci che la pagina aveva già;
+- `dispose()` toglie i gestori del componente: dopo non arrivano più eventi. I gestori
+  della pagina, jQuery e nativi, restano registrati e ricevono gli eventi di una nuova
+  istanza sullo stesso elemento.
 
 ## Codice di base
 
@@ -458,7 +483,7 @@ differenze di comportamento rispetto a Tick Tock Picker sono annotate nel
 | Export, identità, assenza di jQuery nei sorgenti del nucleo, tipi delle opzioni | [public-api.test.js](../tests/unit/public-api.test.js) | Le dichiarazioni non sono compilate: i test dei tipi arrivano con #11 |
 | Istanze, `dispose`, sostituzione, un componente per elemento, errori senza modifiche al DOM, configurazione dall'HTML, codice di base nel browser | [identity.spec.js](../tests/browser/identity.spec.js) | |
 | `init(root)`, `DOMContentLoaded` prima di un'immagine lenta (ESM e UMD), opt-out su `<html>`/`<body>`, errori raccolti, listener globali solo dalla prima istanza | [data-api.spec.js](../tests/browser/data-api.spec.js) | Non osserva il DOM: il contenuto aggiunto dopo richiede `init` |
-| Adapter con jQuery 4 e 3, nucleo che ignora jQuery, `registerJQuery`, `noConflict`, opt-out, bridge, bundle con jQuery caricato dopo | [jquery.spec.js](../tests/browser/jquery.spec.js) | I metodi della tendina passano dal plugin, ma sono provati attraverso jQuery solo con #10 |
+| Adapter con jQuery 4 e 3, nucleo che ignora jQuery, `registerJQuery`, `noConflict`, opt-out, bridge, bundle con jQuery caricato dopo; ogni metodo di ogni modalità con valori restituiti e chaining, ogni evento ai listener jQuery e nativi con il payload, ogni evento cancellabile annullato da jQuery, `select` senza selezione del testo, `dispose`; le altre suite senza jQuery | [jquery.spec.js](../tests/browser/jquery.spec.js) | jQuery 3 è la 3.x più recente che soddisfa `^3.7.1` (la devDependency `jquery3`) |
 | Bundle UMD (anche minificati, con e senza Popper), Popper esterno nei moduli e incluso nei `.bundle`, CommonJS in Node, assenza di jQuery nei bundle del nucleo | [distribution.spec.js](../tests/browser/distribution.spec.js) | |
 | Opzioni, attributi delle option, eventi e metodi della tendina | [dropdown.spec.js](../tests/browser/dropdown.spec.js), [dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js) | Vedi il contratto di interazione |
 | Pagina di sviluppo e pagina di confronto senza originali | [smoke.spec.js](../tests/browser/smoke.spec.js) | Il confronto con gli originali è uno strumento manuale, fuori dalla CI |

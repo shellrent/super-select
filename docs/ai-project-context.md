@@ -197,6 +197,12 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
   - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
   - [contratto del tema](style-contract.md) completo.
+- #10 (jQuery, in corso nella MR): il plugin dell'adapter raggiunge ogni metodo pubblico,
+  con i getter (`val()`, `data`, `items`, `input`) che restituiscono il valore del primo
+  elemento; eventi ai gestori jQuery con il payload anche come secondo argomento; agganci
+  in `$.event.special.select` perché `select.super-select` non riceva il `select` nativo e
+  non chiami `input.select()`; prove con jQuery 4 e 3 per ogni modalità;
+  [guida di migrazione](migration.md) con gli esempi del Manager.
 - Review della M2 (2026-11-30): confronto delle issue #7–#9 con codice, prove e documenti e
   review indipendente del codice. Correzioni nella MR della #9:
   - incompletezze: `limit: Infinity` (tag del Manager), `display: 'static'`

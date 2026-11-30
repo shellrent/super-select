@@ -225,7 +225,7 @@ WebKit). Il comportamento è nel [contratto di interazione](interaction-contract
 | Testi in italiano e inglese inclusi, sostituibili con l'opzione `labels` | ✓ | Fatto: ogni modalità usa i `labels` ([labels.test.js](../tests/unit/labels.test.js) e le prove di ogni modalità, in italiano) |
 | Tema chiaro e scuro, variante Bootstrap, RTL | ✓ | Fatto: axe nelle due varianti, chiaro e scuro, per ogni modalità ([accessibility.spec.js](../tests/browser/accessibility.spec.js)); entry RTL compilate ([styles.test.js](../tests/unit/styles.test.js)); frecce invertite in RTL nei tag e nell'autocompletamento |
 | Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Fatto: combobox, nomi, annunci e focus provati per ogni modalità; axe senza violazioni |
-| Plugin jQuery `superSelect` nell'adapter facoltativo, registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery; nucleo senza jQuery (modello finale della #8 di Tick Tock Picker) | ✓ | Da fare: registrazione, eventi e metodi senza valore restituito sono provati ([jquery.spec.js](../tests/browser/jquery.spec.js)); i metodi che restituiscono un valore (`val`, `data`, `items`, `input`) arrivano con #10 |
+| Plugin jQuery `superSelect` nell'adapter facoltativo, registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery; nucleo senza jQuery (modello finale della #8 di Tick Tock Picker) | ✓ | Fatto (#10): ogni metodo di ogni modalità, con i valori restituiti e il chaining, ogni evento ai gestori jQuery e nativi, gli eventi cancellabili annullati da jQuery, con jQuery 4 e 3 sui tre motori ([jquery.spec.js](../tests/browser/jquery.spec.js)); corrispondenze nella [guida di migrazione](migration.md) |
 
 Con la M2 ogni modalità ha la sua interfaccia: le righe comuni sono provate su tutte e quattro.
 
@@ -235,7 +235,14 @@ Oltre alle note nelle tabelle:
 
 - Nessuna dipendenza da jQuery, Bootstrap JS o Popper 1; eventi nativi. Il plugin jQuery
   `superSelect` esiste solo caricando l'adapter facoltativo (`./jquery` o il bundle
-  `*.jquery.*`).
+  `*.jquery.*`). Rispetto ai plugin jQuery originali (#10):
+  - i metodi che leggono un valore restituiscono quello del primo elemento, come `.val()`
+    di jQuery (gli originali quello dell'ultimo); `input` restituisce l'elemento DOM;
+  - le opzioni passate a un elemento già attivo non si applicano: c'è `update`;
+  - `dispose` non toglie i gestori della pagina, come non toglie i listener nativi;
+  - il payload è sull'evento e anche secondo argomento dei gestori jQuery, `(event, payload)`;
+  - un gestore di `select.super-select` riceve solo l'evento della libreria, non il `select`
+    nativo della selezione di testo.
 - Un solo componente con più modalità, scelte dall'elemento e dalle opzioni
   (`remote`, `tags`, `autocomplete`), al posto di quattro plugin.
 - Namespace propri per classi, custom property, attributi ed eventi (`super-select`).
