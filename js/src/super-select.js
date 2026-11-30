@@ -332,6 +332,9 @@ class SuperSelect extends BaseComponent {
     }
     if (this._tagsField) {
       this._renderTags()
+    } else if (this._acView) {
+      // The autocomplete has no button: its field and its attributes (review of M2).
+      this._applyAutocompleteState()
     } else {
       this._renderToggle()
       this._syncOptions()
@@ -445,8 +448,11 @@ class SuperSelect extends BaseComponent {
     this._closeIfDisabled()
     // The menu of the suggestions does not survive a new view (#9).
     if (this._acInput) this._acClose('refresh')
-    // The tags follow the value of the element (#8).
-    if (this._tagsField) this._items = this._limitTags(this._readTags())
+    // The tags follow the value of the element (#8), which keeps only their values.
+    if (this._tagsField) {
+      this._items = this._limitTags(this._readTags())
+      this._writeTags()
+    }
     this._renderView(this._config, null)
     if (this._element) this._trigger('refreshed')
     return true
@@ -468,7 +474,15 @@ class SuperSelect extends BaseComponent {
     if (this._acInput) this._acClose('update')
     // New options of `remote` may give other results for the same request.
     this._remoteCache.clear()
+    // New items of `data` become options, as at the creation (review of M2).
+    if (Object.hasOwn(config, 'data') && candidate.data && this.mode !== 'tags' && this.mode !== 'autocomplete') this._addData(candidate.data)
     this._renderView(candidate, null)
+    // The tags follow the new options: limits, accessors and delimiter (review of M2).
+    if (this._tagsField) {
+      this._items = this._limitTags(this._items)
+      this._writeTags()
+      this._renderTags()
+    }
     return true
   }
 
@@ -517,6 +531,7 @@ class SuperSelect extends BaseComponent {
     clearTimeout(this._announceTimer)
     clearTimeout(this._noticeTimer)
     clearTimeout(this._existsTimer)
+    this._acWatcher?.disconnect()
     super.dispose()
   }
 
@@ -763,6 +778,12 @@ class SuperSelect extends BaseComponent {
     this._tagsField = null
     this._tagsInput = null
     this._acInput = null
+    // Properties of the view that the release of the previous one must not find on this
+    // view: a key missing before the render would keep the new value (review of M2).
+    this._acDatasets = null
+    this._acHint = null
+    this._live = null
+    this._remoteSearch = null
     const labels = getLabels(this._config)
     if (this.mode === 'tags') {
       this._buildTagsView(labels)
@@ -892,6 +913,8 @@ class SuperSelect extends BaseComponent {
       // The host of the autocomplete wraps the field: block when the field is (#9).
       state.className('super-select-autocomplete', true)
       state.className('super-select-autocomplete-block', this._sourceDisplay === 'block')
+      // `display: 'static'` places the menu below the field without Popper, as the dropdown.
+      state.className('super-select-static', this._config.display === 'static')
       this._syncState()
       this._applyAutocompleteState()
       if (this._config.container) this._menu.dir = this._direction
@@ -1186,7 +1209,7 @@ class SuperSelect extends BaseComponent {
   // it) and closes, as in the combobox pattern of ARIA.
   _chooseAndClose() {
     const entry = this._options[this._active]
-    if (entry && !(this._source.multiple && entry.option.selected)) this._choose(this._active, 'select', { close: false })
+    if (entry && !(this._source.multiple && entry.option?.selected)) this._choose(this._active, 'select', { close: false })
     if (this._element) this.hide('select')
   }
 
@@ -1198,7 +1221,7 @@ class SuperSelect extends BaseComponent {
   // Selects all the visible options, or deselects them when they are all selected.
   _toggleAll() {
     const all = this._list.positions.filter(position => !this._options[position].disabled)
-    if (all.every(position => this._options[position].option.selected)) this.deselectAll()
+    if (all.every(position => this._options[position].option?.selected)) this.deselectAll()
     else this.selectAll()
   }
 
@@ -1229,7 +1252,7 @@ class SuperSelect extends BaseComponent {
   // The active option at opening: the selected one, otherwise the first enabled one.
   _initialActive() {
     const { positions, enabled } = this._visible()
-    const selected = positions.find(position => this._options[position].option.selected && !this._options[position].disabled)
+    const selected = positions.find(position => this._options[position].option?.selected && !this._options[position].disabled)
     return selected ?? positions[enabled.indexOf(true)] ?? -1
   }
 
@@ -1456,14 +1479,13 @@ class SuperSelect extends BaseComponent {
     if (!replaced) {
       return
     }
-    const before = this._trigger(selecting ? 'select' : 'unselect', { data: attached ? getOptionData(option) : entryData(entry), reason })
+    // The object of the option, as data(): a remote result gets its item first (review of M2).
+    if (!attached) setOptionData(option, entry.data)
+    const before = this._trigger(selecting ? 'select' : 'unselect', { data: getOptionData(option), reason })
     if (!this._element || before.defaultPrevented) {
       return
     }
-    if (!attached) {
-      setOptionData(option, entry.data)
-      select.append(option)
-    }
+    if (!attached) select.append(option)
     for (const item of replaced) item.selected = false
     option.selected = selecting
     this._dispatchChange({ clickedIndex: option.index, isSelected: option.selected, previousValue })
@@ -1647,8 +1669,12 @@ class SuperSelect extends BaseComponent {
   _handleChange() {
     const payload = this._pendingChange ?? { clickedIndex: null, isSelected: null, previousValue: null }
     if (this._tagsField) {
-      // A change made by a script (or by val()) gives the tags of the new value.
-      if (!this._pushingTags) this._items = this._limitTags(this._readTags())
+      // A change made by a script (or by val()) gives the tags of the new value; the element
+      // gets back the values kept (without duplicates, within maxTags) (review of M2).
+      if (!this._pushingTags) {
+        this._items = this._limitTags(this._readTags())
+        this._writeTags()
+      }
       this._renderTags()
     } else {
       this._renderToggle()

@@ -147,6 +147,11 @@ export const TagsMode = {
   _bindTags() {
     const { EVENT_KEY } = this.constructor
     const input = this._tagsInput
+    // The focus stays in the text input: blur (addOnBlur) would redraw the tags before the
+    // click reaches the button (review of M2).
+    this._listen(this._tagsField, `mousedown${EVENT_KEY}`, event => {
+      if (event.target.closest('.super-select-tag-remove')) event.preventDefault()
+    })
     this._listen(this._tagsField, `click${EVENT_KEY}`, event => {
       const remove = event.target.closest('.super-select-tag-remove')
       if (remove && this._tagList.contains(remove)) {

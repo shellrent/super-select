@@ -154,7 +154,11 @@
   height: var(--#{$prefix}tag-remove-size);
   padding: 0;
   margin: 0;
+  // The size follows the text of the tag: no native look (WebKit gives buttons a minimum height).
+  font: inherit;
+  line-height: 1;
   color: inherit;
+  appearance: none;
   cursor: pointer;
   background: transparent;
   border: 0;

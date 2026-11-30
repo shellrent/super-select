@@ -232,7 +232,7 @@ autocomplete })` sostituisce l'intero gruppo. Le funzioni si passano solo da Jav
 | `name` | `null`, `string` | `dataset-<n>` | Nome, anche nella classe `super-select-dataset-<nome>` e negli eventi |
 | `source` | `null`, `array`, `function` | `null` | Un elenco (dati locali) o `(query, sync, async)` come typeahead |
 | `async` | `null`, `boolean` | `null` | Se arrivano risultati asincroni; di default dalla sorgente |
-| `limit` | `number` | `5` | Suggerimenti al massimo |
+| `limit` | `number` | `5` | Suggerimenti al massimo; anche `Infinity`, come i tag del Manager |
 | `display` | `null`, campo, `function` | `null` | Testo scritto nel campo; senza, una stringa o `value`, `text`, `label` di un oggetto (nei tag il testo del tag) |
 | `templates` | `null`, `object` | `null` | `notFound`, `pending`, `header`, `footer` (testo HTML o funzione di `{ query, suggestions, dataset }`) e `suggestion` (funzione del suggerimento); HTML sempre ripulito, o un nodo |
 | `local` | `null`, `array` | `null` | Dati locali indicizzati |
@@ -337,7 +337,7 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | `refreshed` | Dopo `refresh()` | |
 | `changed` | Dopo ogni `change` della `<select>`, dal menu o da uno script | `clickedIndex`, `isSelected`, `previousValue` (stringa o elenco), tutti `null` per un `change` lanciato da uno script; con `selectAll()`/`deselectAll()` solo `previousValue` |
 | `maxReached`, `maxReachedGrp` | Una scelta, o "Seleziona tutto", si ferma al limite totale o del gruppo | |
-| `select`, `selected` | Prima (cancellabile) e dopo la scelta di un'option dal menu, dopo `changed` | `data` (oggetto dell'option, come `data()`), `reason` |
+| `select`, `selected` | Prima (cancellabile) e dopo la scelta di un'option dal menu, dopo `changed` | `data` (oggetto dell'option, come `data()`, anche per un risultato remoto non ancora nella `<select>`: `id` come stringa ed `element` l'option che vi entrerà), `reason` |
 | `unselect`, `unselected` | Prima (cancellabile) e dopo la rimozione di una scelta dal menu della multipla | `data`, `reason` |
 | `clear`, `cleared` | Prima (cancellabile) e dopo lo svuotamento di `allowClear` | `data`: elenco degli oggetti tolti |
 | `select`, `selected` (autocompletamento) | Prima (cancellabile) e dopo la scelta di un suggerimento | `suggestion`, `dataset`, `reason` |

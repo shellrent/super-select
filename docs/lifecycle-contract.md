@@ -37,13 +37,18 @@ quello creato all'inizio.
 
 Con i tag (#8) `val(valore)` accetta anche un elenco, unito dal delimitatore su un
 `<input>`; un `change` lanciato da uno script, `val()` e `refresh()` rileggono i tag dal
-valore dell'elemento, tenendo gli oggetti dei valori già presenti. `render()` ridisegna i
+valore dell'elemento, tenendo gli oggetti dei valori già presenti, e riscrivono
+nell'elemento i valori tenuti (senza duplicati, entro `maxTags`). `update({ tags })` applica
+ai tag presenti il nuovo delimitatore, i limiti e gli accessori. `render()` ridisegna i
 tag. Il reset del form ripristina i tag della creazione. `dispose()` lascia il valore
 nell'elemento; le option create per i tag di una `<select multiple>` restano finché sono
 scelte.
 
+`update({ data })` aggiunge come option gli elementi nuovi di `data`, come alla creazione.
+
 Con l'autocompletamento (#9) il valore è il testo del campo: `val(testo)` lo scrive senza
-aprire i suggerimenti e lo considera scelto per `forceSelection`; `refresh()`, `update()` e
+aprire i suggerimenti e lo considera scelto per `forceSelection` (dopo `val()` e dopo il
+reset `data()` è vuoto); `render()` riapplica gli attributi del campo; `refresh()`, `update()` e
 la disabilitazione chiudono il menu; `dispose()` restituisce al campo attributi e classi e
 ferma le richieste e il `prefetch` in corso.
 
@@ -123,4 +128,5 @@ di partenza.
 | Gli stessi casi senza layout, osservatore a menu aperto, reset annullato, `mobile()` | [dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js) |
 | Tag: `val`, `change` da script, `refresh`, reset, `required`, `disabled`, `dispose` | [tags-dom.test.js](../tests/unit/tags-dom.test.js), [tags.spec.js](../tests/browser/tags.spec.js) |
 | Ricerca remota: nuova richiesta dopo `refresh` e `update` con la `cache`, `dispose` con richiesta in corso, reset ai valori iniziali | [remote-dom.test.js](../tests/unit/remote-dom.test.js), [remote.spec.js](../tests/browser/remote.spec.js) |
+| Regressioni della review della M2: `limit: Infinity`, `display: 'static'` dell'autocompletamento, risultato remoto senza `id`, `data()` dopo `val()` e reset, tag tolto con il mouse durante la scrittura, `Invio` nei tag con i suggerimenti aperti, valore dei tag riscritto dopo `val`/`refresh`/`update`, regione `aria-live` dopo `refresh`, `render()` dell'autocompletamento, suggerimenti aggiunti con `update()`, risposta asincrona immediata, `update({ data })`, oggetto di `select` di un risultato remoto, `hide` annullato e campo rimosso | [m2-regressions-dom.test.js](../tests/unit/m2-regressions-dom.test.js), [tags.spec.js](../tests/browser/tags.spec.js) |
 | Regressioni della review della M1: `refresh`/`update` con campo disabilitato, `dispose` dentro un listener, segnaposto `title` con un valore già scelto, istanza sostituita, Popper dopo un nuovo rendering, entrambi i limiti in "Seleziona tutto", `Alt`+`↑` sulla multipla, option rimossa, `aria-activedescendant` nella lista virtuale | [dropdown-regressions-dom.test.js](../tests/unit/dropdown-regressions-dom.test.js) |

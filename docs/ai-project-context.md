@@ -83,7 +83,7 @@ Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-
 
 ### Decisioni prese con la M2
 
-Proposte nelle merge request !7 e !8 e confermate dal manutentore il 2026-11-30.
+Proposte nelle merge request !7, !8 e !9 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
@@ -99,6 +99,9 @@ Proposte nelle merge request !7 e !8 e confermate dal manutentore il 2026-11-30.
 | Tag su `<select multiple>` | I tag iniziali sono le option scelte (l'originale le sceglie tutte); togliere un tag deseleziona la sua option e rimuove solo le option create per i tag. Una stringa mostra il testo della sua option |
 | Oggetti e opzioni dei tag | Senza `itemValue` un oggetto dà `value` o `id` e `text` o `label` (l'originale solleva un errore). `confirmKeys` di default Invio e virgola, come l'originale: lo spazio del Manager si configura. Nomi nuovi `tags.items` (valori iniziali) e `tags.block` (tag in blocco) |
 | Eventi dei tag | `tagAdd`/`tagAdded` e `tagRemove`/`tagRemoved` con `item` e `reason`; `tagAdded` con `initial: true` per i tag della creazione; `removeAll()` li emette per ogni tag; `maxTags` emette `maxReached`. Il testo incollato si divide anche sugli a capo |
+| Autocompletamento (#9) | Un solo gruppo `autocomplete` con le opzioni di typeahead e i dataset, che includono quelle di Bloodhound (senza `datasets` il gruppo è l'unico dataset). Confronto senza maiuscole e accenti; tokenizer con default (gli spazi del testo mostrato). `delay` al posto di `rateLimitWait` (default 0); senza `wildcard` né `prepare` il testo va in `term` e `q`; `remote.cache` attivo di default |
+| Comportamento dell'autocompletamento | `Invio` a menu aperto non invia mai il form; la scelta e l'hint accettato lanciano `input` e `change` nativi; `display` al posto di `displayKey`, con `{ label, value }` che mostra `label` e scrive `value`; `classNames` aggiunge classi senza sostituire le `super-select-*`; il menu si apre solo con contenuto e con il focus nel campo; il prefetch parte alla creazione |
+| Eventi dell'autocompletamento | `highlight` per `cursorchange`, `rendered` con `query` e `suggestions`, `focus`/`blur` nativi per `active`/`idle`, `select`/`selected` con `suggestion` e `dataset`, `autocomplete`, gli eventi delle richieste con `dataset` |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
@@ -129,7 +132,8 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   in base al tipo dichiarato (`true`, `null` o `''`). In Tick Tock Picker vale sempre `null`.
 - **JSON con `%`** (#9): `Manipulator` prova `JSON.parse` sul valore prima di
   `decodeURIComponent`, che rifiuta i `%` di un URL come `/cerca/%QUERY`; la forma codificata
-  di Bootstrap resta come ripiego.
+  di Bootstrap resta come ripiego. Confermata il 2026-11-30, da riportare in Tick Tock Picker
+  (nota su tick-tock-picker#30).
 - **JSON non valido** in `data-super-select-config` (decisione del 2026-11-30): solleva
   `TypeError` con il motivo (`Manipulator.getJsonAttribute`), invece di essere ignorato
   come in Tick Tock Picker.
@@ -193,6 +197,19 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
   - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
   - [contratto del tema](style-contract.md) completo.
+- Review della M2 (2026-11-30): confronto delle issue #7–#9 con codice, prove e documenti e
+  review indipendente del codice. Correzioni nella MR della #9:
+  - incompletezze: `limit: Infinity` (tag del Manager), `display: 'static'`
+    nell'autocompletamento, taglie dei tag allineate alla tendina (pulsante in `em`),
+    righe comuni dei requisiti aggiornate, hint in RTL provato;
+  - 11 difetti con una prova ciascuno in `m2-regressions-dom.test.js` (risultato remoto senza
+    `id`, `data()` dell'autocompletamento dopo `val()` e reset, tag tolto con il mouse
+    durante la scrittura, `Invio` nei tag con i suggerimenti aperti, valore dei tag non
+    riscritto, regione `aria-live` staccata dopo `refresh`, `render()` dell'autocompletamento,
+    motori dei suggerimenti aggiunti con `update()`, menu chiuso e riaperto da una risposta
+    immediata, `update({ data })`, oggetto di `select` di un risultato remoto) e 3 minori
+    (`hide` annullato durante una scelta, campo rimosso a menu aperto, option create per i
+    tag rimaste nella `<select>`).
 - #9 (autocompletamento, in corso nella MR): modalità `autocomplete` su un `<input>` come
   typeahead.js con Bloodhound (dataset, sorgenti sincrone e asincrone, `local`, `prefetch`
   con localStorage, `remote` sul motore di #7 con `prepare` e `transform`, tokenizer,

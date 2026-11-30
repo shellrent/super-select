@@ -36,7 +36,8 @@ export const AutocompleteMode = {
     this._acCursor = -1
     this._acSuggestions = []
     this._acToken = 0
-    this._live ??= createLiveRegion()
+    // A new region with every view: the one of the previous view goes away with it (review of M2).
+    if (!this._tagsField) this._live = createLiveRegion()
     this._acHint = options.hint && this.mode === 'autocomplete' ? createHint(classNames.hint) : null
     // Every dataset has its source: a function as typeahead, or Bloodhound.
     this._acDatasets = options.datasets.map(dataset => {
@@ -102,6 +103,7 @@ export const AutocompleteMode = {
           if (!this._element) return
           this._acQuery = input.value
           this._acSelected = input.value
+          this._acSelectedDatum = null
           this._acUpdateHint()
         }, 0)
       })
@@ -118,6 +120,8 @@ export const AutocompleteMode = {
     if (this._pendingChange) {
       this._acQuery = input.value
       this._acSelected = input.value
+      // A value written by val() is not a suggestion: data() no longer returns the old one.
+      this._acSelectedDatum = null
       return
     }
     this._acQuery = input.value
@@ -151,7 +155,8 @@ export const AutocompleteMode = {
         if (token !== this._acToken || !this._element) return
         state.async = Array.isArray(list) ? list : []
         state.pending = false
-        this._acRender(token)
+        // An answer before the other datasets (a cache) waits for them (review of M2).
+        if (started) this._acRender(token)
       }
       if (dataset.engine) dataset.engine.search(query, sync, async)
       else dataset.options.source(query, sync, async)
@@ -259,6 +264,13 @@ export const AutocompleteMode = {
     }
     this._acOpen = true
     this.constructor._openInstances.add(this)
+    // As the dropdown: a field removed from the page closes its menu (review of M2).
+    if (typeof MutationObserver === 'function') {
+      this._acWatcher = new MutationObserver(() => {
+        if (!this._element?.isConnected) this._acClose('removed')
+      })
+      this._acWatcher.observe(document.documentElement, { childList: true, subtree: true })
+    }
     this._menu.classList.add(CLASS_SHOW)
     this._hostState.className(CLASS_SHOW, true)
     this._acInput.setAttribute('aria-expanded', 'true')
@@ -275,6 +287,8 @@ export const AutocompleteMode = {
     if (!this._element || event.defaultPrevented) return false
     this._acOpen = false
     this.constructor._openInstances.delete(this)
+    this._acWatcher?.disconnect()
+    this._acWatcher = null
     this._popper?.destroy()
     this._popper = null
     this._menu.classList.remove(CLASS_SHOW)
@@ -318,11 +332,11 @@ export const AutocompleteMode = {
         this._acSelect(this._acCursor, 'keyboard')
         return true
       }
-      // In the tags the text typed becomes a tag; in the field the form is not submitted.
+      // The form is never submitted with the menu open; in the tags the text typed may
+      // still become a tag (review of M2).
       this._acClose('keyboard')
-      if (this._tagsField) return false
       event.preventDefault()
-      return true
+      return !this._tagsField
     }
     if (key === 'Escape' && open) {
       event.preventDefault()
@@ -401,7 +415,8 @@ export const AutocompleteMode = {
     if (!this._element || event.defaultPrevented) return false
     const input = this._acInput
     this._acClose('select')
-    if (!this._element) return false
+    // A `hide` canceled keeps the menu open: the choice does not happen (review of M2).
+    if (!this._element || this._acOpen) return false
     if (this._tagsField) {
       input.value = ''
       this._acQuery = ''

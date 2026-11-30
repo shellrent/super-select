@@ -104,7 +104,8 @@ const normalizeDataset = (value, index) => {
   if (options.name !== null && (typeof options.name !== 'string' || !/^[\w-]+$/.test(options.name))) fail(`${path}.name`, 'null or a name of letters, digits, "_" and "-"')
   if (options.source !== null && typeof options.source !== 'function' && !Array.isArray(options.source)) fail(`${path}.source`, 'null, a list or a function (query, sync, async)')
   if (options.async !== null && typeof options.async !== 'boolean') fail(`${path}.async`, 'null or a boolean')
-  if (!Number.isInteger(options.limit) || options.limit < 1) fail(`${path}.limit`, 'a positive integer')
+  // `Infinity` as the suggestions of the tags in the Manager (review of M2).
+  if (!(Number.isInteger(options.limit) && options.limit > 0) && options.limit !== Number.POSITIVE_INFINITY) fail(`${path}.limit`, 'a positive integer or Infinity')
   if (!Number.isInteger(options.sufficient) || options.sufficient < 0) fail(`${path}.sufficient`, 'a non-negative integer')
   for (const name of ['display', 'identify']) {
     if (!isFieldOrFunction(options[name])) fail(`${path}.${name}`, 'null, the name of a field or a function')

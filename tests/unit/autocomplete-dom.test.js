@@ -301,4 +301,19 @@ describe('autocomplete', () => {
     prefetched({ ok: true, status: 200, json: async () => ['Rovigo'] })
     await vi.waitFor(() => expect(suggestions(instance)).toEqual(['Rovigo']))
   })
+
+  it('accepts the hint with the left arrow in RTL', () => {
+    document.body.setAttribute('dir', 'rtl')
+    try {
+      const element = setup()
+      create(element, { local: ['שלום', 'שמש'] })
+      type(element, 'שמ')
+      key(element, 'ArrowRight')
+      expect(element.value).toBe('שמ')
+      key(element, 'ArrowLeft')
+      expect(element.value).toBe('שמש')
+    } finally {
+      document.body.removeAttribute('dir')
+    }
+  })
 })

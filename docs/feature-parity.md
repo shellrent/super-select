@@ -220,22 +220,14 @@ WebKit). Il comportamento è nel [contratto di interazione](interaction-contract
 
 | Requisito | Manager | Stato |
 | --- | --- | --- |
-| Valore sempre nell'elemento nativo, `input` e `change` nativi, invio, `FormData`, reset | ✓ | Da fare |
+| Valore sempre nell'elemento nativo, `input` e `change` nativi, invio, `FormData`, reset | ✓ | Fatto: tendina ([forms.spec.js](../tests/browser/forms.spec.js)), ricerca remota ([remote.spec.js](../tests/browser/remote.spec.js)), tag ([tags.spec.js](../tests/browser/tags.spec.js)), autocompletamento ([autocomplete.spec.js](../tests/browser/autocomplete.spec.js), [autocomplete-dom.test.js](../tests/unit/autocomplete-dom.test.js)) |
 | Header aggiuntivi nelle richieste (`X-Requested-With: XMLHttpRequest`) | ✓ | Fatto: ricerca remota (#7), autocompletamento e suggerimenti dei tag (#9) con lo stesso motore |
-| Testi in italiano e inglese inclusi, sostituibili con l'opzione `labels` | ✓ | Da fare |
-| Tema chiaro e scuro, variante Bootstrap, RTL | ✓ | Da fare |
-| Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Da fare |
-| Plugin jQuery `superSelect` nell'adapter facoltativo, registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery; nucleo senza jQuery (modello finale della #8 di Tick Tock Picker) | ✓ | Da fare |
+| Testi in italiano e inglese inclusi, sostituibili con l'opzione `labels` | ✓ | Fatto: ogni modalità usa i `labels` ([labels.test.js](../tests/unit/labels.test.js) e le prove di ogni modalità, in italiano) |
+| Tema chiaro e scuro, variante Bootstrap, RTL | ✓ | Fatto: axe nelle due varianti, chiaro e scuro, per ogni modalità ([accessibility.spec.js](../tests/browser/accessibility.spec.js)); entry RTL compilate ([styles.test.js](../tests/unit/styles.test.js)); frecce invertite in RTL nei tag e nell'autocompletamento |
+| Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Fatto: combobox, nomi, annunci e focus provati per ogni modalità; axe senza violazioni |
+| Plugin jQuery `superSelect` nell'adapter facoltativo, registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery; nucleo senza jQuery (modello finale della #8 di Tick Tock Picker) | ✓ | Da fare: registrazione, eventi e metodi senza valore restituito sono provati ([jquery.spec.js](../tests/browser/jquery.spec.js)); i metodi che restituiscono un valore (`val`, `data`, `items`, `input`) arrivano con #10 |
 
-Tema (#6): chiaro e scuro, variante Bootstrap, RTL, contrasto elevato e axe sono verificati per
-la tendina ([styles.spec.js](../tests/browser/styles.spec.js), [accessibility.spec.js](../tests/browser/accessibility.spec.js)); le righe
-comuni restano **Da fare** finché le altre modalità non li soddisfano. La riga sull'elemento nativo e i form è verificata per la tendina (#5, [forms.spec.js](../tests/browser/forms.spec.js)); resta
-**Da fare** finché le altre modalità non la soddisfano.
-
-Con #1 esistono i meccanismi comuni: testi italiani e inglesi sostituibili con `labels`,
-eventi nativi con il punto di estensione per jQuery, adapter jQuery con registrazione
-automatica (vedi il [contratto del componente](component-contract.md)). Le righe restano
-**Da fare** finché le modalità non li usano e li provano.
+Con la M2 ogni modalità ha la sua interfaccia: le righe comuni sono provate su tutte e quattro.
 
 ## Differenze volute
 

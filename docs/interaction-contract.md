@@ -303,7 +303,7 @@ Tasti:
 | Campo di testo vuoto | `←` (`→` in RTL) | Porta il focus sul pulsante dell'ultimo tag |
 | Pulsante di un tag | `←`, `→` | Tag precedente o successivo; dopo l'ultimo torna al campo di testo |
 | Pulsante di un tag | `Backspace`, `Canc` | Toglie il tag e porta il focus sul precedente o sul successivo |
-| Pulsante di un tag | `Invio`, `Spazio` | Toglie il tag e torna al campo di testo |
+| Pulsante di un tag | `Invio`, `Spazio`, clic | Toglie il tag e torna al campo di testo; il clic non toglie il focus al campo, quindi il testo scritto resta |
 | Pulsante di un tag | `Esc`, `Home`, un carattere | Torna al campo di testo |
 
 I pulsanti dei tag non sono nella sequenza di tabulazione: si raggiungono con le frecce, e
@@ -360,6 +360,8 @@ Tasti nel campo:
 | `Tab` | Sceglie il suggerimento attivo o accetta l'hint (`autocomplete`); altrimenti esce dal campo |
 | `→` (`←` in RTL) con il cursore alla fine | Accetta l'hint |
 
+- **Menu.** Come la tendina, si chiude se il campo esce dalla pagina; un `hide` annullato
+  durante una scelta la impedisce.
 - **Metodi ed eventi.** `val(testo)` scrive il testo senza aprire i suggerimenti, `show()`
   e `hide()` aprono e chiudono il menu (`show`, `shown`, `hide`, `hidden`), `rendered`
   arriva dopo ogni disegno con `query` e `suggestions`. Le richieste emettono gli eventi

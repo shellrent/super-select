@@ -183,7 +183,7 @@ semantici.
 | `--super-select-tag-color` | `$tag-color` | Testo dei tag |
 | `--super-select-tag-bg` | `$tag-bg` | Sfondo dei tag |
 | `--super-select-tag-border-radius` | `$tag-border-radius` | Raggio dei tag |
-| `--super-select-tag-remove-size` | `$tag-remove-size` | Lato del pulsante che toglie un tag (sui touch screen `touch-target-size`) |
+| `--super-select-tag-remove-size` | `$tag-remove-size` | Lato del pulsante che toglie un tag, in `em` del testo del tag, così le taglie restano allineate alla tendina (sui touch screen `touch-target-size`) |
 | `--super-select-tag-remove-icon-size` | `$tag-remove-icon-size` | Dimensione della croce del tag |
 | `--super-select-tag-exists-color` | `$tag-exists-color` | Testo del tag già presente, evidenziato |
 | `--super-select-tag-exists-bg` | `$tag-exists-bg` | Sfondo del tag già presente, evidenziato |
