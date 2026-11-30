@@ -13,7 +13,7 @@
         <p class="eyebrow">@shellrent-library/super-select <span data-version></span></p>
         <h1>Super Select</h1>
         <p>Pagina di sviluppo per tendina, ricerca remota, tag e autocompletamento.</p>
-        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni, la tendina ha la sua interfaccia (#2); ricerca remota, tag e autocompletamento restano controlli nativi fino ai loro task. Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
+        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni: tendina (#2) e ricerca remota (#7) hanno la loro interfaccia, tag e autocompletamento restano controlli nativi fino ai loro task. La ricerca remota usa le rotte simulate dal server di sviluppo (<code>examples/mock-api.mjs</code>). Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
       </header>
       <section aria-labelledby="dropdown-heading" data-example="dropdown">
         <h2 id="dropdown-heading">Tendina</h2>
@@ -102,8 +102,16 @@
       </section>
       <section aria-labelledby="remote-heading" data-example="remote">
         <h2 id="remote-heading">Ricerca remota</h2>
-        <label for="remote-select">Cliente</label>
-        <select id="remote-select" name="customer" data-super-select data-super-select-remote="{}"></select>
+        <label for="remote-select">Città, come le rotte del Manager (<code>?term=</code>, risposta <code>[{id, text, html}]</code>)</label>
+        <select id="remote-select" name="customer" title="Cerca una città" data-super-select data-super-select-allow-clear data-super-select-remote='{"url": "/examples/api/cities", "delay": 300}'></select>
+        <label for="remote-multiple">Città, multipla con paginazione (10 per pagina) e almeno 1 carattere</label>
+        <select id="remote-multiple" name="cities[]" multiple data-super-select data-super-select-minimum-input-length="1" data-super-select-remote='{"url": "/examples/api/cities-paged", "delay": 250, "cache": true}'>
+          <option value="31" selected>Roma</option>
+        </select>
+        <label for="remote-slow">Risposta lenta (1,5 s), con i dati iniziali da <code>data</code></label>
+        <select id="remote-slow" name="slow" data-super-select data-super-select-remote='{"url": "/examples/api/slow", "delay": 300}' data-super-select-data='[{"id": "19", "text": "Milano", "selected": true}]'></select>
+        <label for="remote-error">Risposta con errore</label>
+        <select id="remote-error" name="error" data-super-select data-super-select-remote='{"url": "/examples/api/error"}'></select>
       </section>
       <section aria-labelledby="tags-heading" data-example="tags">
         <h2 id="tags-heading">Tag</h2>

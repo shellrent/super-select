@@ -42,7 +42,16 @@ tendina multipla (#4), form e ciclo di vita (#5): una `<select>` con `data-super
 diventa una tendina come bootstrap-select, con tastiera, ARIA, menu nel top layer, ricerca
 senza accenti, scorrimento virtuale, limiti, azioni, validazione e metodi da script, con
 il tema completo (#6): chiaro e scuro, variante Bootstrap, taglie, RTL, contrasto elevato
-e axe. Ricerca remota, tag e autocompletamento arrivano con i task successivi. Nessuna versione è stata pubblicata. Il comportamento verificato è
+e axe. Con #7 c'è la ricerca remota come select2: una `<select>` con l'opzione `remote`
+cerca le option sul server mentre si scrive, con paginazione, HTML ripulito, `allowClear`
+e i formati delle rotte del Manager senza adattatori:
+
+```html
+<select name="customer" title="Cerca un cliente" data-super-select data-super-select-allow-clear
+  data-super-select-remote='{"url": "/customers/search", "delay": 300}'></select>
+```
+
+Tag e autocompletamento arrivano con i task successivi. Nessuna versione è stata pubblicata. Il comportamento verificato è
 nei contratti del [componente](docs/component-contract.md), dell'[interazione](docs/interaction-contract.md)
 e del [tema](docs/style-contract.md).
 
@@ -66,7 +75,8 @@ npm run dev
 ```
 
 Aprire [la pagina di prova](http://127.0.0.1:5173/examples/). Il server Vite carica
-direttamente i sorgenti JS e SCSS e aggiorna la pagina durante lo sviluppo.
+direttamente i sorgenti JS e SCSS e aggiorna la pagina durante lo sviluppo; simula anche
+le rotte della ricerca remota sotto `/examples/api/` (`examples/mock-api.mjs`).
 
 [La pagina di confronto](http://127.0.0.1:5173/examples/compare/) mostra ogni plugin
 originale accanto a Super Select, ciascuno in un iframe. Richiede `npm run originals`,

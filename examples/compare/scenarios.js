@@ -66,18 +66,33 @@ export const scenarios = {
     original: {
       styles: [...bootstrap.styles, `${ORIGINALS}/select2@4.0.13/dist/css/select2.css`],
       scripts: [jquery, `${ORIGINALS}/select2@4.0.13/dist/js/select2.full.js`, `${ORIGINALS}/select2@4.0.13/dist/js/i18n/it.js`],
+      // The simulated routes of the development server (examples/mock-api.mjs), with the
+      // configuration of the Manager: ?term= and [{id, text, html}].
       markup: `
         <label for="remote">Città</label>
-        <select id="remote" style="width: 100%"><option></option></select>`,
-      // Local data in place of ajax: the page has no server.
-      init: $ => $('#remote').select2({
-        language: 'it', placeholder: 'Cerca una città', allowClear: true,
-        data: cities.map((text, id) => ({ id, text }))
-      })
+        <select id="remote" style="width: 100%"><option></option></select>
+        <label for="remote-multiple">Città, multipla con paginazione</label>
+        <select id="remote-multiple" multiple style="width: 100%"><option value="31" selected>Roma</option></select>`,
+      init: $ => {
+        $('#remote').select2({
+          language: 'it', placeholder: 'Cerca una città', allowClear: true,
+          ajax: { url: '/examples/api/cities', dataType: 'json', delay: 300, processResults: data => ({ results: data }) },
+          templateResult: item => item.html ?? item.text,
+          escapeMarkup: markup => markup
+        })
+        $('#remote-multiple').select2({
+          language: 'it', minimumInputLength: 1,
+          ajax: { url: '/examples/api/cities-paged', dataType: 'json', delay: 250, cache: true }
+        })
+      }
     },
     superSelect: `
       <label for="remote">Città</label>
-      <select id="remote" data-super-select data-super-select-remote="{}" data-super-select-allow-clear></select>`
+      <select id="remote" title="Cerca una città" data-super-select data-super-select-allow-clear
+        data-super-select-remote='{"url": "/examples/api/cities", "delay": 300}'></select>
+      <label for="remote-multiple">Città, multipla con paginazione</label>
+      <select id="remote-multiple" multiple data-super-select data-super-select-minimum-input-length="1"
+        data-super-select-remote='{"url": "/examples/api/cities-paged", "delay": 250, "cache": true}'><option value="31" selected>Roma</option></select>`
   },
   'bootstrap-tagsinput': {
     title: 'Tag (bootstrap-tagsinput 0.7.1)',

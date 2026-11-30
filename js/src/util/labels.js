@@ -16,7 +16,16 @@ const en = {
   maxOptionsOne: 'Limit reached ({n} item max)',
   maxOptions: 'Limit reached ({n} items max)',
   maxOptionsGroupOne: 'Group limit reached ({n} item max)',
-  maxOptionsGroup: 'Group limit reached ({n} items max)'
+  maxOptionsGroup: 'Group limit reached ({n} items max)',
+  noResults: 'No results found',
+  searching: 'Searching…',
+  loadingMore: 'Loading more results…',
+  errorLoading: 'The results could not be loaded.',
+  inputTooShortOne: 'Please enter 1 or more characters',
+  inputTooShort: 'Please enter {n} or more characters',
+  inputTooLongOne: 'Please delete 1 character',
+  inputTooLong: 'Please delete {n} characters',
+  clear: 'Remove all items'
 }
 const it = {
   noneSelected: 'Nessuna selezione',
@@ -33,7 +42,16 @@ const it = {
   maxOptionsOne: 'Limite raggiunto ({n} elemento max)',
   maxOptions: 'Limite raggiunto ({n} elementi max)',
   maxOptionsGroupOne: 'Limite del gruppo raggiunto ({n} elemento max)',
-  maxOptionsGroup: 'Limite del gruppo raggiunto ({n} elementi max)'
+  maxOptionsGroup: 'Limite del gruppo raggiunto ({n} elementi max)',
+  noResults: 'Nessun risultato trovato',
+  searching: 'Ricerca in corso…',
+  loadingMore: 'Caricamento di altri risultati…',
+  errorLoading: 'Impossibile caricare i risultati.',
+  inputTooShortOne: 'Inserisci almeno 1 carattere',
+  inputTooShort: 'Inserisci almeno {n} caratteri',
+  inputTooLongOne: 'Cancella 1 carattere',
+  inputTooLong: 'Cancella {n} caratteri',
+  clear: 'Rimuovi tutti gli elementi'
 }
 
 // `locale` accepts every BCP 47 tag known to Intl and 'default', the runtime language.

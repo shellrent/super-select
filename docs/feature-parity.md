@@ -120,41 +120,48 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 
 ## 2. Ricerca remota (select2 4.0.13)
 
+Con #7. I test sono [remote.test.js](../tests/unit/remote.test.js) (motore delle richieste),
+[remote-dom.test.js](../tests/unit/remote-dom.test.js) (logica senza layout) e
+[remote.spec.js](../tests/browser/remote.spec.js) (Chromium, Firefox e WebKit). Il
+comportamento è nel [contratto di interazione](interaction-contract.md#ricerca-remota-remote-7).
+
 ### Opzioni
 
 | Opzione originale | Comportamento | Manager | Stato | Note |
 | --- | --- | --- | --- | --- |
-| `ajax.url` | URL (o funzione) della ricerca | ✓ | Da fare | |
-| `ajax.delay` | Attesa dopo la digitazione | ✓ (300 ms) | Da fare | |
-| `ajax.data` | Parametri della richiesta (default `term`, `q`, `_type`, `page`) | ✓ (`term`) | Da fare | Il Manager legge `term` |
-| `ajax.processResults` | Adatta la risposta a `[{id, text}]`, con `pagination.more` | ✓ | Da fare | |
-| `ajax.cache`, `ajax.dataType`, `ajax.transport` | Cache, formato, trasporto personalizzato | ✓ (`cache`, `json`) | Da fare | Trasporto con `fetch` e `AbortController` |
-| Paginazione | Caricamento della pagina successiva scorrendo i risultati | | Da fare | |
-| `minimumInputLength`, `maximumInputLength` | Lunghezza minima e massima del testo cercato | ✓ (minima) | Da fare | |
-| `minimumResultsForSearch` | Nasconde la ricerca sotto N risultati | | Da fare | |
-| `maximumSelectionLength` | Massimo di valori nelle multiple | | Da fare | |
-| `placeholder`, `allowClear` | Placeholder e pulsante per svuotare | ✓ | Da fare | |
-| `templateResult`, `templateSelection` | Rendering di risultati e selezione, anche HTML | ✓ (`html` nei risultati) | Da fare | HTML sempre passato dal sanitizer |
-| `escapeMarkup` | Escape del markup | ✓ (disattivato oggi) | Da fare | Sostituito dal sanitizer |
-| `matcher`, `sorter` | Filtro e ordinamento dei dati locali | | Da fare | |
-| `data` | Dati iniziali da JS (`id`, `text`, `selected`, `disabled`, `children`) | ✓ (`data-data`) | Da fare | |
-| `tags`, `createTag`, `insertTag`, `tokenSeparators`, `tokenizer` | Valori creati dall'utente | | Da fare | In comune con la modalità tag |
-| `closeOnSelect`, `selectOnClose`, `scrollAfterSelect` | Comportamento dopo la scelta | | Da fare | |
-| `dropdownParent` | Contenitore del menu (modali) | ✓ | Da fare | Coincide con `container` |
-| `dropdownAutoWidth`, `width` | Larghezza del menu e del campo | ✓ (`width: 100%`) | Da fare | |
-| `language` | Testi: errore, testo troppo corto o lungo, caricamento, nessun risultato, ricerca, limite | ✓ | Da fare | Dizionari italiano e inglese inclusi, testi sostituibili con `labels`, come Tick Tock Picker |
-| `dir`, `disabled`, `multiple`, `theme`, `debug` | Direzione, stato, tema | | Da fare | |
+| `ajax.url` | URL (o funzione) della ricerca | ✓ | Fatto | `remote.url`; anche `wildcard` di Bloodhound |
+| `ajax.delay` | Attesa dopo la digitazione | ✓ (300 ms) | Fatto | `remote.delay`; con `remote.rateLimitBy: 'throttle'` al massimo una richiesta ogni `delay` |
+| `ajax.data` | Parametri della richiesta (default `term`, `q`, `_type`, `page`) | ✓ (`term`) | Fatto | `term` è sempre presente, anche vuoto all'apertura |
+| `ajax.processResults` | Adatta la risposta a `[{id, text}]`, con `pagination.more` | ✓ | Fatto | Senza, si accetta anche un elenco: il formato del Manager funziona senza adattatore |
+| `ajax.cache`, `ajax.dataType`, `ajax.transport` | Cache, formato, trasporto personalizzato | ✓ (`cache`, `json`) | Fatto | `fetch` con `AbortController`; `cache` tiene i risultati in memoria per istanza (in jQuery era la cache HTTP); solo JSON, senza `dataType`; `transport(request, success, failure)` riceve la richiesta già pronta |
+| Header e credenziali | `X-Requested-With` di jQuery, header aggiuntivi | ✓ | Fatto | `remote.headers`, `remote.credentials` (`same-origin`), `remote.method`; `X-Requested-With: XMLHttpRequest` aggiunto alla stessa origine, come jQuery |
+| Paginazione | Caricamento della pagina successiva scorrendo i risultati | | Fatto | Il messaggio `loadingMore` sta sotto il listbox, non è un'option |
+| `minimumInputLength`, `maximumInputLength` | Lunghezza minima e massima del testo cercato | ✓ (minima) | Fatto | |
+| `minimumResultsForSearch` | Nasconde la ricerca sotto N risultati | | Fatto | Nella tendina con `liveSearch`; nella ricerca remota il campo serve sempre |
+| `maximumSelectionLength` | Massimo di valori nelle multiple | | Fatto | Si usa `maxOptions` di bootstrap-select, con il suo messaggio; i risultati restano visibili per poter togliere una scelta |
+| `placeholder`, `allowClear` | Placeholder e pulsante per svuotare | ✓ | Fatto | Il segnaposto è `title` di bootstrap-select; `allowClear` anche nella tendina |
+| `templateResult`, `templateSelection` | Rendering di risultati e selezione, anche HTML | ✓ (`html` nei risultati) | Fatto | HTML sempre passato dal sanitizer; anche nella tendina |
+| `escapeMarkup` | Escape del markup | ✓ (disattivato oggi) | Non serve | Sostituito dal sanitizer: il testo è sempre testo, l'HTML (`html` dei risultati, template) è sempre ripulito |
+| `matcher`, `sorter` | Filtro e ordinamento dei dati locali | | Fatto | `matcher(params, data)` restituisce un valore vero o falso, chiamato per ogni option (non per i gruppi) |
+| `data` | Dati iniziali da JS (`id`, `text`, `selected`, `disabled`, `children`) | ✓ (`data-data`) | Fatto | `data-super-select-data`; anche nella tendina |
+| `tags`, `createTag`, `insertTag`, `tokenSeparators`, `tokenizer` | Valori creati dall'utente | | Da fare | In comune con la modalità tag (#8) |
+| `closeOnSelect`, `selectOnClose`, `scrollAfterSelect` | Comportamento dopo la scelta | | Fatto | Anche nella tendina; `closeOnSelect` di default segue l'originale della modalità |
+| `dropdownParent` | Contenitore del menu (modali) | ✓ | Fatto | Coincide con `container`; il top layer lo rende di rado necessario |
+| `dropdownAutoWidth`, `width` | Larghezza del menu e del campo | ✓ (`width: 100%`) | Fatto | `width` di bootstrap-select; il menu remoto è largo come il campo, con `dropdownAutoWidth` segue i risultati |
+| `language` | Testi: errore, testo troppo corto o lungo, caricamento, nessun risultato, ricerca, limite | ✓ | Fatto | Dizionari italiano e inglese inclusi, testi sostituibili con `labels`, come Tick Tock Picker |
+| `dir`, `disabled`, `multiple`, `theme`, `debug` | Direzione, stato, tema | | Fatto | Dalla `<select>` (`dir`, `disabled`, `multiple`) e dal tema di Super Select, con la vista della tendina; `debug` non serve |
 
 ### Metodi ed eventi
 
 | Originale | Comportamento | Manager | Stato |
 | --- | --- | --- | --- |
-| `open`, `close`, `destroy` | Apertura, chiusura, distruzione | | Da fare |
-| `data` | Oggetti selezionati (`id`, `text` e dati aggiuntivi) | ✓ (`shopping-bag.js`) | Da fare |
-| Nuove option da script (`new Option(...)` + `change`) | Aggiunta di valori dall'esterno | | Da fare |
-| `opening`, `open`, `closing`, `close` | Apertura e chiusura, prima e dopo | | Da fare |
-| `selecting`, `select`, `unselecting`, `unselect` | Scelta e rimozione, prima (annullabile) e dopo | | Da fare |
-| `clearing`, `clear` | Svuotamento, prima e dopo | | Da fare |
+| `open`, `close`, `destroy` | Apertura, chiusura, distruzione | | Fatto (`show`, `hide`, `dispose`) |
+| `data` | Oggetti selezionati (`id`, `text` e dati aggiuntivi) | ✓ (`shopping-bag.js`) | Fatto (`data()`) |
+| Nuove option da script (`new Option(...)` + `change`) | Aggiunta di valori dall'esterno | | Fatto (`change` o `render()`) |
+| `opening`, `open`, `closing`, `close` | Apertura e chiusura, prima e dopo | | Fatto (`show`, `shown`, `hide`, `hidden`) |
+| `selecting`, `select`, `unselecting`, `unselect` | Scelta e rimozione, prima (annullabile) e dopo | | Fatto (`select`, `selected`, `unselect`, `unselected`) |
+| `clearing`, `clear` | Svuotamento, prima e dopo | | Fatto (`clear`, `cleared`) |
+| Richieste | Inizio, risposta, annullamento, errore | | Fatto (`request` annullabile, `response`, `requestAbort`, `requestError`); select2 non ha questi eventi |
 
 ## 3. Tag (bootstrap-tagsinput 0.7.1)
 
@@ -202,7 +209,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | Requisito | Manager | Stato |
 | --- | --- | --- |
 | Valore sempre nell'elemento nativo, `input` e `change` nativi, invio, `FormData`, reset | ✓ | Da fare |
-| Header aggiuntivi nelle richieste (`X-Requested-With: XMLHttpRequest`) | ✓ | Da fare |
+| Header aggiuntivi nelle richieste (`X-Requested-With: XMLHttpRequest`) | ✓ | Fatto per la ricerca remota (#7); il motore è lo stesso per tag e autocompletamento |
 | Testi in italiano e inglese inclusi, sostituibili con l'opzione `labels` | ✓ | Da fare |
 | Tema chiaro e scuro, variante Bootstrap, RTL | ✓ | Da fare |
 | Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Da fare |
@@ -256,6 +263,21 @@ Oltre alle note nelle tabelle:
   - `val(valore)` lancia `input` e `change` nativi;
   - ci sono `update()`, `enable()` e `disable()`;
   - il menu aperto si chiude se il campo viene tolto dalla pagina o disabilitato.
+- Ricerca remota (#7), rispetto a select2:
+  - richieste con `fetch` e `AbortController` invece di `$.ajax`; la chiusura del menu
+    annulla la richiesta in corso;
+  - senza `processResults` si accetta anche una risposta che è già un elenco;
+  - nomi di bootstrap-select dove il concetto è lo stesso: `title` (placeholder),
+    `maxOptions` (`maximumSelectionLength`), `container` (`dropdownParent`), `width`;
+  - al limite di `maxOptions` i risultati restano visibili con il messaggio del limite,
+    invece del solo messaggio `maximumSelected`;
+  - `escapeMarkup` non esiste: testo sempre come testo, HTML sempre ripulito, anche quello
+    dei template;
+  - eventi con il modello di Bootstrap (`select`/`selected` al posto di
+    `selecting`/`select`) ed eventi delle richieste, che select2 non ha;
+  - "Seleziona tutto" e il menu nativo di `mobile` non valgono nella ricerca remota;
+  - i chip delle scelte della multipla arrivano con la modalità tag (#8): fino ad allora il
+    bottone mostra il testo delle scelte, come la tendina multipla.
 - Tendina multipla (#4), rispetto a bootstrap-select:
   - "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi;
   - `Ctrl`+`A` sceglie o toglie tutte le option visibili;

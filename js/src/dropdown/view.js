@@ -3,6 +3,7 @@
 // value, events and API stay in SuperSelect, so that a future native rendering
 // (`appearance: base-select`, #13) can replace this file without changing them.
 import { DefaultAllowlist, sanitizeHtml } from '../util/sanitizer.js'
+import { entryData } from './model.js'
 
 const element = (name, className, attributes = {}) => {
   const node = document.createElement(name)
@@ -29,11 +30,26 @@ const tick = config => (config.tickIcon ?
   element('span', 'super-select-tick', { 'aria-hidden': 'true' }))
 
 /**
- * The label of an option or a group: HTML from `data-super-select-content` (sanitized),
- * otherwise icon, text and subtext, always inserted as text.
+ * The label of an option or a group: the result of a template (`templateResult`,
+ * `templateSelection`) when given, then HTML from `data-super-select-content` or from the
+ * `html` of a remote result (sanitized), otherwise icon, text and subtext, always
+ * inserted as text. A template receives the object of the option and returns a node, or
+ * a string that is HTML and goes through the sanitizer; null keeps the default label.
  */
-export const fillLabel = (target, { content, text, icon: iconName, subtext }, config, { html = true, showIcon = true, showSubtext = true } = {}) => {
+export const fillLabel = (target, entry, config, { html = true, showIcon = true, showSubtext = true, template = null } = {}) => {
+  const { content, text, icon: iconName, subtext } = entry
   target.replaceChildren()
+  if (template && (entry.option || entry.data)) {
+    const rendered = template(entryData(entry))
+    if (typeof Node === 'function' && rendered instanceof Node) {
+      target.append(rendered)
+      return
+    }
+    if (rendered !== null && rendered !== undefined && rendered !== false) {
+      target.innerHTML = cleanHtml(String(rendered), config)
+      return
+    }
+  }
   if (html && content) {
     target.innerHTML = cleanHtml(content, config)
     return
@@ -108,7 +124,9 @@ export const createMenu = (ids, config, labels) => {
     'aria-label': ids.labelledBy ? null : ids.label,
     'aria-multiselectable': ids.multiple ? 'true' : null
   }))
-  if (config.liveSearch) menu.append(element('div', 'super-select-no-results', { hidden: true }))
+  // The messages of the search: no results and, in the remote search, the states of the
+  // requests (#7).
+  if (config.liveSearch) menu.append(element('div', 'super-select-message', { hidden: true }))
   if (ids.multiple && config.doneButton) {
     const done = element('div', 'super-select-done')
     const button = element('button', 'super-select-action super-select-done-button', { type: 'button', 'data-super-select-action': 'done' })
@@ -117,6 +135,13 @@ export const createMenu = (ids, config, labels) => {
     menu.append(done)
   }
   return menu
+}
+
+/** The button that empties the field (`allowClear`), outside the toggle button (#7). */
+export const createClearButton = labels => {
+  const button = element('button', 'super-select-clear', { type: 'button', tabindex: '-1', 'aria-label': labels.clear, title: labels.clear, hidden: true })
+  button.append(element('span', 'super-select-clear-icon', { 'aria-hidden': 'true' }))
+  return button
 }
 
 /** The message of a limit reached, shown at the bottom of the menu for a moment (#4). */
@@ -143,10 +168,10 @@ export const createOptionNode = (entry, config, ids) => {
   if (entry.disabled) node.classList.add('super-select-disabled')
   if (entry.option?.selected) node.classList.add('super-select-selected')
   const label = element('span', 'super-select-option-label')
-  fillLabel(label, entry, config, { showIcon: config.showIcon })
+  fillLabel(label, entry, config, { showIcon: config.showIcon, template: config.templateResult })
   // The name is the visible text (WCAG 2.5.3), also of the sanitized HTML; HTML without
   // text (an image alone) takes the text of the option.
-  if (entry.content && !label.textContent.trim()) node.setAttribute('aria-label', entry.text)
+  if (!label.textContent.trim() && entry.text) node.setAttribute('aria-label', entry.text)
   node.append(label, tick(config))
   return node
 }

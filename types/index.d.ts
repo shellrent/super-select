@@ -26,21 +26,106 @@ export interface SuperSelectLabels {
   maxOptions: string
   maxOptionsGroupOne: string
   maxOptionsGroup: string
+  /** Remote search without text and without results. */
+  noResults: string
+  /** Remote search: request in progress, next page, error. */
+  searching: string
+  loadingMore: string
+  errorLoading: string
+  /** `{n}` characters still missing (`minimumInputLength`) or too many (`maximumInputLength`). */
+  inputTooShortOne: string
+  inputTooShort: string
+  inputTooLongOne: string
+  inputTooLong: string
+  /** Name of the button of `allowClear`. */
+  clear: string
+}
+
+/** An item of `data` or of a remote result, as in select2; other fields are kept. */
+export interface SuperSelectItem {
+  id?: string | number
+  text?: string
+  /** HTML of the result, always sanitized. */
+  html?: string
+  title?: string
+  disabled?: boolean
+  selected?: boolean
+  /** A group of items. */
+  children?: SuperSelectItem[]
+  [field: string]: unknown
+}
+
+/** The object of a chosen option, as select2's data(). */
+export interface SuperSelectData extends SuperSelectItem {
+  id: string
+  text: string
+  selected: boolean
+  disabled: boolean
+  element: HTMLOptionElement | null
+}
+
+/** Parameters of a query of the remote search, as in select2. */
+export interface SuperSelectQueryParams {
+  term: string
+  _type: 'query' | 'query:append'
+  page?: number
+}
+
+/** The results of a response, in the format of select2. */
+export interface SuperSelectResults {
+  results: SuperSelectItem[]
+  pagination?: { more?: boolean }
+}
+
+/** The request that `remote.transport` makes. */
+export interface SuperSelectRequest {
+  url: string
+  method: string
+  headers: Record<string, string>
+  credentials: RequestCredentials
+  body: string | null
+  params: SuperSelectQueryParams
+  signal: AbortSignal
+}
+
+/** Options of the remote search: those of `ajax` in select2, `wildcard` and `rateLimitBy` from Bloodhound. */
+export interface SuperSelectRemoteOptions {
+  /** URL, or a function of the parameters that returns it. */
+  url?: string | ((params: SuperSelectQueryParams) => string)
+  /** Text of the URL replaced by the encoded search text; without `data` no parameters are added. */
+  wildcard?: string | null
+  /** Wait after typing, in milliseconds (default 0). */
+  delay?: number
+  /** 'debounce' (default) waits for a pause, 'throttle' sends at most one request every `delay`. */
+  rateLimitBy?: 'debounce' | 'throttle'
+  /** Parameters of the request; default `{ term, _type, page, q }`. */
+  data?: ((params: SuperSelectQueryParams) => Record<string, unknown> | string) | null
+  /** Default 'GET'; other methods send the parameters as a form. */
+  method?: string
+  /** Additional headers; `X-Requested-With: XMLHttpRequest` is added to the same origin. */
+  headers?: Record<string, string>
+  credentials?: RequestCredentials
+  /** Adapts the response to `{ results, pagination: { more } }`; without it the response is a list or already has `results`. */
+  processResults?: ((response: unknown, params: SuperSelectQueryParams) => SuperSelectResults | SuperSelectItem[]) | null
+  /** Makes the request in place of `fetch`; the return value may have `abort()`. */
+  transport?: ((request: SuperSelectRequest, success: (response: unknown) => void, failure: (error?: unknown) => void) => { abort?: () => void } | void) | null
+  /** Keeps the results of every request for the life of the instance. */
+  cache?: boolean
 }
 
 /** Elements and attributes allowed in the HTML of the options, as in Bootstrap. */
 export type SuperSelectAllowList = Record<string, Array<string | RegExp>>
 
 /**
- * Options. The groups of the later modes (`remote`, `tags`, `autocomplete`) choose the
- * mode; their content is defined by the tasks that implement them.
+ * Options. The groups `remote`, `tags` and `autocomplete` choose the mode; the content of
+ * `tags` and `autocomplete` is defined by the tasks that implement them.
  */
 export interface SuperSelectOptions {
   /** BCP 47 tag of the interface texts, or 'default' for the language of the runtime. */
   locale?: string
   labels?: Partial<SuperSelectLabels>
-  /** Remote search on a <select> (select2). */
-  remote?: boolean | Record<string, unknown> | null
+  /** Remote search on a <select> (select2); `url` or `transport` is required. */
+  remote?: SuperSelectRemoteOptions | null
   /** Tags on an <input> or a <select multiple> (bootstrap-tagsinput). */
   tags?: boolean | Record<string, unknown> | null
   /** Suggestions on an <input>, or for the tags (typeahead.js and Bloodhound). */
@@ -114,6 +199,31 @@ export interface SuperSelectOptions {
   doneButtonText?: string | null
   /** Separator of the chosen options of a multiple select on the button. */
   multipleSeparator?: string
+  /** Items added as options, as in select2; `selected` chooses them. */
+  data?: SuperSelectItem[] | null
+  /** Remote search: characters needed before a request, and most characters (0 = no limit). */
+  minimumInputLength?: number
+  maximumInputLength?: number
+  /** Live search only from this number of options; negative never. */
+  minimumResultsForSearch?: number
+  /** Live search: returns a truthy value for the options to keep. */
+  matcher?: ((params: { term: string }, data: SuperSelectData) => unknown) | null
+  /** Order of the options shown (and of the remote results). */
+  sorter?: ((items: SuperSelectData[], params: { term: string }) => SuperSelectData[]) | null
+  /** Label of an option in the menu: text and HTML (sanitized) or a node; null keeps the default. */
+  templateResult?: ((data: SuperSelectData) => string | Node | null) | null
+  /** Label of a chosen option on the button. */
+  templateSelection?: ((data: SuperSelectData) => string | Node | null) | null
+  /** Button that empties the field, also with Delete or Backspace. */
+  allowClear?: boolean
+  /** Closes after a choice; default: as the original (bootstrap-select keeps a multiple select open, select2 does not). */
+  closeOnSelect?: boolean | null
+  /** Closing the menu chooses the active option. */
+  selectOnClose?: boolean
+  /** After a choice the first chosen option becomes active again. */
+  scrollAfterSelect?: boolean
+  /** Remote search: the menu follows the width of the results, not of the field. */
+  dropdownAutoWidth?: boolean
   /** Sanitizes the HTML of the options (only from JavaScript). */
   sanitize?: boolean
   /** Sanitizer in place of the built-in one (only from JavaScript). */
@@ -136,6 +246,43 @@ export interface SuperSelectChangedEvent extends Event {
   readonly previousValue: string | string[] | null
 }
 
+/** `select`, `selected`, `unselect`, `unselected` (the first and third cancelable). */
+export interface SuperSelectSelectEvent extends Event {
+  readonly data: SuperSelectData
+  readonly reason: string
+}
+
+/** `clear` (cancelable) and `cleared`. */
+export interface SuperSelectClearEvent extends Event {
+  readonly data: SuperSelectData[]
+}
+
+/** `request` (cancelable): the request about to start. */
+export interface SuperSelectRequestEvent extends Event {
+  readonly params: SuperSelectQueryParams
+  readonly url: string
+  readonly method: string
+  readonly headers: Record<string, string>
+  readonly body: string | null
+}
+
+export interface SuperSelectResponseEvent extends Event {
+  readonly params: SuperSelectQueryParams
+  readonly results: SuperSelectItem[]
+  readonly pagination: { more: boolean }
+  readonly cached: boolean
+  /** The response of the server; null from the cache. */
+  readonly response: unknown
+}
+
+export interface SuperSelectRequestErrorEvent extends Event {
+  readonly params: SuperSelectQueryParams
+  /** 'network', 'http', 'parse', 'format', 'transport' or 'request'. */
+  readonly reason: string
+  readonly status: number | null
+  readonly error: Error
+}
+
 export interface SuperSelectEventMap {
   'show.super-select': SuperSelectToggleEvent
   'shown.super-select': SuperSelectToggleEvent
@@ -147,6 +294,16 @@ export interface SuperSelectEventMap {
   'changed.super-select': SuperSelectChangedEvent
   'maxReached.super-select': Event
   'maxReachedGrp.super-select': Event
+  'select.super-select': SuperSelectSelectEvent
+  'selected.super-select': SuperSelectSelectEvent
+  'unselect.super-select': SuperSelectSelectEvent
+  'unselected.super-select': SuperSelectSelectEvent
+  'clear.super-select': SuperSelectClearEvent
+  'cleared.super-select': SuperSelectClearEvent
+  'request.super-select': SuperSelectRequestEvent
+  'response.super-select': SuperSelectResponseEvent
+  'requestAbort.super-select': Event & { readonly params: SuperSelectQueryParams }
+  'requestError.super-select': SuperSelectRequestErrorEvent
 }
 
 export type SuperSelectElement = HTMLSelectElement | HTMLInputElement | string
@@ -178,6 +335,8 @@ export class SuperSelect {
   val(): string | string[] | undefined
   /** Chooses a value (a list for a multiple select); emits input, change and changed. */
   val(value: string | number | Array<string | number>): string | string[] | undefined
+  /** The objects of the chosen options, as select2's data(): always a list. */
+  data(): SuperSelectData[] | undefined
   /** Reads again options, groups and state of the <select>; emits `refreshed`. */
   refresh(): boolean
   /** Changes part of the configuration; an invalid one throws and changes nothing. */

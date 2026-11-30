@@ -42,7 +42,7 @@ describe('value and configuration from scripts', () => {
     expect(instance.update({ header: 'Titolo' })).toBe(true)
     expect(instance._menu.querySelector('.super-select-header').textContent).toContain('Titolo')
     expect(() => instance.update({ size: -1 })).toThrow(RangeError)
-    expect(() => instance.update({ remote: {} })).toThrow(/cannot change the mode/)
+    expect(() => instance.update({ remote: { url: '/search' } })).toThrow(/cannot change the mode/)
     expect(instance._config.header).toBe('Titolo')
     instance.setStyle('two', 'add')
     instance.setStyle('one', 'remove')
@@ -51,8 +51,9 @@ describe('value and configuration from scripts', () => {
     expect(instance._toggle.className).toBe('super-select-toggle two')
     instance.setStyle('three')
     expect(instance._config.style).toBe('three')
-    const remote = new SuperSelect(document.createElement('select'), { remote: {} })
-    expect([remote.refresh(), remote.setStyle('x'), remote.val()]).toEqual([false, undefined, ''])
+    // A mode without an interface yet (#8).
+    const tags = new SuperSelect(Object.assign(document.createElement('input'), { type: 'text' }), { tags: true })
+    expect([tags.refresh(), tags.setStyle('x'), tags.val()]).toEqual([false, undefined, ''])
   })
 })
 
@@ -115,8 +116,11 @@ describe('form and state', () => {
       expect(instance.mobile()).toBe(true)
       expect([instance._config.mobile, instance._element.classList.contains('super-select-mobile'), instance._toggle.tabIndex, instance.show()]).toEqual([true, true, -1, false])
       expect([select.hasAttribute('tabindex'), select.hasAttribute('aria-hidden')]).toEqual([false, false])
-      const remote = new SuperSelect(document.createElement('select'), { remote: {} })
-      expect(remote.mobile()).toBe(false)
+      // The remote search has no native menu: its results are not in the <select>.
+      const remote = new SuperSelect(document.createElement('select'), { remote: { url: '/search' } })
+      expect([remote.mobile(), remote._mobileActive]).toEqual([true, false])
+      const tags = new SuperSelect(Object.assign(document.createElement('input'), { type: 'text' }), { tags: true })
+      expect(tags.mobile()).toBe(false)
     } finally {
       window.matchMedia = native
     }

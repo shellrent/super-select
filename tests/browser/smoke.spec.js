@@ -23,6 +23,6 @@ test('the comparison page explains how to download the originals when they are m
   const original = page.frameLocator('[data-compare-frame="original"]')
   await expect(original.getByRole('status')).toContainText('npm run originals')
   const superSelect = page.frameLocator('[data-compare-frame="super-select"]')
-  await expect(superSelect.locator('[data-modes] dd')).toHaveText(['remote'])
+  await expect(superSelect.locator('[data-modes] dd')).toHaveText(['remote', 'remote'])
   expect(errors).toEqual([])
 })

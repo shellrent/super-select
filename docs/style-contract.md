@@ -169,7 +169,12 @@ semantici.
 | `--super-select-close-icon` | `$dropdown-close-icon` | SVG della chiusura (maschera) |
 | `--super-select-search-padding-y` | `$dropdown-search-padding-y` | Padding verticale di ricerca e azioni |
 | `--super-select-search-padding-x` | `$dropdown-search-padding-x` | Padding orizzontale di ricerca e azioni |
-| `--super-select-no-results-color` | `$dropdown-no-results-color` | Messaggio senza risultati |
+| `--super-select-message-color` | `$dropdown-message-color` | Messaggi della ricerca: nessun risultato e stati della ricerca remota |
+| `--super-select-message-error-color` | `$dropdown-message-error-color` | Messaggio di errore della ricerca remota |
+| `--super-select-clear-size` | `$dropdown-clear-size` | Lato del pulsante di `allowClear` (sui touch screen `touch-target-size`) |
+| `--super-select-clear-icon-size` | `$dropdown-clear-icon-size` | Dimensione della croce di `allowClear` |
+| `--super-select-clear-color` | `$dropdown-clear-color` | Colore della croce di `allowClear` |
+| `--super-select-clear-hover-color` | `$dropdown-clear-hover-color` | Colore della croce al passaggio |
 | `--super-select-action-padding-y` | `$dropdown-action-padding-y` | Padding verticale delle azioni |
 | `--super-select-action-padding-x` | `$dropdown-action-padding-x` | Padding orizzontale delle azioni |
 | `--super-select-action-font-size` | `$dropdown-action-font-size` | Dimensione del testo delle azioni |
@@ -224,7 +229,9 @@ Non vanno impostati a mano:
 | `super-select-count`, `super-select-feedback` | Conteggio nascosto per il nome della multipla; messaggio di validità |
 | `super-select-menu`, `super-select-fit-window`, `super-select-measure` | Menu; menu limitato allo spazio della finestra (`size` `'auto'` o `false`); misura temporanea di `width: 'auto'` |
 | `super-select-header`, `super-select-header-text`, `super-select-close`, `super-select-close-icon` | Intestazione |
-| `super-select-search`, `super-select-search-input`, `super-select-no-results`, `super-select-live` | Ricerca, messaggio senza risultati, regione dell'annuncio |
+| `super-select-search`, `super-select-search-input`, `super-select-message`, `super-select-live` | Ricerca, messaggio (nessun risultato e stati della ricerca remota in `data-super-select-state`), regione dell'annuncio |
+| `super-select-remote`, `super-select-menu-field-width` | Host della ricerca remota; menu largo come il campo (senza `dropdownAutoWidth`) |
+| `super-select-clearable`, `super-select-clear-visible`, `super-select-clear`, `super-select-clear-icon` | `allowClear`: host con il pulsante, pulsante visibile, pulsante e croce |
 | `super-select-listbox`, `super-select-spacer` | Listbox; spaziatori della lista virtuale |
 | `super-select-option`, `super-select-option-label`, `super-select-option-in-group`, `super-select-active`, `super-select-selected` | Option, etichetta, option di un gruppo nella lista virtuale, attiva, scelta |
 | `super-select-group`, `super-select-group-label`, `super-select-divider` | Gruppo, etichetta, separatore |

@@ -6,7 +6,8 @@
 @media (forced-colors: active) {
   .super-select-caret,
   span.super-select-tick,
-  .super-select-close-icon {
+  .super-select-close-icon,
+  .super-select-clear-icon {
     forced-color-adjust: none;
     background-color: ButtonText;
   }
