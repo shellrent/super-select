@@ -103,6 +103,18 @@ Proposte nelle merge request !7, !8 e !9 e confermate dal manutentore il 2026-11
 | Comportamento dell'autocompletamento | `Invio` a menu aperto non invia mai il form; la scelta e l'hint accettato lanciano `input` e `change` nativi; `display` al posto di `displayKey`, con `{ label, value }` che mostra `label` e scrive `value`; `classNames` aggiunge classi senza sostituire le `super-select-*`; il menu si apre solo con contenuto e con il focus nel campo; il prefetch parte alla creazione |
 | Eventi dell'autocompletamento | `highlight` per `cursorchange`, `rendered` con `query` e `suggestions`, `focus`/`blur` nativi per `active`/`idle`, `select`/`selected` con `suggestion` e `dataset`, `autocomplete`, gli eventi delle richieste con `dataset` |
 
+### Decisioni prese con la M3
+
+Proposte nella merge request !10 e confermate dal manutentore il 2026-11-30.
+
+| Tema | Decisione |
+| --- | --- |
+| Opzioni su un elemento già attivo (#10) | `$(el).superSelect(opzioni)` su un elemento con un'istanza non applica le opzioni, senza avvisi, come in Tick Tock Picker. Si cambiano con `update(opzioni)`, che le unisce a quelle attuali; `update()` senza argomenti non rilegge gli attributi `data-super-select-*`, perché la configurazione attuale prevale sull'HTML |
+| Getter del plugin jQuery (#10) | `val()` senza argomenti, `data`, `items` e `input` restituiscono il valore del primo elemento; `input` restituisce l'elemento DOM, non un oggetto jQuery come bootstrap-tagsinput. Un getter su un elemento senza istanza la crea, come gli altri metodi |
+| `dispose` con jQuery | Toglie i gestori del componente; quelli della pagina, jQuery e nativi, restano e ricevono gli eventi di una nuova istanza (bootstrap-select e select2 toglievano anche quelli del loro namespace) |
+| Payload ai gestori jQuery | Sull'evento e anche come secondo argomento, `(event, payload)`: jQuery sovrascrive `event.data`, e Cathedral legge i dati dall'ultimo argomento |
+| `$.event.special.select` | L'adapter aggiunge gli agganci `handle` e `_default` al jQuery della pagina: un gestore di `select.super-select` non riceve il `select` nativo della selezione di testo, e l'evento della libreria non chiama `input.select()`. Agiscono solo sul namespace `super-select` e chiamano gli agganci già presenti |
+
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
 controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
@@ -197,6 +209,12 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
   - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
   - [contratto del tema](style-contract.md) completo.
+- #10 (jQuery, in corso nella MR): il plugin dell'adapter raggiunge ogni metodo pubblico,
+  con i getter (`val()`, `data`, `items`, `input`) che restituiscono il valore del primo
+  elemento; eventi ai gestori jQuery con il payload anche come secondo argomento; agganci
+  in `$.event.special.select` perché `select.super-select` non riceva il `select` nativo e
+  non chiami `input.select()`; prove con jQuery 4 e 3 per ogni modalità;
+  [guida di migrazione](migration.md) con gli esempi del Manager.
 - Review della M2 (2026-11-30): confronto delle issue #7–#9 con codice, prove e documenti e
   review indipendente del codice. Correzioni nella MR della #9:
   - incompletezze: `limit: Infinity` (tag del Manager), `display: 'static'`

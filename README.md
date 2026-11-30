@@ -66,7 +66,11 @@ nei tag:
 ```html
 <input name="city" data-super-select
   data-super-select-autocomplete='{"remote": {"url": "/cities/search/%QUERY", "wildcard": "%QUERY", "delay": 300}, "highlight": true}'>
-``` Nessuna versione è stata pubblicata. Il comportamento verificato è
+```
+
+Con #10 il plugin jQuery facoltativo copre tutte le modalità, e la
+[guida di migrazione](docs/migration.md) traduce attributi, opzioni, metodi ed eventi dei
+plugin originali. Nessuna versione è stata pubblicata. Il comportamento verificato è
 nei contratti del [componente](docs/component-contract.md), dell'[interazione](docs/interaction-contract.md)
 e del [tema](docs/style-contract.md).
 
@@ -155,6 +159,16 @@ Il nucleo non contiene codice jQuery. Chi usa jQuery carica anche l'adapter
 `$.fn.superSelect` e inoltra gli eventi ai listener jQuery. Per un jQuery non globale c'è
 `registerJQuery($)`; `data-super-select-no-jquery` sul `<body>` disattiva l'adapter.
 `jquery` è una peer dependency facoltativa.
+
+```js
+$('#country').superSelect({ liveSearch: true }) // crea; per cambiare le opzioni: 'update'
+$('#country').superSelect('val', 'it').superSelect('refresh') // chaining
+const value = $('#country').superSelect('val') // valore del primo elemento
+$('#country').on('changed.super-select', (event, payload) => console.log(payload.previousValue))
+```
+
+Il passaggio da bootstrap-select, select2, bootstrap-tagsinput e typeahead.js è descritto
+nella [guida di migrazione](docs/migration.md).
 
 ## Personalizzazione con Sass
 
