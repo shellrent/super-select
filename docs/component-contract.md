@@ -99,7 +99,7 @@ il valore finale resta errato la costruzione fallisce senza registrare l'istanza
 | `locale` | `string` | `'default'` | Lingua dei testi: tag BCP 47 o `'default'` (lingua del runtime). Un tag non valido solleva `RangeError` |
 | `labels` | `object` | `{}` | Testi che sostituiscono quelli del dizionario, chiave per chiave |
 | `remote` | `null`, `object` | `null` | Ricerca remota su `<select>` (#7): le opzioni delle richieste, vedi sotto. Acceso senza `url` né `transport` solleva `RangeError` |
-| `tags` | `null`, `boolean`, `object` | `null` | Tag su `<input>` o `<select multiple>` (#8) |
+| `tags` | `null`, `boolean`, `object` | `null` | Tag su `<input>` o `<select multiple>` (#8): le opzioni di bootstrap-tagsinput, vedi sotto |
 | `autocomplete` | `null`, `boolean`, `object` | `null` | Suggerimenti su `<input>` o nei tag (#9) |
 
 Opzioni della tendina (#2), con i nomi di bootstrap-select; il comportamento è nel
@@ -187,6 +187,31 @@ Un'opzione sconosciuta o un valore non ammesso solleva `RangeError` con il nome
 | `transport` | `null`, `function` | `null` | `(request, success, failure)` al posto di `fetch`; `request` ha URL, metodo, header, corpo, `params` e `signal`; il valore restituito può avere `abort()` |
 | `cache` | `boolean` | `false` | Risultati in memoria per la vita dell'istanza (svuotati da `update()`): la stessa richiesta non si ripete |
 
+**`tags`.** Le opzioni di bootstrap-tagsinput e i valori creati dall'utente di select2
+(#8). `true` (anche l'attributo vuoto) accende i tag con i default. Un'opzione sconosciuta
+o un valore non ammesso solleva `RangeError` con il nome (`tags.maxTags`); `update({ tags })`
+sostituisce l'intero gruppo. Le funzioni si passano solo da JavaScript.
+
+| Opzione | Tipo | Default | Descrizione |
+| --- | --- | --- | --- |
+| `items` | `null`, `array` | `null` | Tag iniziali (valori o oggetti) al posto del valore dell'elemento, come `data-tagsvalues` nel Manager |
+| `itemValue`, `itemText`, `itemTitle` | `null`, campo, `function` | `null` | Valore, testo e titolo di un oggetto; senza, un oggetto dà `value` o `id` e `text` o `label`, una stringa è valore e testo (su una `<select>` il testo è quello della sua option) |
+| `tagClass` | `null`, `string`, `function` | `null` | Classi aggiuntive del tag, anche funzione dell'elemento |
+| `freeInput` | `boolean` | `true` | Il testo scritto diventa un tag; con `itemValue` solo tramite `createTag` |
+| `addOnBlur` | `boolean` | `true` | Il testo diventa un tag quando il campo perde il focus |
+| `maxTags`, `maxChars` | `null`, `number` | `null` | Massimo di tag; lunghezza a cui il testo diventa un tag |
+| `confirmKeys` | `string[]` | `['Enter', ',']` | Valori di `KeyboardEvent.key` che confermano il tag (il Manager aggiunge `' '`) |
+| `delimiter` | `string` | `','` | Separatore dei valori di un `<input>` |
+| `delimiterRegex` | `null`, `RegExp`, `string` | `null` | Divide il valore di un `<input>` al posto di `delimiter` |
+| `cancelConfirmKeysOnEmpty` | `boolean` | `false` | A campo vuoto i tasti di conferma fanno il loro effetto normale (Invio invia il form) |
+| `onTagExists` | `null`, `function` | `null` | `(item, tag)` per un tag già presente; di default un'evidenziazione breve |
+| `trimValue`, `allowDuplicates` | `boolean` | `false` | Toglie gli spazi ai lati; ammette tag ripetuti |
+| `tokenSeparators` | `string[]` | `[]` | Caratteri che dividono il testo scritto e incollato, come select2 |
+| `tokenizer` | `null`, `function` | `null` | `(testo, separatori)` → testi dei tag, per il testo incollato |
+| `createTag` | `null`, `function` | `null` | `({ term })` → elemento del tag, o `null` per rifiutare il testo (select2) |
+| `insertTag` | `null`, `function` | `null` | `(elementi, tag)` inserisce il nuovo elemento in una copia dell'elenco (select2); di default in fondo |
+| `block` | `boolean` | `false` | Un tag per riga |
+
 I parametri di una ricerca sono `{ term, _type: 'query' }` e, per la pagina successiva,
 `{ term, _type: 'query:append', page }`, come in select2; `term` è sempre una stringa,
 anche vuota all'apertura. Senza `processResults` il formato del Manager, `GET <url>?term=`
@@ -242,7 +267,8 @@ task: oggi sono `noneSelected`, `noneResults`, `selectAll`, `deselectAll`, `done
 `maxOptionsGroup` (`{n}`) e, con la ricerca remota, `noResults` (nessun risultato senza
 testo cercato), `searching`, `loadingMore`, `errorLoading`, `inputTooShortOne`,
 `inputTooShort`, `inputTooLongOne`, `inputTooLong` (`{n}` caratteri mancanti o in più) e
-`clear` (nome del pulsante di `allowClear`). I testi italiani della ricerca remota non
+`clear` (nome del pulsante di `allowClear`); con i tag `tagList` (nome dell'elenco, dopo la
+label del campo), `removeTag`, `tagAdded`, `tagRemoved` e `tagExists` (`{tag}` è il testo). I testi italiani della ricerca remota non
 ricopiano quelli di select2 (per esempio "Inserisci almeno 2 caratteri" al posto di "Per
 favore inserisci 2 o più caratteri").
 
@@ -257,7 +283,7 @@ dell'istanza restituisce la modalità (`null` dopo `dispose`).
 | --- | --- | --- |
 | `<select>`, singola o multipla | nessuna | `dropdown` |
 | `<select>`, singola o multipla | `remote` | `remote` |
-| `<select multiple>` | `tags` (anche con `autocomplete`) | `tags` |
+| `<select multiple>` | `tags` (anche con `autocomplete`), come bootstrap-tagsinput su una select | `tags` |
 | `<input>` di testo | `tags` (anche con `autocomplete`, che dà i suggerimenti dei tag) | `tags` |
 | `<input>` di testo | `autocomplete` | `autocomplete` |
 
@@ -285,6 +311,8 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | `select`, `selected` | Prima (cancellabile) e dopo la scelta di un'option dal menu, dopo `changed` | `data` (oggetto dell'option, come `data()`), `reason` |
 | `unselect`, `unselected` | Prima (cancellabile) e dopo la rimozione di una scelta dal menu della multipla | `data`, `reason` |
 | `clear`, `cleared` | Prima (cancellabile) e dopo lo svuotamento di `allowClear` | `data`: elenco degli oggetti tolti |
+| `tagAdd`, `tagAdded` | Tag: prima (cancellabile) e dopo l'aggiunta di un tag; `tagAdded` arriva anche per i tag della creazione, durante la costruzione | `item`, `reason` (`'keyboard'`, `'paste'`, `'blur'`, `'api'`, `'initial'`), `initial` |
+| `tagRemove`, `tagRemoved` | Tag: prima (cancellabile) e dopo la rimozione di un tag | `item`, `reason` (`'keyboard'`, `'click'`, `'api'`) |
 | `request` | Ricerca remota: prima di una richiesta (cancellabile: il menu resta senza messaggio) | `params`, `url`, `method`, `headers`, `body`, `credentials` |
 | `response` | Ricerca remota: risposta letta, anche dalla cache | `params`, `results`, `pagination`, `cached`, `response` (JSON del server, `null` dalla cache) |
 | `requestAbort` | Ricerca remota: richiesta annullata da una nuova ricerca o dalla chiusura del menu (non da `dispose()`) | `params` |
@@ -311,7 +339,9 @@ Gli eventi di select2 hanno qui il modello di Bootstrap: `opening`/`open` e
 | `render()` | Riscrive il bottone e lo stato delle option dalla `<select>`, poi emette `rendered` |
 | `val(valore?)`, `refresh()`, `update(opzioni)`, `setStyle(classi, azione?)`, `enable()`, `disable()`, `mobile()` | Valore e aggiornamenti da script, descritti nel [contratto del ciclo di vita](lifecycle-contract.md) |
 | `selectAll()`, `deselectAll()` | Sulla multipla scelgono o tolgono le option visibili (i risultati di una ricerca attiva) e abilitate, entro i limiti, con un solo `change`; restituiscono `true` se la selezione è cambiata, `false` su una singola e nella ricerca remota |
-| `data()` | Gli oggetti delle option scelte, come `data()` di select2: `id`, `text`, i campi aggiuntivi dell'elemento di `data` o del risultato remoto, `selected`, `disabled` ed `element` (l'`<option>`). Sempre un elenco, anche sulla singola |
+| `add(item)`, `remove(item)`, `removeAll()` | Tag: aggiungono o tolgono tag (`remove` accetta l'elemento o il valore; su un `<input>` una stringa con il delimitatore aggiunge più tag), con un solo `change`; restituiscono `true` se il valore è cambiato, `false` nelle altre modalità |
+| `items()`, `input()`, `focus()` | Tag: copia degli elementi e campo di testo (`undefined` e `null` nelle altre modalità); `focus()` sposta il focus sul bottone o sul campo di testo |
+| `data()` | Gli oggetti delle option scelte, come `data()` di select2: `id`, `text`, i campi aggiuntivi dell'elemento di `data` o del risultato remoto, `selected`, `disabled` ed `element` (l'`<option>`). Sempre un elenco, anche sulla singola; con i tag gli elementi |
 | `dispose()` | Distrugge l'istanza e rimette la `<select>` com'era |
 | `SuperSelect.clearMenus(event)` | Chiude i menu aperti per un clic o un `Tab` fuori; lo usa il listener sul documento |
 

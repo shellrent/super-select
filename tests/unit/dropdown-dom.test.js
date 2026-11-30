@@ -214,12 +214,13 @@ describe('SuperSelect dropdown', () => {
   it('leaves the modes without an interface untouched and keeps the placeholder of a single select', () => {
     const field = select('<option value="a">A</option><option value="b">B</option>')
     field.title = 'Scegli'
-    field.multiple = true
-    const tags = new SuperSelect(field, { tags: true })
-    expect([tags.mode, tags._toggle, field.parentElement === document.body, tags.show(), tags.hide(), tags.render()])
-      .toEqual(['tags', null, true, false, false, undefined])
-    tags.dispose()
-    field.multiple = false
+    // The autocomplete has no interface yet (#9).
+    const input = Object.assign(document.createElement('input'), { type: 'text' })
+    document.body.append(input)
+    const autocomplete = new SuperSelect(input, { autocomplete: true })
+    expect([autocomplete.mode, autocomplete._toggle, input.parentElement === document.body, autocomplete.show(), autocomplete.hide(), autocomplete.render()])
+      .toEqual(['autocomplete', null, true, false, false, undefined])
+    autocomplete.dispose()
     const dropdown = new SuperSelect(field)
     expect([field.options.length, field.selectedIndex, dropdown._toggle.textContent]).toEqual([3, 0, 'Scegli'])
     field.disabled = true

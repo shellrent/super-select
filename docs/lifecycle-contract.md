@@ -35,6 +35,13 @@ senza errori. `refresh()` non rilegge gli attributi `data-super-select-*`: per c
 si usa `update()`. Il segnaposto `title` (l'option vuota aggiunta alla creazione) resta
 quello creato all'inizio.
 
+Con i tag (#8) `val(valore)` accetta anche un elenco, unito dal delimitatore su un
+`<input>`; un `change` lanciato da uno script, `val()` e `refresh()` rileggono i tag dal
+valore dell'elemento, tenendo gli oggetti dei valori già presenti. `render()` ridisegna i
+tag. Il reset del form ripristina i tag della creazione. `dispose()` lascia il valore
+nell'elemento; le option create per i tag di una `<select multiple>` restano finché sono
+scelte.
+
 Nella ricerca remota un nuovo rendering con il menu aperto (`refresh()`, `update()`)
 annulla la richiesta della vista precedente e ne fa una nuova con il campo di ricerca
 vuoto; `update()` svuota anche la `cache` delle risposte. Le option create dai risultati
@@ -109,5 +116,6 @@ di partenza.
 | --- | --- |
 | `val`, `refresh` con il menu aperto, `update` valido e rifiutato, `setStyle`, `enable`/`disable` e `fieldset`, `FormData`, reset (anche con `title`), `required`, classi di stato, `tabindex` e `autofocus`, contenuto ricaricato con `init`, campo tolto a menu aperto, listener rimasti, `dispose` con menu aperto e `container`, ricreazione | [forms.spec.js](../tests/browser/forms.spec.js) |
 | Gli stessi casi senza layout, osservatore a menu aperto, reset annullato, `mobile()` | [dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js) |
+| Tag: `val`, `change` da script, `refresh`, reset, `required`, `disabled`, `dispose` | [tags-dom.test.js](../tests/unit/tags-dom.test.js), [tags.spec.js](../tests/browser/tags.spec.js) |
 | Ricerca remota: nuova richiesta dopo `refresh` e `update` con la `cache`, `dispose` con richiesta in corso, reset ai valori iniziali | [remote-dom.test.js](../tests/unit/remote-dom.test.js), [remote.spec.js](../tests/browser/remote.spec.js) |
 | Regressioni della review della M1: `refresh`/`update` con campo disabilitato, `dispose` dentro un listener, segnaposto `title` con un valore già scelto, istanza sostituita, Popper dopo un nuovo rendering, entrambi i limiti in "Seleziona tutto", `Alt`+`↑` sulla multipla, option rimossa, `aria-activedescendant` nella lista virtuale | [dropdown-regressions-dom.test.js](../tests/unit/dropdown-regressions-dom.test.js) |

@@ -144,7 +144,7 @@ comportamento è nel [contratto di interazione](interaction-contract.md#ricerca-
 | `escapeMarkup` | Escape del markup | ✓ (disattivato oggi) | Non serve | Sostituito dal sanitizer: il testo è sempre testo, l'HTML (`html` dei risultati, template) è sempre ripulito |
 | `matcher`, `sorter` | Filtro e ordinamento dei dati locali | | Fatto | `matcher(params, data)` restituisce un valore vero o falso, chiamato per ogni option (non per i gruppi) |
 | `data` | Dati iniziali da JS (`id`, `text`, `selected`, `disabled`, `children`) | ✓ (`data-data`) | Fatto | `data-super-select-data`; anche nella tendina |
-| `tags`, `createTag`, `insertTag`, `tokenSeparators`, `tokenizer` | Valori creati dall'utente | | Da fare | In comune con la modalità tag (#8) |
+| `tags`, `createTag`, `insertTag`, `tokenSeparators`, `tokenizer` | Valori creati dall'utente | | Fatto | Nella modalità tag (#8), dove le scelte sono chip: `tags.createTag`, `tags.insertTag` (posizione tra i tag), `tags.tokenSeparators`, `tags.tokenizer(testo, separatori)` per il testo incollato |
 | `closeOnSelect`, `selectOnClose`, `scrollAfterSelect` | Comportamento dopo la scelta | | Fatto | Anche nella tendina; `closeOnSelect` di default segue l'originale della modalità |
 | `dropdownParent` | Contenitore del menu (modali) | ✓ | Fatto | Coincide con `container`; il top layer lo rende di rado necessario |
 | `dropdownAutoWidth`, `width` | Larghezza del menu e del campo | ✓ (`width: 100%`) | Fatto | `width` di bootstrap-select; il menu remoto è largo come il campo, con `dropdownAutoWidth` segue i risultati |
@@ -165,24 +165,30 @@ comportamento è nel [contratto di interazione](interaction-contract.md#ricerca-
 
 ## 3. Tag (bootstrap-tagsinput 0.7.1)
 
+Con #8. Le opzioni stanno nel gruppo `tags`. I test sono [tags.test.js](../tests/unit/tags.test.js)
+(logica pura), [tags-dom.test.js](../tests/unit/tags-dom.test.js) (senza layout) e
+[tags.spec.js](../tests/browser/tags.spec.js) (Chromium, Firefox e WebKit). Il comportamento è
+nel [contratto di interazione](interaction-contract.md#tag-tags-8).
+
 | Originale | Comportamento | Manager | Stato | Note |
 | --- | --- | --- | --- | --- |
-| `tagClass` | Classi del tag (anche funzione dell'elemento) | ✓ (badge con taglia e colore) | Da fare | |
-| `itemValue`, `itemText`, `itemTitle` | Tag come oggetti: valore, testo, titolo | ✓ (con suggerimenti) | Da fare | |
-| `freeInput` | Tag liberi oppure solo dai suggerimenti | ✓ | Da fare | |
-| `addOnBlur` | Aggiunge il testo quando il campo perde il focus | | Da fare | |
-| `maxTags`, `maxChars` | Numero massimo di tag e di caratteri per tag | ✓ (`maxTags`) | Da fare | |
-| `confirmKeys` | Tasti che confermano il tag | ✓ (Invio, virgola, spazio) | Da fare | Con `KeyboardEvent.key`, non codici numerici |
-| `delimiter`, `delimiterRegex` | Separatore del valore inviato | ✓ (virgola) | Da fare | Il Manager fa `explode( ',', … )` |
-| `cancelConfirmKeysOnEmpty` | I tasti di conferma non agiscono a campo vuoto | ✓ | Da fare | |
-| `onTagExists` | Reazione a un tag già presente (evidenziazione) | | Da fare | |
-| `trimValue` | Toglie gli spazi | ✓ | Da fare | |
-| `allowDuplicates` | Tag ripetuti | ✓ | Da fare | |
-| `typeahead`, `typeaheadjs` | Suggerimenti durante la digitazione | ✓ | Da fare | Riusa la modalità autocompletamento |
-| Su `<select multiple>` | I tag diventano le option selezionate | | Da fare | |
-| `add`, `remove`, `removeAll`, `refresh`, `items`, `focus`, `input`, `destroy` | Metodi | ✓ (`add`, `remove`) | Da fare | |
-| `beforeItemAdd`, `itemAdded`, `beforeItemRemove`, `itemRemoved`, `itemAddedOnInit` | Eventi; i `before*` sono annullabili | | Da fare | |
-| Valori iniziali | Tag presenti al caricamento | ✓ (`data-tagsvalues`) | Da fare | |
+| `tagClass` | Classi del tag (anche funzione dell'elemento) | ✓ (badge con taglia e colore) | Fatto | |
+| `itemValue`, `itemText`, `itemTitle` | Tag come oggetti: valore, testo, titolo | ✓ (con suggerimenti) | Fatto | Nomi di campo o funzioni; senza, un oggetto dà `value` o `id` e `text` o `label` (l'originale solleva un errore) |
+| `freeInput` | Tag liberi oppure solo dai suggerimenti | ✓ | Fatto | Con gli oggetti il testo libero richiede `createTag`, come l'originale li vieta; i suggerimenti arrivano con #9 |
+| `addOnBlur` | Aggiunge il testo quando il campo perde il focus | | Fatto | |
+| `maxTags`, `maxChars` | Numero massimo di tag e di caratteri per tag | ✓ (`maxTags`) | Fatto | Il limite è annunciato ed emette `maxReached` |
+| `confirmKeys` | Tasti che confermano il tag | ✓ (Invio, virgola, spazio) | Fatto | Con `KeyboardEvent.key` (`['Enter', ',']` di default); Invio non invia il form |
+| `delimiter`, `delimiterRegex` | Separatore del valore inviato | ✓ (virgola) | Fatto | Il valore è unito con `delimiter`; `delimiterRegex` anche come testo nell'HTML |
+| `cancelConfirmKeysOnEmpty` | I tasti di conferma non agiscono a campo vuoto | ✓ | Fatto | |
+| `onTagExists` | Reazione a un tag già presente (evidenziazione) | | Fatto | Di default un'evidenziazione di 1 s, senza movimento con `prefers-reduced-motion`, e un annuncio |
+| `trimValue` | Toglie gli spazi | ✓ | Fatto | |
+| `allowDuplicates` | Tag ripetuti | ✓ | Fatto | |
+| `typeahead`, `typeaheadjs` | Suggerimenti durante la digitazione | ✓ | Da fare | Riusa la modalità autocompletamento (#9) |
+| Su `<select multiple>` | I tag diventano le option selezionate | | Fatto | Tag iniziali dalle option scelte (l'originale le sceglie tutte); togliere un tag deseleziona la sua option, e rimuove quelle create per i tag |
+| `add`, `remove`, `removeAll`, `refresh`, `items`, `focus`, `input`, `destroy` | Metodi | ✓ (`add`, `remove`) | Fatto | `destroy` è `dispose()`; `refresh()` rilegge anche il valore dell'elemento |
+| `beforeItemAdd`, `itemAdded`, `beforeItemRemove`, `itemRemoved`, `itemAddedOnInit` | Eventi; i `before*` sono annullabili | | Fatto | `tagAdd` (annullabile) e `tagAdded`, `tagRemove` (annullabile) e `tagRemoved`; `itemAddedOnInit` è `tagAdded` con `initial: true` |
+| Valori iniziali | Tag presenti al caricamento | ✓ (`data-tagsvalues`) | Fatto | Dal valore dell'elemento o da `tags.items` (valori o oggetti); il reset del form li ripristina |
+| Tag in blocco | Un tag per riga (`setBlockTags` nel Manager) | ✓ | Fatto | `tags.block` |
 
 ## 4. Autocompletamento (typeahead.js 0.11.1 e Bloodhound)
 
@@ -278,6 +284,17 @@ Oltre alle note nelle tabelle:
   - "Seleziona tutto" e il menu nativo di `mobile` non valgono nella ricerca remota;
   - i chip delle scelte della multipla arrivano con la modalità tag (#8): fino ad allora il
     bottone mostra il testo delle scelte, come la tendina multipla.
+- Tag (#8), rispetto a bootstrap-tagsinput:
+  - le frecce spostano il focus sui pulsanti dei tag, dove `Backspace` e `Canc` li tolgono,
+    invece di spostare il campo di testo tra i tag; i nuovi tag vanno in fondo (o dove dice
+    `insertTag`);
+  - `Backspace` toglie l'ultimo tag solo a campo di testo vuoto;
+  - i pulsanti dei tag hanno un nome ("Rimuovi …") e non sono nella sequenza di
+    tabulazione; aggiunte, rimozioni, duplicati e limite sono annunciati;
+  - il testo incollato con separatori (anche gli a capo) diventa più tag;
+  - `removeAll()` emette gli eventi per ogni tag;
+  - su una `<select multiple>` le option non scelte restano disponibili e non vengono
+    tutte scelte alla creazione.
 - Tendina multipla (#4), rispetto a bootstrap-select:
   - "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi;
   - `Ctrl`+`A` sceglie o toglie tutte le option visibili;

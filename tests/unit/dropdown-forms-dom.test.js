@@ -51,9 +51,9 @@ describe('value and configuration from scripts', () => {
     expect(instance._toggle.className).toBe('super-select-toggle two')
     instance.setStyle('three')
     expect(instance._config.style).toBe('three')
-    // A mode without an interface yet (#8).
-    const tags = new SuperSelect(Object.assign(document.createElement('input'), { type: 'text' }), { tags: true })
-    expect([tags.refresh(), tags.setStyle('x'), tags.val()]).toEqual([false, undefined, ''])
+    // A mode without an interface yet (#9).
+    const autocomplete = new SuperSelect(Object.assign(document.createElement('input'), { type: 'text' }), { autocomplete: true })
+    expect([autocomplete.refresh(), autocomplete.setStyle('x'), autocomplete.val()]).toEqual([false, undefined, ''])
   })
 })
 

@@ -24,6 +24,8 @@ const MARKUP = `
     <select id="remote" title="Cerca una città" data-super-select data-super-select-allow-clear data-super-select-remote='{"url": "/a11y/cities"}'>
       <option value="1" selected>Roma</option>
     </select>
+    <label for="labels">Etichette</label>
+    <input id="labels" name="labels" value="priorità,rinnovo" data-super-select data-super-select-tags='{"maxTags": 3}'>
     <label for="disabled">Disabilitata</label>
     <select id="disabled" disabled data-super-select><option>Uno</option></select>
     <button>Invia</button>
@@ -90,6 +92,26 @@ for (const theme of ['', 'themes/bootstrap/']) {
         // by its class.
         await remote.locator('.super-select-search-input').fill('error')
         await expect(remote.locator('.super-select-message')).toHaveText('Impossibile caricare i risultati.')
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+      })
+
+      test('the tags with a tag in focus, a duplicate highlighted and the limit reached', async ({ page }) => {
+        const tags = page.locator('.super-select:has(#labels)')
+        const input = tags.locator('.super-select-tags-input')
+        await input.click()
+        await page.keyboard.type('priorità')
+        await page.keyboard.press('Enter')
+        await expect(tags.locator('.super-select-tag-exists')).toBeVisible()
+        await page.evaluate(() => {
+          for (const animation of document.getAnimations()) animation.finish()
+        })
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+        await page.keyboard.type('terzo')
+        await page.keyboard.press('Enter')
+        await page.keyboard.press('ArrowLeft')
+        await expect(tags.locator('.super-select-tag-remove').last()).toBeFocused()
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+        await page.evaluate(() => window.api.SuperSelect.getInstance('#labels').disable())
         expect(await axeViolations(page, '.super-select')).toEqual([])
       })
     })

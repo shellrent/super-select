@@ -68,3 +68,9 @@ dialog[open] {
   max-height: 12rem;
   overflow: hidden;
 }
+
+/* An application class of tagClass changes the tokens of its tags. */
+.demo-tag-accent {
+  --super-select-tag-color: light-dark(#052c65, #cfe2ff);
+  --super-select-tag-bg: light-dark(#cfe2ff, #052c65);
+}

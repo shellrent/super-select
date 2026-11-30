@@ -175,6 +175,18 @@ semantici.
 | `--super-select-clear-icon-size` | `$dropdown-clear-icon-size` | Dimensione della croce di `allowClear` |
 | `--super-select-clear-color` | `$dropdown-clear-color` | Colore della croce di `allowClear` |
 | `--super-select-clear-hover-color` | `$dropdown-clear-hover-color` | Colore della croce al passaggio |
+| `--super-select-tags-gap` | `$tags-gap` | Spazio tra i tag e il campo di testo (#8) |
+| `--super-select-tags-input-min-width` | `$tags-input-min-width` | Larghezza minima del campo di testo dei tag |
+| `--super-select-tag-padding-y` | `$tag-padding-y` | Padding verticale di un tag |
+| `--super-select-tag-padding-x` | `$tag-padding-x` | Padding orizzontale di un tag |
+| `--super-select-tag-font-size` | `$tag-font-size` | Dimensione del testo dei tag |
+| `--super-select-tag-color` | `$tag-color` | Testo dei tag |
+| `--super-select-tag-bg` | `$tag-bg` | Sfondo dei tag |
+| `--super-select-tag-border-radius` | `$tag-border-radius` | Raggio dei tag |
+| `--super-select-tag-remove-size` | `$tag-remove-size` | Lato del pulsante che toglie un tag (sui touch screen `touch-target-size`) |
+| `--super-select-tag-remove-icon-size` | `$tag-remove-icon-size` | Dimensione della croce del tag |
+| `--super-select-tag-exists-color` | `$tag-exists-color` | Testo del tag già presente, evidenziato |
+| `--super-select-tag-exists-bg` | `$tag-exists-bg` | Sfondo del tag già presente, evidenziato |
 | `--super-select-action-padding-y` | `$dropdown-action-padding-y` | Padding verticale delle azioni |
 | `--super-select-action-padding-x` | `$dropdown-action-padding-x` | Padding orizzontale delle azioni |
 | `--super-select-action-font-size` | `$dropdown-action-font-size` | Dimensione del testo delle azioni |
@@ -232,6 +244,8 @@ Non vanno impostati a mano:
 | `super-select-search`, `super-select-search-input`, `super-select-message`, `super-select-live` | Ricerca, messaggio (nessun risultato e stati della ricerca remota in `data-super-select-state`), regione dell'annuncio |
 | `super-select-remote`, `super-select-menu-field-width` | Host della ricerca remota; menu largo come il campo (senza `dropdownAutoWidth`) |
 | `super-select-clearable`, `super-select-clear-visible`, `super-select-clear`, `super-select-clear-icon` | `allowClear`: host con il pulsante, pulsante visibile, pulsante e croce |
+| `super-select-tags`, `super-select-tags-field`, `super-select-tags-block`, `super-select-tags-max` | Tag (#8): host, campo, tag in blocco (`tags.block`), limite `maxTags` raggiunto (sull'host) |
+| `super-select-tag-list`, `super-select-tag`, `super-select-tag-text`, `super-select-tag-remove`, `super-select-tag-remove-icon`, `super-select-tag-exists`, `super-select-tags-input` | Elenco, tag, testo, pulsante e croce per toglierlo, evidenziazione del duplicato, campo di testo |
 | `super-select-listbox`, `super-select-spacer` | Listbox; spaziatori della lista virtuale |
 | `super-select-option`, `super-select-option-label`, `super-select-option-in-group`, `super-select-active`, `super-select-selected` | Option, etichetta, option di un gruppo nella lista virtuale, attiva, scelta |
 | `super-select-group`, `super-select-group-label`, `super-select-divider` | Gruppo, etichetta, separatore |

@@ -51,7 +51,15 @@ e i formati delle rotte del Manager senza adattatori:
   data-super-select-remote='{"url": "/customers/search", "delay": 300}'></select>
 ```
 
-Tag e autocompletamento arrivano con i task successivi. Nessuna versione è stata pubblicata. Il comportamento verificato è
+Con #8 ci sono i tag come bootstrap-tagsinput, su un `<input>` (valore separato da
+virgole) o su una `<select multiple>`:
+
+```html
+<input name="labels" value="web,mail" data-super-select
+  data-super-select-tags='{"confirmKeys": ["Enter", ",", " "], "trimValue": true}'>
+```
+
+L'autocompletamento arriva con il task successivo. Nessuna versione è stata pubblicata. Il comportamento verificato è
 nei contratti del [componente](docs/component-contract.md), dell'[interazione](docs/interaction-contract.md)
 e del [tema](docs/style-contract.md).
 

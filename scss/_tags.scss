@@ -1,0 +1,228 @@
+@use "variables" as *;
+
+// Tags (#8), as bootstrap-tagsinput: the field looks like the button of the dropdown and
+// contains the tags, as badges with a button that removes them, and the text input.
+.super-select {
+  --#{$prefix}tags-gap: #{$tags-gap};
+  --#{$prefix}tags-input-min-width: #{$tags-input-min-width};
+  --#{$prefix}tag-padding-y: #{$tag-padding-y};
+  --#{$prefix}tag-padding-x: #{$tag-padding-x};
+  --#{$prefix}tag-font-size: #{$tag-font-size};
+  --#{$prefix}tag-color: #{$tag-color};
+  --#{$prefix}tag-bg: #{$tag-bg};
+  --#{$prefix}tag-border-radius: #{$tag-border-radius};
+  --#{$prefix}tag-remove-size: #{$tag-remove-size};
+  --#{$prefix}tag-remove-icon-size: #{$tag-remove-icon-size};
+  --#{$prefix}tag-exists-color: #{$tag-exists-color};
+  --#{$prefix}tag-exists-bg: #{$tag-exists-bg};
+}
+
+.super-select-tags {
+  position: relative;
+  display: inline-block;
+  width: var(--#{$prefix}width);
+  max-width: 100%;
+  vertical-align: middle;
+
+  &.super-select-width-fit,
+  &.super-select-width-auto {
+    width: auto;
+  }
+}
+
+.super-select-tags-field {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--#{$prefix}tags-gap);
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  // The tags are shorter than a line of text: the field keeps the height of the button.
+  padding: var(--#{$prefix}toggle-padding-y) var(--#{$prefix}toggle-padding-x);
+  margin: 0;
+  color: var(--#{$prefix}toggle-color);
+  cursor: text;
+  background-color: var(--#{$prefix}toggle-bg);
+  border: var(--#{$prefix}toggle-border-width) solid var(--#{$prefix}toggle-border-color);
+  border-radius: var(--#{$prefix}toggle-border-radius);
+  transition: $input-transition;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  &:focus-within {
+    border-color: var(--#{$prefix}toggle-focus-border-color);
+    outline: 0;
+    box-shadow: var(--#{$prefix}toggle-focus-box-shadow);
+  }
+
+  .super-select-disabled > & {
+    color: var(--#{$prefix}toggle-disabled-color);
+    cursor: default;
+    background-color: var(--#{$prefix}toggle-disabled-bg);
+  }
+
+  .super-select-is-invalid > & {
+    border-color: var(--#{$prefix}invalid-border-color);
+
+    &:focus-within {
+      box-shadow: var(--#{$prefix}invalid-focus-box-shadow);
+    }
+  }
+
+  .super-select-is-valid > & {
+    border-color: var(--#{$prefix}valid-border-color);
+  }
+
+  .super-select-sm > & {
+    font-size: #{$dropdown-toggle-font-size-sm};
+  }
+
+  .super-select-lg > & {
+    font-size: #{$dropdown-toggle-font-size-lg};
+  }
+}
+
+.super-select-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--#{$prefix}tags-gap);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.super-select-tag {
+  display: inline-flex;
+  gap: .25em;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--#{$prefix}tag-padding-y) var(--#{$prefix}tag-padding-x);
+  padding-inline-end: calc(var(--#{$prefix}tag-padding-x) / 2);
+  font-size: var(--#{$prefix}tag-font-size);
+  line-height: $tag-line-height;
+  color: var(--#{$prefix}tag-color);
+  overflow-wrap: anywhere;
+  cursor: default;
+  background-color: var(--#{$prefix}tag-bg);
+  border-radius: var(--#{$prefix}tag-border-radius);
+
+  // `onTagExists` by default: a short highlight of the tag already present.
+  &.super-select-tag-exists {
+    color: var(--#{$prefix}tag-exists-color);
+    background-color: var(--#{$prefix}tag-exists-bg);
+    animation: super-select-tag-exists 1s ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes super-select-tag-exists {
+  0%,
+  60% {
+    transform: scale(1.06);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+.super-select-tag-text {
+  min-width: 0;
+}
+
+.super-select-tag-remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--#{$prefix}tag-remove-size);
+  height: var(--#{$prefix}tag-remove-size);
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--#{$prefix}close-border-radius);
+  opacity: .75;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 0;
+    box-shadow: var(--#{$prefix}toggle-focus-box-shadow);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: .5;
+  }
+}
+
+.super-select-tag-remove-icon {
+  width: var(--#{$prefix}tag-remove-icon-size);
+  height: var(--#{$prefix}tag-remove-icon-size);
+  background-color: currentcolor;
+  mask: var(--#{$prefix}close-icon) center / contain no-repeat;
+}
+
+.super-select-tags-input {
+  flex: 1 1 var(--#{$prefix}tags-input-min-width);
+  min-width: var(--#{$prefix}tags-input-min-width);
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: 0;
+
+  &::placeholder {
+    color: var(--#{$prefix}toggle-placeholder-color);
+    opacity: 1;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// Tags in a block (`block`, setBlockTags of the Manager): one tag per line.
+.super-select-tags-block .super-select-tag-list {
+  flex-direction: column;
+  flex-basis: 100%;
+  align-items: stretch;
+}
+
+.super-select-tags-block .super-select-tag {
+  justify-content: space-between;
+}
+
+@media (pointer: coarse) {
+  .super-select-tag-remove {
+    min-width: var(--#{$prefix}touch-target-size);
+    min-height: var(--#{$prefix}touch-target-size);
+  }
+
+  .super-select-tags-field {
+    min-height: var(--#{$prefix}touch-target-size);
+  }
+}
