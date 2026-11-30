@@ -18,6 +18,14 @@ export interface SuperSelectLabels {
   resultsOne: string
   /** `{count}` is the number of results. */
   results: string
+  /** `{count}` chosen of `{total}`. */
+  countSelectedOne: string
+  countSelected: string
+  /** `{n}` is the limit. */
+  maxOptionsOne: string
+  maxOptions: string
+  maxOptionsGroupOne: string
+  maxOptionsGroup: string
 }
 
 /** Elements and attributes allowed in the HTML of the options, as in Bootstrap. */
@@ -87,6 +95,21 @@ export interface SuperSelectOptions {
   noneResultsText?: string | null
   /** Draws only the visible rows from this number of options; true always, false never. */
   virtualScroll?: number | boolean
+  /** Multiple select: 'values', 'static', 'count' or 'count > N'. */
+  selectedTextFormat?: string
+  /** Text of the count; `{0}` (or `{count}`) chosen, `{1}` (or `{total}`) options. */
+  countSelectedText?: string | ((selected: number, total: number) => string) | null
+  /** Most options chosen in a multiple select; the groups use `data-super-select-max-options`. */
+  maxOptions?: number | false
+  /** Message of the limit, `{n}` = limit: one text, [total, group] or a function of the two limits. */
+  maxOptionsText?: string | [string, string] | ((total: number | false, group: number) => [string, string]) | null
+  /** "Select all" and "Deselect all" in the menu of a multiple select. */
+  actionsBox?: boolean
+  selectAllText?: string | null
+  deselectAllText?: string | null
+  /** Close button at the bottom of the menu of a multiple select. */
+  doneButton?: boolean
+  doneButtonText?: string | null
   /** Separator of the chosen options of a multiple select on the button. */
   multipleSeparator?: string
   /** Sanitizes the HTML of the options (only from JavaScript). */
@@ -119,6 +142,8 @@ export interface SuperSelectEventMap {
   'loaded.super-select': Event
   'rendered.super-select': Event
   'changed.super-select': SuperSelectChangedEvent
+  'maxReached.super-select': Event
+  'maxReachedGrp.super-select': Event
 }
 
 export type SuperSelectElement = HTMLSelectElement | HTMLInputElement | string
@@ -142,6 +167,10 @@ export class SuperSelect {
   /** Closes the menu; false when already closed or canceled. */
   hide(reason?: string): boolean
   toggle(reason?: string): boolean
+  /** Selects the visible, enabled options of a multiple select within the limits; one `change`. */
+  selectAll(): boolean
+  /** Deselects the visible, enabled options of a multiple select; one `change`. */
+  deselectAll(): boolean
   /** Writes again the button from the <select> and emits `rendered`. */
   render(): void
   dispose(): void

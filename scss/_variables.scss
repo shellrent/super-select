@@ -104,3 +104,12 @@ $dropdown-close-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000
 $dropdown-search-padding-y: .25rem !default;
 $dropdown-search-padding-x: .5rem !default;
 $dropdown-no-results-color: $secondary-color !default;
+$dropdown-action-padding-y: .25rem !default;
+$dropdown-action-padding-x: .5rem !default;
+$dropdown-action-font-size: $font-size-sm !default;
+$dropdown-action-color: $body-color !default;
+$dropdown-action-bg: $tertiary-bg !default;
+$dropdown-action-hover-bg: var(--#{$prefix}action-hover-bg, light-dark(#e2e6ea, #3b4456)) !default;
+$dropdown-notice-color: $body-color !default;
+$dropdown-notice-bg: $tertiary-bg !default;
+$dropdown-notice-border-color: $border-color !default;

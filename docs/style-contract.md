@@ -42,6 +42,10 @@ che serve alla tendina (#2).
 | `super-select-search`, `super-select-search-input` | Ricerca interna (#3) |
 | `super-select-no-results`, `super-select-live` | Messaggio senza risultati; regione dell'annuncio, nascosta alla vista |
 | `super-select-spacer`, `super-select-option-in-group` | Spaziatori e option di un gruppo nella lista virtuale |
+| `super-select-actions`, `super-select-action`, `super-select-select-all`, `super-select-deselect-all` | Azioni della multipla (#4) |
+| `super-select-done`, `super-select-done-button` | Pulsante di chiusura della multipla |
+| `super-select-notice` | Messaggio del limite raggiunto, con l'animazione `super-select-notice` (spenta con `prefers-reduced-motion`) |
+| `super-select-count` | Conteggio delle scelte per il nome del bottone, nascosto |
 
 Con `style` si aggiungono classi al bottone; con `iconBase` e `tickIcon` le icone usano
 classi di un font di icone, al posto della spunta SVG del tema.
@@ -62,6 +66,7 @@ antenato.
 - **Gruppi e separatori:** `--super-select-group-label-color`, `-group-label-font-size`, `-group-label-padding-y`, `--super-select-divider-margin-y`, `-divider-color`.
 - **Spunta e intestazione:** `--super-select-tick-size`, `-tick-icon`, `--super-select-header-padding-y`, `-header-padding-x`, `-header-color`, `--super-select-close-icon`.
 - **Ricerca:** `--super-select-search-padding-y`, `-search-padding-x`, `--super-select-no-results-color`. Il campo usa i colori, il bordo e l'anello di focus del bottone.
+- **Multipla:** `--super-select-action-padding-y`, `-action-padding-x`, `-action-font-size`, `-action-color`, `-action-bg`, `-action-hover-bg`; `--super-select-notice-color`, `-notice-bg`, `-notice-border-color`.
 
 Token scritti dal componente, da non impostare a mano:
 
@@ -93,5 +98,5 @@ menu sono quelli del tema e di Popper.
 
 | Area | Regressioni |
 | --- | --- |
-| Selettori con prefisso, assenza di classi generiche, custom property con prefisso e ripiego, varianti e RTL | [styles.test.js](../tests/unit/styles.test.js) |
+| Selettori con prefisso (anche i nomi dei `@keyframes`), assenza di classi generiche, custom property con prefisso e ripiego, varianti e RTL | [styles.test.js](../tests/unit/styles.test.js) |
 | Larghezze, righe visibili, posizione, `display: 'static'`, `container` con i token, menu non tagliato | [dropdown.spec.js](../tests/browser/dropdown.spec.js) |

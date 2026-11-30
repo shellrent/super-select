@@ -6,7 +6,7 @@ import ListView from './dropdown/list.js'
 import { flattenOptions, readEntries } from './dropdown/model.js'
 import { isTypeaheadKey, navigate, typeahead } from './dropdown/keyboard.js'
 import { popperOptions } from './dropdown/position.js'
-import { createLiveRegion, createMenu, createToggle, fillLabel } from './dropdown/view.js'
+import { createLiveRegion, createMenu, createNotice, createToggle, fillLabel } from './dropdown/view.js'
 import { captureFocus, restoreFocus } from './util/focus-state.js'
 import { getElement } from './util/index.js'
 import { getLabels, label, validateLabels } from './util/labels.js'
@@ -28,6 +28,9 @@ const MAX_BUTTON_ITEMS = 50
 const MIN_AUTO_ROWS = 3
 // The number of results is announced once the typing pauses.
 const ANNOUNCE_DELAY = 500
+// How long the message of a limit reached stays at the bottom of the menu.
+const NOTICE_DURATION = 1500
+const COUNT_FORMAT = /^count\s*>\s*(\d+)$/
 
 // Classes of the <select> that style a native field: they are not copied to the host,
 // whose layout classes (grid, spacing, width) follow the <select> as in bootstrap-select.
@@ -40,10 +43,15 @@ const FIELD_CLASSES = new Set([
 // The options of the later modes are already typed, so that the mode can be resolved;
 // their content is defined by the tasks that implement them (#7, #8, #9).
 const Default = {
+  actionsBox: false,
   allowList: DefaultAllowlist,
   autocomplete: null,
   container: false,
+  countSelectedText: null,
+  deselectAllText: null,
   display: false,
+  doneButton: false,
+  doneButtonText: null,
   dropdownAlignRight: false,
   dropupAuto: true,
   header: false,
@@ -55,6 +63,8 @@ const Default = {
   liveSearchPlaceholder: null,
   liveSearchStyle: 'contains',
   locale: 'default',
+  maxOptions: false,
+  maxOptionsText: null,
   mobile: false,
   multipleSeparator: ', ',
   noneResultsText: null,
@@ -62,6 +72,8 @@ const Default = {
   remote: null,
   sanitize: true,
   sanitizeFn: null,
+  selectAllText: null,
+  selectedTextFormat: 'values',
   selectOnTab: false,
   showContent: true,
   showIcon: true,
@@ -78,10 +90,15 @@ const Default = {
 }
 
 const DefaultType = {
+  actionsBox: 'boolean',
   allowList: 'object',
   autocomplete: '(null|boolean|object)',
   container: '(string|element|boolean)',
+  countSelectedText: '(null|string|function)',
+  deselectAllText: '(null|string)',
   display: '(boolean|string)',
+  doneButton: 'boolean',
+  doneButtonText: '(null|string)',
   dropdownAlignRight: '(boolean|string)',
   dropupAuto: 'boolean',
   header: '(boolean|string)',
@@ -93,6 +110,8 @@ const DefaultType = {
   liveSearchPlaceholder: '(null|string)',
   liveSearchStyle: 'string',
   locale: 'string',
+  maxOptions: '(boolean|number)',
+  maxOptionsText: '(null|string|array|function)',
   mobile: 'boolean',
   multipleSeparator: 'string',
   noneResultsText: '(null|string)',
@@ -100,6 +119,8 @@ const DefaultType = {
   remote: '(null|boolean|object)',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
+  selectAllText: '(null|string)',
+  selectedTextFormat: 'string',
   selectOnTab: 'boolean',
   showContent: 'boolean',
   showIcon: 'boolean',
@@ -219,6 +240,20 @@ class SuperSelect extends BaseComponent {
     return this._isShown() ? this.hide(reason) : this.show(reason)
   }
 
+  /**
+   * Selects the visible, enabled options of a multiple select (those of the search
+   * results while a search is active), up to `maxOptions` and the limits of the groups,
+   * with one `change` at the end. Returns whether the selection changed.
+   */
+  selectAll() {
+    return this._changeAll(true)
+  }
+
+  /** Deselects the visible, enabled options of a multiple select, with one `change`. */
+  deselectAll() {
+    return this._changeAll(false)
+  }
+
   /** Writes again the button from the <select>, then emits `rendered`. */
   render() {
     if (!this._toggle) {
@@ -233,6 +268,7 @@ class SuperSelect extends BaseComponent {
     openInstances.delete(this)
     clearTimeout(this._typeaheadTimer)
     clearTimeout(this._announceTimer)
+    clearTimeout(this._noticeTimer)
     super.dispose()
   }
 
@@ -245,6 +281,10 @@ class SuperSelect extends BaseComponent {
     if (![true, false, 'auto'].includes(dropdownAlignRight)) invalid('dropdownAlignRight', 'true, false or "auto"')
     if (width === true) invalid('width', 'false, "auto", "fit" or a CSS width')
     if (!['contains', 'startsWith'].includes(config.liveSearchStyle)) invalid('liveSearchStyle', '"contains" or "startsWith"')
+    if (!['values', 'static', 'count'].includes(config.selectedTextFormat) && !COUNT_FORMAT.test(config.selectedTextFormat)) {
+      invalid('selectedTextFormat', '"values", "static", "count" or "count > N"')
+    }
+    if (config.maxOptions !== false && !(Number.isInteger(config.maxOptions) && config.maxOptions > 0)) invalid('maxOptions', 'false or a positive integer')
     if (typeof config.virtualScroll === 'number' && !(Number.isInteger(config.virtualScroll) && config.virtualScroll > 0)) invalid('virtualScroll', 'true, false or a positive integer')
     if (Array.isArray(config.windowPadding) && (config.windowPadding.length > 4 || config.windowPadding.some(side => typeof side !== 'number'))) {
       invalid('windowPadding', 'a number or an array of up to four numbers')
@@ -317,6 +357,7 @@ class SuperSelect extends BaseComponent {
       listbox: `${uid}-listbox`,
       option: `${uid}-option-`,
       group: `${uid}-group-`,
+      count: `${uid}-count`,
       labelledBy,
       label: select.getAttribute('aria-label'),
       multiple: select.multiple
@@ -335,7 +376,10 @@ class SuperSelect extends BaseComponent {
     const labels = getLabels(this._config)
     this._toggle = createToggle(this._ids)
     this._toggle.classList.add(...this._config.style.split(/\s+/).filter(Boolean))
-    if (this._ids.labelledBy) this._toggle.setAttribute('aria-labelledby', this._ids.labelledBy)
+    // On a multiple select the name of the button includes the number of chosen items, from
+    // a hidden element: aria-labelledby reads it anyway.
+    this._count = this._source.multiple ? Object.assign(document.createElement('span'), { id: this._ids.count, className: 'super-select-count', hidden: true }) : null
+    if (this._ids.labelledBy) this._toggle.setAttribute('aria-labelledby', [this._ids.labelledBy, this._count?.id].filter(Boolean).join(' '))
     else if (this._ids.label) this._toggle.setAttribute('aria-label', this._ids.label)
     if (this._source.hasAttribute('aria-describedby')) this._toggle.setAttribute('aria-describedby', this._source.getAttribute('aria-describedby'))
     this._menu = createMenu(this._ids, this._config, labels)
@@ -349,8 +393,8 @@ class SuperSelect extends BaseComponent {
     this._options = flattenOptions(this._entries)
     this._list = new ListView(this._listbox, { config: this._config, ids: this._ids, total: this._options.length })
     this._list.render(this._entries)
-    this._live = this._config.liveSearch ? createLiveRegion() : null
-    this._element.append(...[this._toggle, this._menu, this._live].filter(Boolean))
+    this._live = this._config.liveSearch || this._source.multiple ? createLiveRegion() : null
+    this._element.append(...[this._toggle, this._count, this._menu, this._live].filter(Boolean))
   }
 
   // The host takes the place of the <select> the first time and keeps it inside,
@@ -480,6 +524,17 @@ class SuperSelect extends BaseComponent {
       this.hide('close')
       return
     }
+    const action = event.target.closest('[data-super-select-action]')?.getAttribute('data-super-select-action')
+    if (action === 'done') {
+      this.hide('done')
+      return
+    }
+    if (action) {
+      if (action === 'select-all') this.selectAll()
+      else this.deselectAll()
+      this._focusOwner().focus()
+      return
+    }
     if (event.target === this._search) {
       return
     }
@@ -538,6 +593,9 @@ class SuperSelect extends BaseComponent {
       event.preventDefault()
       if (this._active !== -1) this._choose(this._active, 'select')
       else this.hide('select')
+    } else if (this._isSelectAllKey(event)) {
+      event.preventDefault()
+      this._toggleAll()
     } else if (key === 'Enter' || (key === ' ' && !this._typeahead)) {
       event.preventDefault()
       if (this._active !== -1) this._choose(this._active, 'select')
@@ -573,7 +631,23 @@ class SuperSelect extends BaseComponent {
       event.preventDefault()
       if (this._active !== -1) this._choose(this._active, 'select')
       else this.hide('select')
+    } else if (this._isSelectAllKey(event) && !this._search.value) {
+      // With text in the field Ctrl+A selects the text, as usual.
+      event.preventDefault()
+      this._toggleAll()
     }
+  }
+
+  // Ctrl+A (Cmd+A) on a multiple select, as in the listbox pattern of ARIA.
+  _isSelectAllKey(event) {
+    return this._source.multiple && (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'a'
+  }
+
+  // Selects all the visible options, or deselects them when they are all selected.
+  _toggleAll() {
+    const all = this._list.positions.filter(position => !this._options[position].disabled)
+    if (all.every(position => this._options[position].option.selected)) this.deselectAll()
+    else this.selectAll()
   }
 
   // The visible options and whether each one can become active.
@@ -644,11 +718,11 @@ class SuperSelect extends BaseComponent {
   }
 
   // One announcement when the typing pauses, not one per key.
-  _announce(text) {
+  _announce(text, delay = ANNOUNCE_DELAY) {
     clearTimeout(this._announceTimer)
     this._announceTimer = setTimeout(() => {
       if (this._live) this._live.textContent = text
-    }, ANNOUNCE_DELAY)
+    }, delay)
   }
 
   // The search starts empty at every opening, as in bootstrap-select.
@@ -672,23 +746,132 @@ class SuperSelect extends BaseComponent {
       return
     }
     const { option } = entry
-    const previousValue = select.multiple ? [...select.selectedOptions].map(item => item.value) : select.value
-    const changed = select.multiple || !option.selected
-    if (select.multiple) {
-      option.selected = !option.selected
-    } else {
-      option.selected = true
-    }
+    const previousValue = this._values()
     this._setActive(position)
-    if (changed) {
-      this._pendingChange = { clickedIndex: option.index, isSelected: option.selected, previousValue }
-      select.dispatchEvent(new Event('input', { bubbles: true }))
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-      this._pendingChange = null
+    if (select.multiple && !option.selected && !this._makeRoom(option)) {
+      return
     }
-    if (close && !select.multiple && this._element) {
+    const changed = select.multiple || !option.selected
+    option.selected = select.multiple ? !option.selected : true
+    if (changed) {
+      this._dispatchChange({ clickedIndex: option.index, isSelected: option.selected, previousValue })
+    }
+    // A multiple select stays open, unless `maxOptions` is 1, as in bootstrap-select.
+    if (close && (!select.multiple || this._config.maxOptions === 1) && this._element) {
       this.hide(reason)
     }
+  }
+
+  _values() {
+    const select = this._source
+    return select.multiple ? [...select.selectedOptions].map(item => item.value) : select.value
+  }
+
+  _dispatchChange(payload) {
+    const select = this._source
+    this._pendingChange = payload
+    select.dispatchEvent(new Event('input', { bubbles: true }))
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+    this._pendingChange = null
+  }
+
+  // The selected options of the <optgroup> of an option and its `data-super-select-max-options`.
+  _groupLimit(option) {
+    const group = option.parentElement?.localName === 'optgroup' ? option.parentElement : null
+    const max = Number(group?.getAttribute('data-super-select-max-options'))
+    return group && Number.isInteger(max) && max > 0 ? { group, max, selected: [...group.children].filter(item => item.selected && item !== this._placeholderOption) } : null
+  }
+
+  /**
+   * Before selecting `option` on a multiple select: with a limit of 1 (total or of the
+   * group) the new choice replaces the old one; with a higher limit reached the option is
+   * not selected, a message appears and `maxReached`/`maxReachedGrp` are emitted.
+   */
+  _makeRoom(option) {
+    const select = this._source
+    const max = this._config.maxOptions
+    const total = [...select.selectedOptions].filter(item => item !== this._placeholderOption)
+    const group = this._groupLimit(option)
+    const fullTotal = max !== false && total.length >= max
+    const fullGroup = group !== null && group.selected.length >= group.max
+    // Replacing the choice of a group with a limit of 1 does not change the total.
+    if (fullGroup && group.max === 1) {
+      for (const item of group.selected) item.selected = false
+      return true
+    }
+    if (fullTotal && max === 1) {
+      for (const item of total) item.selected = false
+      return true
+    }
+    if (fullTotal || fullGroup) {
+      this._limitReached(fullTotal, fullGroup ? group.max : null)
+      return false
+    }
+    return true
+  }
+
+  // The message of `maxOptionsText` ({n} = the limit) and the events of a limit reached.
+  _limitReached(total, groupMax) {
+    const messages = []
+    if (total) messages.push(this._maxText(0, this._config.maxOptions))
+    if (groupMax !== null) messages.push(this._maxText(1, groupMax))
+    this._notice(messages.join(' '))
+    if (total) this._trigger('maxReached')
+    if (groupMax !== null) this._trigger('maxReachedGrp')
+  }
+
+  // `maxOptionsText` as in bootstrap-select: a string, [total, group] or a function of the
+  // two limits that returns them; otherwise the labels, singular or plural.
+  _maxText(index, limit) {
+    const option = this._config.maxOptionsText
+    const max = this._config.maxOptions
+    const value = typeof option === 'function' ? option(max, limit)[index] : (Array.isArray(option) ? option[index] : option)
+    const key = `maxOptions${index ? 'Group' : ''}${limit === 1 ? 'One' : ''}`
+    return String(value ?? this._label(key)).replaceAll('{n}', String(limit))
+  }
+
+  // Shows a message at the bottom of the menu for a moment and announces it.
+  _notice(text) {
+    clearTimeout(this._noticeTimer)
+    this._menu.querySelector('.super-select-notice')?.remove()
+    const notice = createNotice(text)
+    this._menu.append(notice)
+    this._noticeTimer = setTimeout(() => notice.remove(), NOTICE_DURATION)
+    this._announce(text, 0)
+  }
+
+  // selectAll() and deselectAll(): the visible, enabled options, within the limits.
+  _changeAll(selected) {
+    const select = this._source
+    if (!this._toggle || !select.multiple || this._isDisabled()) {
+      return false
+    }
+    const previousValue = this._values()
+    let changed = false
+    let stopped = null
+    for (const position of this._list.positions) {
+      const { option, disabled } = this._options[position]
+      if (disabled || option.selected === selected) continue
+      if (selected) {
+        const max = this._config.maxOptions
+        const group = this._groupLimit(option)
+        const fullTotal = max !== false && select.selectedOptions.length >= max
+        const fullGroup = group !== null && group.selected.length >= group.max
+        if (fullTotal || fullGroup) {
+          stopped ??= { total: fullTotal, group: fullGroup ? group.max : null }
+          continue
+        }
+      }
+      option.selected = selected
+      changed = true
+    }
+    if (changed) {
+      this._dispatchChange({ clickedIndex: null, isSelected: null, previousValue })
+    }
+    if (stopped) {
+      this._limitReached(stopped.total, stopped.group)
+    }
+    return changed
   }
 
   // Every change of the <select>, from the menu or from a script that dispatches
@@ -712,8 +895,15 @@ class SuperSelect extends BaseComponent {
     const value = this._toggle.querySelector('.super-select-value')
     const chosen = [...select.selectedOptions].filter(option => option !== this._placeholderOption && !(this._config.hideDisabled && option.disabled))
     const entries = new Map(this._options.map(entry => [entry.option, entry]))
+    const format = this._config.selectedTextFormat
+    const countText = this._countText(chosen.length, this._options.length)
+    if (this._count) this._count.textContent = countText
     value.replaceChildren()
-    for (const [count, option] of chosen.slice(0, MAX_BUTTON_ITEMS).entries()) {
+    // `selectedTextFormat`: 'static' always shows the placeholder, 'count' the number of
+    // choices from two, 'count > N' from N + 1, as in bootstrap-select.
+    const limit = format === 'count' ? 1 : Number(COUNT_FORMAT.exec(format)?.[1] ?? Number.POSITIVE_INFINITY)
+    const showCount = select.multiple && chosen.length > limit
+    for (const [count, option] of (format === 'static' || showCount ? [] : chosen.slice(0, MAX_BUTTON_ITEMS)).entries()) {
       if (count) value.append(this._config.multipleSeparator)
       const entry = entries.get(option) ?? { text: option.textContent.trim() }
       const part = document.createElement('span')
@@ -729,13 +919,23 @@ class SuperSelect extends BaseComponent {
       }
       value.append(part)
     }
-    if (chosen.length > MAX_BUTTON_ITEMS) value.append('...')
+    if (chosen.length > MAX_BUTTON_ITEMS && !showCount && format !== 'static') value.append('...')
     const empty = !chosen.length
-    if (empty) {
+    if (showCount) {
+      value.textContent = countText
+    } else if (empty || format === 'static') {
       value.textContent = this._config.title ?? this._label('noneSelected', 'noneSelectedText')
     }
     this._toggle.classList.toggle(CLASS_PLACEHOLDER, select.multiple ? empty : (empty || select.value === ''))
     this._toggle.title = value.textContent.trim()
+  }
+
+  // `countSelectedText`: a string or a function of the chosen and the total options, with
+  // {0} and {1} as in bootstrap-select (or {count} and {total}); otherwise the labels.
+  _countText(count, total) {
+    const option = this._config.countSelectedText
+    const text = typeof option === 'function' ? option(count, total) : (option ?? this._label(count === 1 ? 'countSelectedOne' : 'countSelected'))
+    return String(text).replaceAll('{0}', count).replaceAll('{count}', count).replaceAll('{1}', total).replaceAll('{total}', total)
   }
 
   _setShown(shown) {

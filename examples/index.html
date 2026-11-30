@@ -67,12 +67,27 @@
             <option>Uno</option><option>Due</option><option>Tre</option><option>Quattro</option><option>Cinque</option>
           </select>
         </div>
-        <label for="dropdown-multiple">Servizi (multipla: formati e azioni con la #4)</label>
-        <select id="dropdown-multiple" name="services[]" multiple data-super-select>
-          <option value="hosting" selected>Hosting</option>
-          <option value="domain">Dominio</option>
-          <option value="mail">Posta</option>
-          <option value="vps">VPS</option>
+        <label for="dropdown-multiple">Servizi (multipla con azioni, ricerca e conteggio oltre 2)</label>
+        <select id="dropdown-multiple" name="services[]" multiple data-super-select data-super-select-actions-box data-super-select-live-search data-super-select-selected-text-format="count > 2" data-super-select-done-button>
+          <optgroup label="Web">
+            <option value="hosting" selected>Hosting</option>
+            <option value="domain">Dominio</option>
+            <option value="mail">Posta</option>
+          </optgroup>
+          <optgroup label="Server">
+            <option value="vps">VPS</option>
+            <option value="dedicated">Dedicato</option>
+            <option value="cloud" disabled>Cloud</option>
+          </optgroup>
+        </select>
+        <label for="dropdown-limits">Al massimo 3 servizi, 1 per gruppo «Server»</label>
+        <select id="dropdown-limits" name="limits[]" multiple data-super-select data-super-select-max-options="3">
+          <optgroup label="Web">
+            <option>Hosting</option><option>Dominio</option><option>Posta</option><option>SSL</option>
+          </optgroup>
+          <optgroup label="Server" data-super-select-max-options="1">
+            <option>VPS</option><option>Dedicato</option>
+          </optgroup>
         </select>
         <p><button type="button" data-open-dialog>Apri una finestra modale</button></p>
         <dialog data-dialog aria-labelledby="dialog-heading">
