@@ -1,0 +1,76 @@
+@use "variables" as *;
+
+// Autocomplete (#9), as typeahead.js: the field stays the one of the application; the
+// host wraps it with the hint behind, and the menu shows the suggestions of the datasets.
+.super-select {
+  --#{$prefix}autocomplete-hint-color: #{$autocomplete-hint-color};
+  --#{$prefix}autocomplete-highlight-font-weight: #{$autocomplete-highlight-font-weight};
+  --#{$prefix}autocomplete-dataset-text-color: #{$autocomplete-dataset-text-color};
+  --#{$prefix}autocomplete-dataset-text-padding-y: #{$autocomplete-dataset-text-padding-y};
+}
+
+// A grid with the field alone in the flow: the host has exactly its box, without the
+// line box of an inline field, and the hint covers it.
+.super-select-autocomplete {
+  position: relative;
+  display: inline-grid;
+  max-width: 100%;
+  vertical-align: middle;
+
+  &.super-select-autocomplete-block {
+    display: grid;
+  }
+}
+
+// The field is above the hint, with a transparent background that shows it.
+.super-select-autocomplete > .super-select-autocomplete-input {
+  position: relative;
+  z-index: 1;
+  background-color: transparent;
+}
+
+// The copy of the field with the completion in gray, behind it: the box and the font come
+// from the field (copied by the script), the color from the theme.
+.super-select-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  color: var(--#{$prefix}autocomplete-hint-color);
+  pointer-events: none;
+  user-select: none;
+  outline: 0;
+  box-shadow: none;
+  opacity: 1;
+}
+
+.super-select-autocomplete-menu {
+  .super-select-option {
+    white-space: normal;
+  }
+}
+
+.super-select-dataset-header,
+.super-select-dataset-footer,
+.super-select-dataset-pending,
+.super-select-dataset-notFound {
+  padding: var(--#{$prefix}autocomplete-dataset-text-padding-y) var(--#{$prefix}option-padding-x);
+  color: var(--#{$prefix}autocomplete-dataset-text-color);
+}
+
+.super-select-dataset-header {
+  font-size: var(--#{$prefix}group-label-font-size);
+}
+
+.super-select-dataset + .super-select-dataset {
+  padding-block-start: var(--#{$prefix}divider-margin-y);
+  margin-block-start: var(--#{$prefix}divider-margin-y);
+  border-block-start: var(--#{$prefix}divider-width) solid var(--#{$prefix}divider-color);
+}
+
+.super-select-highlight {
+  font-weight: var(--#{$prefix}autocomplete-highlight-font-weight);
+}

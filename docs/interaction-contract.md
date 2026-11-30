@@ -315,6 +315,56 @@ I pulsanti dei tag non sono nella sequenza di tabulazione: si raggiungono con le
   della creazione; con `required` e nessun tag l'invio è bloccato e il campo di testo
   riceve il focus e mostra l'errore; `disabled` disabilita campo e pulsanti.
 
+## Autocompletamento (`autocomplete`, #9)
+
+Un `<input>` di testo con l'opzione `autocomplete` suggerisce valori mentre si scrive, come
+typeahead.js 0.11.1 con Bloodhound. I tag con `autocomplete` usano gli stessi suggerimenti.
+
+- **Struttura.** Il campo resta quello dell'applicazione, visibile, con le sue classi e il
+  suo valore: un contenitore lo avvolge (a blocco se il campo lo è) con l'hint dietro e il
+  menu dei suggerimenti, nel top layer come la tendina. Il campo diventa un combobox
+  modificabile: `role="combobox"`, `aria-autocomplete` (`both` con l'hint, altrimenti
+  `list`), `aria-expanded`, `aria-controls` verso il listbox, `aria-activedescendant`, e
+  `autocomplete="off"`. `dispose()` restituisce attributi e classi del campo.
+- **Suggerimenti.**
+  - Da `minLength` caratteri ogni dataset dà i suoi suggerimenti: subito quelli
+    sincroni, poi quelli asincroni (remoti, o di una sorgente con `async`) sotto di essi,
+    fino a `limit`. Una risposta a una ricerca vecchia si ignora.
+  - Bloodhound cerca nei dati locali (`local`, `prefetch`) le parole che iniziano con ogni
+    parola cercata, senza maiuscole e accenti; sotto `sufficient` risultati chiede al
+    server, senza duplicati (`identify`).
+  - Ogni dataset è un gruppo del listbox con la classe `super-select-dataset-<nome>`,
+    l'intestazione (che gli dà il nome) e il piè; senza suggerimenti mostra `pending`
+    mentre aspetta, poi `notFound`. Il menu si apre solo con del contenuto e solo con il
+    focus nel campo.
+  - Un elemento `{ label, value }` mostra `label` e scrive `value`.
+  - Con `highlight` le parole cercate sono in `<strong class="super-select-highlight">`,
+    costruito con nodi di testo.
+  - La regione `role="status"` annuncia il numero di suggerimenti, "Ricerca in corso…" o
+    "Nessun risultato trovato" 500 ms dopo l'ultimo tasto.
+- **Scelta.** Un clic o `Invio` su un suggerimento attivo lo sceglie: `select`
+  (cancellabile), il testo nel campo con `input` e `change`, poi `selected`; nei tag il
+  suggerimento diventa un tag e il campo di testo si svuota. Con `forceSelection` un testo
+  che non viene da un suggerimento si svuota all'uscita dal campo.
+- **Hint.** Con il cursore alla fine e il menu aperto, il campo mostra in grigio il resto
+  del primo suggerimento quando inizia con il testo scritto (una copia del campo, dietro,
+  con lo stesso font e lo stesso box).
+
+Tasti nel campo:
+
+| Tasto | Effetto |
+| --- | --- |
+| `↓`, `↑` | Aprono il menu; a menu aperto si muovono tra i suggerimenti di tutti i dataset (`highlight`), e il campo mostra il testo del suggerimento attivo; oltre gli estremi torna il testo scritto |
+| `Invio` | Sceglie il suggerimento attivo; a menu aperto non invia mai il form (nei tag, senza suggerimento attivo, il testo diventa un tag) |
+| `Esc` | Chiude il menu e rimette il testo scritto |
+| `Tab` | Sceglie il suggerimento attivo o accetta l'hint (`autocomplete`); altrimenti esce dal campo |
+| `→` (`←` in RTL) con il cursore alla fine | Accetta l'hint |
+
+- **Metodi ed eventi.** `val(testo)` scrive il testo senza aprire i suggerimenti, `show()`
+  e `hide()` aprono e chiudono il menu (`show`, `shown`, `hide`, `hidden`), `rendered`
+  arriva dopo ogni disegno con `query` e `suggestions`. Le richieste emettono gli eventi
+  del motore di #7 con il nome del dataset. Il reset del form chiude il menu.
+
 ## Opzioni di select2 per la scelta (`allowClear`, `closeOnSelect`, `selectOnClose`)
 
 Valgono nella tendina e nella ricerca remota.
@@ -407,6 +457,8 @@ Il dettaglio è nel [contratto del ciclo di vita](lifecycle-contract.md#form).
 | Tag: opzioni, divisione del valore e del testo, separatori, accessori degli oggetti, duplicati | [tags.test.js](../tests/unit/tags.test.js) | Logica pura |
 | Tag senza layout: struttura e nomi, tasti di conferma, limiti, duplicati, `maxChars`, eventi annullati, `Backspace` e frecce (anche RTL), incolla e separatori, `addOnBlur`, `createTag`/`insertTag`, oggetti, eventi iniziali, `val`/`change`/`refresh`/reset, `disabled`, `required`, `<select multiple>` | [tags-dom.test.js](../tests/unit/tags-dom.test.js) | |
 | Tag sui tre motori: tasti reali e form, rimozione e frecce, incolla, limiti, oggetti e `<select multiple>` con metodi ed eventi, reset e `required`, altezza del campo, tag in blocco, plugin jQuery, axe | [tags.spec.js](../tests/browser/tags.spec.js), [jquery.spec.js](../tests/browser/jquery.spec.js), [accessibility.spec.js](../tests/browser/accessibility.spec.js) | L'incolla usa un evento sintetico: gli appunti di sistema non sono accessibili a tutti i motori |
+| Autocompletamento senza layout: struttura e attributi, `minLength`, evidenziazione, frecce ed `Esc`, scelta ed eventi, hint, dataset e template ripuliti, risposte vecchie, `display` e `{ label, value }`, annunci, `forceSelection`, menu ed eventi, richieste e `prefetch`, suggerimenti dei tag | [autocomplete-dom.test.js](../tests/unit/autocomplete-dom.test.js), [autocomplete.test.js](../tests/unit/autocomplete.test.js) | |
+| Autocompletamento sui tre motori: digitazione, frecce, `Invio` senza invio del form, `Esc`, clic, hint e il suo box, più dataset, richieste annullate, `forceSelection`, formati del Manager (TypeaheadField, AutocompleteField, tag), axe | [autocomplete.spec.js](../tests/browser/autocomplete.spec.js), [accessibility.spec.js](../tests/browser/accessibility.spec.js) | |
 | Motore delle richieste: opzioni, parametri, URL, `wildcard`, header, debounce e throttle, annullamento, cache, adattatori, trasporto, errori | [remote.test.js](../tests/unit/remote.test.js) | `fetch` simulato |
 | Ricerca remota: richieste, stati e messaggi, lunghezze, scelta e `data()`, eventi, paginazione, gruppi e template, valori iniziali e reset, multipla con limite, `allowClear`, `closeOnSelect`/`selectOnClose`/`scrollAfterSelect`, `refresh`/`update`/`dispose` con richiesta in corso; `matcher`, `sorter`, `minimumResultsForSearch`, `data` e template nella tendina | [remote-dom.test.js](../tests/unit/remote-dom.test.js) | Senza layout: la paginazione segue sempre |
 | Ricerca remota sui tre motori: digitazione e tastiera, `FormData`, lunghezze e stati, richiesta annullata, header e parametri, errori, paginazione con lo scorrimento, HTML ripulito, larghezza del menu, valori iniziali, `allowClear`, multipla con limite, `dispose`, rotte del Manager | [remote.spec.js](../tests/browser/remote.spec.js), [accessibility.spec.js](../tests/browser/accessibility.spec.js) | Server simulato con `page.route` e con `examples/mock-api.mjs` |

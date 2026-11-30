@@ -183,7 +183,7 @@ nel [contratto di interazione](interaction-contract.md#tag-tags-8).
 | `onTagExists` | Reazione a un tag già presente (evidenziazione) | | Fatto | Di default un'evidenziazione di 1 s, senza movimento con `prefers-reduced-motion`, e un annuncio |
 | `trimValue` | Toglie gli spazi | ✓ | Fatto | |
 | `allowDuplicates` | Tag ripetuti | ✓ | Fatto | |
-| `typeahead`, `typeaheadjs` | Suggerimenti durante la digitazione | ✓ | Da fare | Riusa la modalità autocompletamento (#9) |
+| `typeahead`, `typeaheadjs` | Suggerimenti durante la digitazione | ✓ | Fatto | L'opzione `autocomplete` sui tag (#9): un suggerimento diventa un tag; con `freeInput: false` solo dai suggerimenti |
 | Su `<select multiple>` | I tag diventano le option selezionate | | Fatto | Tag iniziali dalle option scelte (l'originale le sceglie tutte); togliere un tag deseleziona la sua option, e rimuove quelle create per i tag |
 | `add`, `remove`, `removeAll`, `refresh`, `items`, `focus`, `input`, `destroy` | Metodi | ✓ (`add`, `remove`) | Fatto | `destroy` è `dispose()`; `refresh()` rilegge anche il valore dell'elemento |
 | `beforeItemAdd`, `itemAdded`, `beforeItemRemove`, `itemRemoved`, `itemAddedOnInit` | Eventi; i `before*` sono annullabili | | Fatto | `tagAdd` (annullabile) e `tagAdded`, `tagRemove` (annullabile) e `tagRemoved`; `itemAddedOnInit` è `tagAdded` con `initial: true` |
@@ -192,30 +192,36 @@ nel [contratto di interazione](interaction-contract.md#tag-tags-8).
 
 ## 4. Autocompletamento (typeahead.js 0.11.1 e Bloodhound)
 
+Con #9. Le opzioni stanno nel gruppo `autocomplete`: quelle di typeahead e, per ogni
+dataset, quelle di Bloodhound. I test sono [autocomplete.test.js](../tests/unit/autocomplete.test.js)
+(motore e opzioni), [autocomplete-dom.test.js](../tests/unit/autocomplete-dom.test.js) (senza
+layout) e [autocomplete.spec.js](../tests/browser/autocomplete.spec.js) (Chromium, Firefox e
+WebKit). Il comportamento è nel [contratto di interazione](interaction-contract.md#autocompletamento-autocomplete-9).
+
 | Originale | Comportamento | Manager | Stato | Note |
 | --- | --- | --- | --- | --- |
-| `minLength` | Caratteri minimi prima dei suggerimenti | ✓ | Da fare | |
-| `highlight` | Evidenzia nel suggerimento il testo cercato | ✓ | Da fare | Come testo, mai HTML |
-| `hint` | Completamento in grigio nel campo | ✓ | Da fare | |
-| `classNames` | Classi dei pezzi del menu | | Da fare | Classi `super-select-*` |
-| Più dataset | Gruppi di suggerimenti da sorgenti diverse, con `name` | | Da fare | |
-| `source`, `async` | Sorgente sincrona o asincrona | ✓ | Da fare | |
-| `limit` | Numero massimo di suggerimenti | ✓ (`Infinity` nei tag) | Da fare | |
-| `display` / `displayKey` | Testo mostrato e inserito | ✓ | Da fare | |
-| `templates`: `notFound`, `pending`, `header`, `footer`, `suggestion` | Contenuti del menu | | Da fare | |
-| `val`, `open`, `close`, `destroy` | Metodi | | Da fare | |
-| `active`, `idle`, `open`, `close`, `change`, `render`, `select`, `autocomplete`, `cursorchange`, `asyncrequest`, `asynccancel`, `asyncreceive` | Eventi | ✓ (`select`, come `autocompleteselect` di jQuery UI) | Da fare | |
-| Bloodhound `remote`: `url`, `wildcard`, `prepare`, `rateLimitBy`, `rateLimitWait`, `transform`, `transport` | Ricerca remota con attesa (debounce o throttle) | ✓ (testo concatenato all'URL, `transform`) | Da fare | Stesso motore della ricerca remota |
-| Bloodhound `local`, `prefetch` (con `cache`, `ttl`, `thumbprint`) | Dati locali o scaricati una volta e conservati | | Da fare | |
-| Bloodhound `datumTokenizer`, `queryTokenizer`, `identify`, `sufficient`, `sorter` | Indicizzazione e ordinamento | | Da fare | |
-| "Selezione obbligata" (`forceSelection` di `AutocompleteField`) | Il testo non scelto dai suggerimenti si svuota | ✓ | Da fare | Arriva dall'autocomplete di jQuery UI |
+| `minLength` | Caratteri minimi prima dei suggerimenti | ✓ | Fatto | |
+| `highlight` | Evidenzia nel suggerimento il testo cercato | ✓ | Fatto | Con nodi di testo, mai HTML; anche senza accenti |
+| `hint` | Completamento in grigio nel campo | ✓ | Fatto | Accettato con `Tab` o con la freccia verso la fine; evento `autocomplete` |
+| `classNames` | Classi dei pezzi del menu | | Fatto | Le classi restano `super-select-*`; `classNames` aggiunge classi, non le sostituisce |
+| Più dataset | Gruppi di suggerimenti da sorgenti diverse, con `name` | | Fatto | `autocomplete.datasets`; ogni dataset è un gruppo del listbox |
+| `source`, `async` | Sorgente sincrona o asincrona | ✓ | Fatto | `source` è un elenco o una funzione `(query, sync, async)` |
+| `limit` | Numero massimo di suggerimenti | ✓ (`Infinity` nei tag) | Fatto | Un numero intero positivo |
+| `display` / `displayKey` | Testo mostrato e inserito | ✓ | Fatto | Solo `display`; senza, un oggetto dà `value`, `text` o `label`, e un `{ label, value }` mostra `label` |
+| `templates`: `notFound`, `pending`, `header`, `footer`, `suggestion` | Contenuti del menu | | Fatto | Testo, HTML ripulito o un nodo |
+| `val`, `open`, `close`, `destroy` | Metodi | | Fatto | `val`, `show`, `hide`, `dispose` |
+| `active`, `idle`, `open`, `close`, `change`, `render`, `select`, `autocomplete`, `cursorchange`, `asyncrequest`, `asynccancel`, `asyncreceive` | Eventi | ✓ (`select`, come `autocompleteselect` di jQuery UI) | Fatto | `focus` e `blur` nativi; `show`/`shown`/`hide`/`hidden`; `change` nativo; `rendered`; `select` (annullabile) e `selected`; `autocomplete`; `highlight`; `request`, `requestAbort`, `response` |
+| Bloodhound `remote`: `url`, `wildcard`, `prepare`, `rateLimitBy`, `rateLimitWait`, `transform`, `transport` | Ricerca remota con attesa (debounce o throttle) | ✓ (testo concatenato all'URL, `transform`) | Fatto | Stesso motore della ricerca remota; `delay` al posto di `rateLimitWait` (default 0); senza `wildcard` né `prepare` il testo va in `term` e `q` |
+| Bloodhound `local`, `prefetch` (con `cache`, `ttl`, `thumbprint`) | Dati locali o scaricati una volta e conservati | | Fatto | localStorage letto e scritto in un `try/catch` |
+| Bloodhound `datumTokenizer`, `queryTokenizer`, `identify`, `sufficient`, `sorter` | Indicizzazione e ordinamento | | Fatto | Tokenizer `'whitespace'`, `'nonword'`, `{ type, keys }` o funzioni; confronto anche senza accenti |
+| "Selezione obbligata" (`forceSelection` di `AutocompleteField`) | Il testo non scelto dai suggerimenti si svuota | ✓ | Fatto | All'uscita dal campo, con `input` e `change` |
 
 ## 5. Comune a tutte le modalità
 
 | Requisito | Manager | Stato |
 | --- | --- | --- |
 | Valore sempre nell'elemento nativo, `input` e `change` nativi, invio, `FormData`, reset | ✓ | Da fare |
-| Header aggiuntivi nelle richieste (`X-Requested-With: XMLHttpRequest`) | ✓ | Fatto per la ricerca remota (#7); il motore è lo stesso per tag e autocompletamento |
+| Header aggiuntivi nelle richieste (`X-Requested-With: XMLHttpRequest`) | ✓ | Fatto: ricerca remota (#7), autocompletamento e suggerimenti dei tag (#9) con lo stesso motore |
 | Testi in italiano e inglese inclusi, sostituibili con l'opzione `labels` | ✓ | Da fare |
 | Tema chiaro e scuro, variante Bootstrap, RTL | ✓ | Da fare |
 | Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Da fare |
@@ -295,6 +301,16 @@ Oltre alle note nelle tabelle:
   - `removeAll()` emette gli eventi per ogni tag;
   - su una `<select multiple>` le option non scelte restano disponibili e non vengono
     tutte scelte alla creazione.
+- Autocompletamento (#9), rispetto a typeahead.js e Bloodhound:
+  - un solo gruppo di opzioni (`autocomplete`) con i dataset, che includono le opzioni di
+    Bloodhound: niente oggetto `Bloodhound` da creare;
+  - confronto senza maiuscole e senza accenti; i tokenizer hanno un default (gli spazi);
+  - `Invio` con il menu aperto non invia il form anche senza un suggerimento attivo;
+  - la scelta e l'hint accettato lanciano `input` e `change` nativi;
+  - `classNames` aggiunge classi; le classi del componente restano `super-select-*`;
+  - `remote` senza `wildcard` né `prepare` manda il testo come `term` e `q`;
+  - il menu non si apre senza contenuto e i dati di `prefetch` arrivati con il campo in uso
+    aggiornano i suggerimenti.
 - Tendina multipla (#4), rispetto a bootstrap-select:
   - "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi;
   - `Ctrl`+`A` sceglie o toglie tutte le option visibili;

@@ -15,33 +15,33 @@ export const RemoteDefault = Object.freeze({
   headers: {},
   credentials: 'same-origin',
   processResults: null,
+  prepare: null,
   transport: null,
   cache: false
 })
-
-const invalid = (option, expected) => {
-  throw new RangeError(`SUPER-SELECT: Option "remote.${option}" must be ${expected}.`)
-}
 
 const isPlainObject = value => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /**
  * The options of a remote source with their defaults, validated: `true` alone is not
- * enough, a `url` or a `transport` is required.
+ * enough, a `url` or a `transport` is required. `name` is the option in the messages.
  */
-export const normalizeRemote = value => {
+export const normalizeRemote = (value, name = 'remote') => {
+  const invalid = (option, expected) => {
+    throw new RangeError(`SUPER-SELECT: Option "${name}.${option}" must be ${expected}.`)
+  }
   const options = { ...RemoteDefault, ...(isPlainObject(value) ? value : {}) }
   for (const key of Object.keys(options)) {
     if (!Object.hasOwn(RemoteDefault, key)) invalid(key, 'a known option (it does not exist)')
   }
-  const { url, wildcard, delay, rateLimitBy, data, method, headers, credentials, processResults, transport, cache } = options
+  const { url, wildcard, delay, rateLimitBy, data, method, headers, credentials, processResults, prepare, transport, cache } = options
   if (url !== null && typeof url !== 'string' && typeof url !== 'function') invalid('url', 'a string or a function')
   if (!url && !transport) invalid('url', 'set, unless "remote.transport" makes the requests')
   if (wildcard !== null && (typeof wildcard !== 'string' || !wildcard)) invalid('wildcard', 'null or a non-empty string')
   if (!Number.isInteger(delay) || delay < 0) invalid('delay', 'a non-negative integer (milliseconds)')
   if (!RATE_LIMITS.includes(rateLimitBy)) invalid('rateLimitBy', '"debounce" or "throttle"')
-  for (const [name, fn] of [['data', data], ['processResults', processResults], ['transport', transport]]) {
-    if (fn !== null && typeof fn !== 'function') invalid(name, 'null or a function')
+  for (const [option, fn] of [['data', data], ['processResults', processResults], ['prepare', prepare], ['transport', transport]]) {
+    if (fn !== null && typeof fn !== 'function') invalid(option, 'null or a function')
   }
   if (typeof method !== 'string' || !/^[a-z]+$/i.test(method)) invalid('method', 'an HTTP method')
   if (!isPlainObject(headers) || Object.values(headers).some(header => typeof header !== 'string')) invalid('headers', 'an object of strings')
@@ -104,7 +104,9 @@ export const buildRequest = (options, params) => {
     body = query
     if (!hasHeader('content-type')) headers['Content-Type'] = 'application/x-www-form-urlencoded; charset=UTF-8'
   }
-  return { url, method: options.method, headers, credentials: options.credentials, body }
+  const request = { url, method: options.method, headers, credentials: options.credentials, body }
+  // `prepare` of Bloodhound changes the request of a query (#9).
+  return options.prepare ? (options.prepare(params, request) ?? request) : request
 }
 
 /**

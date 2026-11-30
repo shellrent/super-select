@@ -42,6 +42,11 @@ tag. Il reset del form ripristina i tag della creazione. `dispose()` lascia il v
 nell'elemento; le option create per i tag di una `<select multiple>` restano finché sono
 scelte.
 
+Con l'autocompletamento (#9) il valore è il testo del campo: `val(testo)` lo scrive senza
+aprire i suggerimenti e lo considera scelto per `forceSelection`; `refresh()`, `update()` e
+la disabilitazione chiudono il menu; `dispose()` restituisce al campo attributi e classi e
+ferma le richieste e il `prefetch` in corso.
+
 Nella ricerca remota un nuovo rendering con il menu aperto (`refresh()`, `update()`)
 annulla la richiesta della vista precedente e ne fa una nuova con il campo di ricerca
 vuoto; `update()` svuota anche la `cache` delle risposte. Le option create dai risultati

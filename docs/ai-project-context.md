@@ -127,6 +127,9 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 - **Attributo vuoto** (decisione del 2026-11-30): indica la presenza dell'opzione, come gli
   attributi booleani di HTML. `Manipulator` lo lascia stringa vuota e `Config` lo traduce
   in base al tipo dichiarato (`true`, `null` o `''`). In Tick Tock Picker vale sempre `null`.
+- **JSON con `%`** (#9): `Manipulator` prova `JSON.parse` sul valore prima di
+  `decodeURIComponent`, che rifiuta i `%` di un URL come `/cerca/%QUERY`; la forma codificata
+  di Bootstrap resta come ripiego.
 - **JSON non valido** in `data-super-select-config` (decisione del 2026-11-30): solleva
   `TypeError` con il motivo (`Manipulator.getJsonAttribute`), invece di essere ignorato
   come in Tick Tock Picker.
@@ -145,6 +148,7 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `js/src/super-select.js` | Classe `SuperSelect`: configurazione, modalità, ciclo di vita, eventi, metodi, tastiera e scelta; la ricerca remota usa la stessa vista della tendina |
 | `js/src/dropdown/` | Tendina e ricerca remota: `model.js` (lettura della `<select>`, oggetti delle option, risultati remoti, `sorter`), `view.js` (nodi e template), `list.js` (listbox normale e virtuale), `keyboard.js` (navigazione pura), `position.js` (configurazione di Popper) |
 | `js/src/tags/` | Tag (#8): `parse.js` (opzioni, divisione del testo, accessori, logica pura), `view.js` (nodi del campo e dei tag), `tags-mode.js` (metodi della modalità tag, uniti a `SuperSelect`) |
+| `js/src/autocomplete/` | Autocompletamento (#9): `options.js` (gruppo `autocomplete` e dataset), `bloodhound.js` (tokenizer, indice, `prefetch` con localStorage, sorgente con `sufficient` e remoto), `view.js` (menu, hint, evidenziazione), `autocomplete-mode.js` (metodi uniti a `SuperSelect`, usati anche dai tag) |
 | `js/src/util/remote.js` | Motore delle richieste remote, indipendente dalla modalità (#7, poi #8 e #9): opzioni, parametri, `fetch` con `AbortController`, attesa, cache, adattatori, errori |
 | `js/src/data-api.js` | `init(root)`, inizializzazione automatica, listener globali alla prima istanza |
 | `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`), `util/labels.js` (testi) e `util/search.js` (confronto e filtro della ricerca) |
@@ -153,7 +157,7 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `scss/super-select.scss`, `.rtl.scss` | Entry point del tema |
 | `scss/_variables.scss` | Default Sass e fallback dei token |
 | `scss/_base.scss` | Normalizzazione dei soli elementi con namespace e attributo del tema |
-| `scss/_dropdown.scss`, `scss/_tags.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina e tag con i loro token, colori forzati, codifica degli SVG |
+| `scss/_dropdown.scss`, `scss/_tags.scss`, `scss/_autocomplete.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina, tag e autocompletamento con i loro token, colori forzati, codifica degli SVG |
 | `scss/themes/bootstrap/` | Variante con i valori di Bootstrap 4.6 |
 | `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
 | `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI); `examples/mock-api.mjs` rotte simulate della ricerca remota (`/examples/api/`), plugin di Vite |
@@ -189,7 +193,13 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
   - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
   - [contratto del tema](style-contract.md) completo.
-- #8 (tag, in corso nella MR): modalità tag su `<input>` e `<select multiple>` come
+- #9 (autocompletamento, in corso nella MR): modalità `autocomplete` su un `<input>` come
+  typeahead.js con Bloodhound (dataset, sorgenti sincrone e asincrone, `local`, `prefetch`
+  con localStorage, `remote` sul motore di #7 con `prepare` e `transform`, tokenizer,
+  `sufficient`, `sorter`, template ripuliti, evidenziazione, hint, `forceSelection`), eventi,
+  formati del Manager (TypeaheadField, AutocompleteField, tag), suggerimenti dei tag con
+  `freeInput: false`, tema e axe.
+- #8 (tag, MR !8): modalità tag su `<input>` e `<select multiple>` come
   bootstrap-tagsinput, con le opzioni nel gruppo `tags` (oggetti, limiti, duplicati,
   separatori, incolla, `createTag`/`insertTag`/`tokenizer` di select2, tag in blocco),
   frecce sui pulsanti dei tag, metodi `add`/`remove`/`removeAll`/`items`/`input`/`focus`

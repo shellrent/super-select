@@ -100,7 +100,7 @@ il valore finale resta errato la costruzione fallisce senza registrare l'istanza
 | `labels` | `object` | `{}` | Testi che sostituiscono quelli del dizionario, chiave per chiave |
 | `remote` | `null`, `object` | `null` | Ricerca remota su `<select>` (#7): le opzioni delle richieste, vedi sotto. Acceso senza `url` né `transport` solleva `RangeError` |
 | `tags` | `null`, `boolean`, `object` | `null` | Tag su `<input>` o `<select multiple>` (#8): le opzioni di bootstrap-tagsinput, vedi sotto |
-| `autocomplete` | `null`, `boolean`, `object` | `null` | Suggerimenti su `<input>` o nei tag (#9) |
+| `autocomplete` | `null`, `object` | `null` | Suggerimenti su `<input>` o nei tag (#9): le opzioni di typeahead.js e Bloodhound, vedi sotto. Acceso senza una sorgente solleva `RangeError` |
 
 Opzioni della tendina (#2), con i nomi di bootstrap-select; il comportamento è nel
 [contratto di interazione](interaction-contract.md).
@@ -212,6 +212,37 @@ sostituisce l'intero gruppo. Le funzioni si passano solo da JavaScript.
 | `insertTag` | `null`, `function` | `null` | `(elementi, tag)` inserisce il nuovo elemento in una copia dell'elenco (select2); di default in fondo |
 | `block` | `boolean` | `false` | Un tag per riga |
 
+**`autocomplete`.** Le opzioni di typeahead.js 0.11.1 e, per ogni dataset, quelle di
+Bloodhound (#9). Senza `datasets` il gruppo stesso è l'unico dataset; con `datasets` le
+opzioni dei dataset vanno dentro di essi. Un'opzione sconosciuta o un valore non ammesso
+solleva `RangeError` con il percorso (`autocomplete.datasets[0].limit`); `update({
+autocomplete })` sostituisce l'intero gruppo. Le funzioni si passano solo da JavaScript.
+
+| Opzione | Tipo | Default | Descrizione |
+| --- | --- | --- | --- |
+| `minLength` | `number` | `1` | Caratteri prima dei suggerimenti |
+| `highlight` | `boolean` | `false` | Evidenzia le parole cercate nei suggerimenti (`super-select-highlight`) |
+| `hint` | `boolean` | `true` | Completamento in grigio dietro il campo (solo nella modalità autocompletamento) |
+| `forceSelection` | `boolean` | `false` | All'uscita dal campo svuota un testo che non viene da un suggerimento (`AutocompleteField`) |
+| `classNames` | `null`, `object` | `null` | Classi aggiuntive di `input`, `hint`, `menu`, `dataset`, `suggestion`, `cursor`, `highlight` |
+| `datasets` | `null`, `array` | `null` | I dataset, ciascuno con le opzioni della tabella seguente |
+
+| Opzione del dataset | Tipo | Default | Descrizione |
+| --- | --- | --- | --- |
+| `name` | `null`, `string` | `dataset-<n>` | Nome, anche nella classe `super-select-dataset-<nome>` e negli eventi |
+| `source` | `null`, `array`, `function` | `null` | Un elenco (dati locali) o `(query, sync, async)` come typeahead |
+| `async` | `null`, `boolean` | `null` | Se arrivano risultati asincroni; di default dalla sorgente |
+| `limit` | `number` | `5` | Suggerimenti al massimo |
+| `display` | `null`, campo, `function` | `null` | Testo scritto nel campo; senza, una stringa o `value`, `text`, `label` di un oggetto (nei tag il testo del tag) |
+| `templates` | `null`, `object` | `null` | `notFound`, `pending`, `header`, `footer` (testo HTML o funzione di `{ query, suggestions, dataset }`) e `suggestion` (funzione del suggerimento); HTML sempre ripulito, o un nodo |
+| `local` | `null`, `array` | `null` | Dati locali indicizzati |
+| `prefetch` | `null`, `string`, `object` | `null` | URL scaricato una volta, o `{ url, cache, cacheKey, ttl, thumbprint, prepare, transform, headers, credentials }` (cache in localStorage per un giorno) |
+| `remote` | `null`, `string`, `object` | `null` | URL o le opzioni del motore di `remote` (#7) con `prepare(query, request)` e `transform(risposta)` di Bloodhound; `cache` di default attiva |
+| `datumTokenizer`, `queryTokenizer` | `null`, `'whitespace'`, `'nonword'`, `{ type, keys }`, `function` | `null` | Parole dei dati e della ricerca; di default gli spazi del testo mostrato |
+| `identify` | `null`, campo, `function` | `null` | Identità di un dato, per i duplicati tra locali e remoti; di default il JSON del dato |
+| `sufficient` | `number` | `5` | Sotto questo numero di risultati locali si chiede al server |
+| `sorter` | `null`, `function` | `null` | Confronto per ordinare i risultati locali |
+
 I parametri di una ricerca sono `{ term, _type: 'query' }` e, per la pagina successiva,
 `{ term, _type: 'query:append', page }`, come in select2; `term` è sempre una stringa,
 anche vuota all'apertura. Senza `processResults` il formato del Manager, `GET <url>?term=`
@@ -249,9 +280,7 @@ il form invia un valore vuoto e il reset ci torna. `dispose()` la toglie e, se e
 torna alla scelta predefinita della `<select>`. Un'istanza che ne sostituisce un'altra sullo
 stesso elemento eredita l'option del segnaposto e gli `id` dati alle label, quindi valore e
 nome del bottone restano.
-Le opzioni `tags` e `autocomplete` scelgono già la modalità; il loro contenuto lo
-definiscono i task che le implementano (#8, #9). Le opzioni non dichiarate vengono
-conservate ma non verificate.
+Le opzioni non dichiarate vengono conservate ma non verificate.
 
 ### Testi
 
@@ -311,9 +340,13 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | `select`, `selected` | Prima (cancellabile) e dopo la scelta di un'option dal menu, dopo `changed` | `data` (oggetto dell'option, come `data()`), `reason` |
 | `unselect`, `unselected` | Prima (cancellabile) e dopo la rimozione di una scelta dal menu della multipla | `data`, `reason` |
 | `clear`, `cleared` | Prima (cancellabile) e dopo lo svuotamento di `allowClear` | `data`: elenco degli oggetti tolti |
+| `select`, `selected` (autocompletamento) | Prima (cancellabile) e dopo la scelta di un suggerimento | `suggestion`, `dataset`, `reason` |
+| `autocomplete` | Autocompletamento: l'hint diventa il testo del campo (cancellabile) | `suggestion`, `dataset` |
+| `highlight` | Autocompletamento: cambia il suggerimento attivo (cancellabile), come `cursorchange` | `suggestion` (o `null`), `dataset` |
+| `rendered` (autocompletamento) | Dopo ogni disegno dei suggerimenti | `query`, `suggestions` |
 | `tagAdd`, `tagAdded` | Tag: prima (cancellabile) e dopo l'aggiunta di un tag; `tagAdded` arriva anche per i tag della creazione, durante la costruzione | `item`, `reason` (`'keyboard'`, `'paste'`, `'blur'`, `'api'`, `'initial'`), `initial` |
 | `tagRemove`, `tagRemoved` | Tag: prima (cancellabile) e dopo la rimozione di un tag | `item`, `reason` (`'keyboard'`, `'click'`, `'api'`) |
-| `request` | Ricerca remota: prima di una richiesta (cancellabile: il menu resta senza messaggio) | `params`, `url`, `method`, `headers`, `body`, `credentials` |
+| `request` | Ricerca remota e autocompletamento (con `dataset`): prima di una richiesta (cancellabile: il menu resta senza messaggio) | `params`, `url`, `method`, `headers`, `body`, `credentials` |
 | `response` | Ricerca remota: risposta letta, anche dalla cache | `params`, `results`, `pagination`, `cached`, `response` (JSON del server, `null` dalla cache) |
 | `requestAbort` | Ricerca remota: richiesta annullata da una nuova ricerca o dalla chiusura del menu (non da `dispose()`) | `params` |
 | `requestError` | Ricerca remota: errore della richiesta | `params`, `reason` (`'network'`, `'http'`, `'parse'`, `'format'`, `'transport'`, `'request'`), `status`, `error` |
@@ -335,7 +368,7 @@ Gli eventi di select2 hanno qui il modello di Bootstrap: `opening`/`open` e
 
 | Metodo | Effetto |
 | --- | --- |
-| `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Aprono e chiudono il **menu** e restituiscono `true` se hanno agito. Diversamente da bootstrap-select, dove `show()` e `hide()` mostrano e nascondono l'intero campo |
+| `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Aprono e chiudono il **menu** (anche quello dei suggerimenti: senza suggerimenti `show()` li chiede e il menu si apre quando arrivano) e restituiscono `true` se hanno agito. Diversamente da bootstrap-select, dove `show()` e `hide()` mostrano e nascondono l'intero campo |
 | `render()` | Riscrive il bottone e lo stato delle option dalla `<select>`, poi emette `rendered` |
 | `val(valore?)`, `refresh()`, `update(opzioni)`, `setStyle(classi, azione?)`, `enable()`, `disable()`, `mobile()` | Valore e aggiornamenti da script, descritti nel [contratto del ciclo di vita](lifecycle-contract.md) |
 | `selectAll()`, `deselectAll()` | Sulla multipla scelgono o tolgono le option visibili (i risultati di una ricerca attiva) e abilitate, entro i limiti, con un solo `change`; restituiscono `true` se la selezione è cambiata, `false` su una singola e nella ricerca remota |

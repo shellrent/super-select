@@ -14,6 +14,8 @@ import { resolveMode } from './util/mode.js'
 import { normalizeRemote, RemoteSearch } from './util/remote.js'
 import { normalizeTags } from './tags/parse.js'
 import { TagsMode } from './tags/tags-mode.js'
+import { normalizeAutocomplete } from './autocomplete/options.js'
+import { AUTOCOMPLETE_ATTRIBUTES, AutocompleteMode } from './autocomplete/autocomplete-mode.js'
 import { createMatcher, filterEntries } from './util/search.js'
 import { DefaultAllowlist } from './util/sanitizer.js'
 
@@ -48,10 +50,9 @@ const FIELD_CLASSES = new Set([
   'custom-select', 'custom-select-sm', 'custom-select-lg', 'selectpicker', 'is-invalid', 'is-valid'
 ])
 
-// The options of `autocomplete` are already typed, so that the mode can be resolved; their
-// content is defined by the task that implements them (#9). The options of select2 (#7)
-// keep its names where bootstrap-select has no equivalent; those of bootstrap-tagsinput
-// are in the group `tags` (#8).
+// The options of select2 (#7) keep its names where bootstrap-select has no equivalent;
+// those of bootstrap-tagsinput are in the group `tags` (#8), those of typeahead.js and
+// Bloodhound in the group `autocomplete` (#9).
 const Default = {
   actionsBox: false,
   allowClear: false,
@@ -195,9 +196,10 @@ class SuperSelect extends BaseComponent {
     listenOutside()
     // The responses kept by `remote.cache`, for the whole life of the instance (#7).
     this._remoteCache = new Map()
-    if (['dropdown', 'remote', 'tags'].includes(this.mode)) {
+    if (['dropdown', 'remote', 'tags', 'autocomplete'].includes(this.mode)) {
       // The interface lives in a new host that takes the place of the <select> (or of the
-      // <input> of the tags) and contains it, hidden, as the source of the value (#2).
+      // <input> of the tags) and contains it, hidden, as the source of the value (#2). The
+      // <input> of the autocomplete stays visible in the host (#9).
       this._element = document.createElement('div')
       this._prepareSource()
     }
@@ -230,6 +232,11 @@ class SuperSelect extends BaseComponent {
     return NAME
   }
 
+  // The instances whose menu is open, also for the methods of the autocomplete (#9).
+  static get _openInstances() {
+    return openInstances
+  }
+
   /** 'dropdown', 'remote', 'tags' or 'autocomplete', from the element and the options. */
   get mode() {
     return this._source ? resolveMode(this._source, this._config) : null
@@ -239,6 +246,9 @@ class SuperSelect extends BaseComponent {
 
   /** Opens the menu. Returns false when it is already open, disabled or canceled. */
   show(reason = 'api') {
+    if (this._acInput) {
+      return this._acShow(reason)
+    }
     if (!this._toggle || this._rendering || this._isShown() || this._isDisabled() || this._mobileActive) {
       return false
     }
@@ -266,6 +276,9 @@ class SuperSelect extends BaseComponent {
 
   /** Closes the menu. Returns false when it is already closed or canceled. */
   hide(reason = 'api') {
+    if (this._acInput) {
+      return this._acClose(reason)
+    }
     if (!this._toggle || this._rendering || !this._isShown()) {
       return false
     }
@@ -387,6 +400,8 @@ class SuperSelect extends BaseComponent {
       return this._values()
     }
     const previousValue = this._values()
+    // The autocomplete writes the text without opening the suggestions (#9).
+    if (this._acInput) this._acClose('api')
     if (this._tagsField && select.localName === 'input') {
       // The tags of an <input>: a list becomes the values joined by the delimiter.
       select.value = Array.isArray(value) ? value.map(String).join(this._config.tags.delimiter) : String(value)
@@ -412,6 +427,10 @@ class SuperSelect extends BaseComponent {
     if (this._tagsField) {
       return this.items()
     }
+    if (this._acView) {
+      // The autocomplete: the suggestion chosen last, if the field still shows it.
+      return this._acSelectedDatum && this._source.value === this._acSelected ? [this._acSelectedDatum] : []
+    }
     return this._chosen().map(option => getOptionData(option))
   }
 
@@ -424,6 +443,8 @@ class SuperSelect extends BaseComponent {
       return false
     }
     this._closeIfDisabled()
+    // The menu of the suggestions does not survive a new view (#9).
+    if (this._acInput) this._acClose('refresh')
     // The tags follow the value of the element (#8).
     if (this._tagsField) this._items = this._limitTags(this._readTags())
     this._renderView(this._config, null)
@@ -444,6 +465,7 @@ class SuperSelect extends BaseComponent {
       throw new TypeError('SUPER-SELECT: update() cannot change the mode; dispose the instance and create a new one.')
     }
     this._closeIfDisabled()
+    if (this._acInput) this._acClose('update')
     // New options of `remote` may give other results for the same request.
     this._remoteCache.clear()
     this._renderView(candidate, null)
@@ -528,7 +550,8 @@ class SuperSelect extends BaseComponent {
     const on = value => value === true || (typeof value === 'object' && value !== null)
     const remote = on(config.remote) ? normalizeRemote(config.remote) : null
     const tags = on(config.tags) ? normalizeTags(config.tags) : null
-    return { ...validateLabels(config), container, remote, tags }
+    const autocomplete = on(config.autocomplete) ? normalizeAutocomplete(config.autocomplete) : null
+    return { ...validateLabels(config), container, remote, tags, autocomplete }
   }
 
   // The attribute `title` of the <select> is the placeholder, as in bootstrap-select;
@@ -545,10 +568,11 @@ class SuperSelect extends BaseComponent {
   // An instance with an interface: the dropdown and the remote search (a button) or the
   // tags (a field); the autocomplete has none yet (#9).
   _hasView() {
-    return Boolean(this._toggle || this._tagsField)
+    return Boolean(this._toggle || this._tagsField || this._acView)
   }
 
   _isShown() {
+    if (this._acInput) return this._acIsOpen()
     return Boolean(this._toggle && this._element?.classList.contains(CLASS_SHOW))
   }
 
@@ -575,11 +599,18 @@ class SuperSelect extends BaseComponent {
   // The state of the <select> on the button: disabled (also by a <fieldset>), the
   // validation classes of the application and the validity of the form.
   _syncState() {
+    const select = this._source
+    if (this._acView) {
+      // The field of the autocomplete reports its own validity; only the state of the host.
+      const disabled = this._isDisabled()
+      if (disabled && this._isShown()) this.hide('disabled')
+      this._hostState.className(CLASS_DISABLED, disabled)
+      return
+    }
     const control = this._toggle ?? this._tagsInput
     if (!control) {
       return
     }
-    const select = this._source
     const disabled = this._isDisabled()
     if (disabled && this._isShown()) this.hide('disabled')
     control.disabled = disabled
@@ -624,6 +655,11 @@ class SuperSelect extends BaseComponent {
     }
     if (this.mode === 'tags') {
       this._initialTags()
+      return
+    }
+    if (this.mode === 'autocomplete') {
+      // The field of the autocomplete is its value: what it contains counts as chosen.
+      this._acSelected = select.value
       return
     }
     this._addData(this._config.data)
@@ -712,6 +748,7 @@ class SuperSelect extends BaseComponent {
       multiple: select.multiple
     }
     this._remote = this.mode === 'remote'
+    this._acView = this.mode === 'autocomplete'
     // The native menu of the device has only the options already in the <select>: it
     // does not apply to the remote search and to the tags.
     this._mobileActive = this.mode === 'dropdown' && this._config.mobile && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
@@ -725,15 +762,22 @@ class SuperSelect extends BaseComponent {
     this._menu = null
     this._tagsField = null
     this._tagsInput = null
+    this._acInput = null
+    const labels = getLabels(this._config)
     if (this.mode === 'tags') {
-      this._buildTagsView(getLabels(this._config))
+      this._buildTagsView(labels)
+      // The suggestions of the tags (#9) are attached to their field.
+      if (this._config.autocomplete) this._buildAutocomplete(labels, { input: this._tagsInput, anchor: this._tagsField })
+      return
+    }
+    if (this.mode === 'autocomplete') {
+      this._buildAutocomplete(labels, { input: this._source, anchor: this._source })
       return
     }
     if (this.mode !== 'dropdown' && this.mode !== 'remote') {
       return
     }
     const remote = this._remote
-    const labels = getLabels(this._config)
     // The remote search starts without options: they come from the server at the opening.
     const entries = remote ? [] : readEntries(this._source, { hideDisabled: this._config.hideDisabled, skip: this._placeholderOption })
     const searchable = remote || (this._config.liveSearch && this._searchAllowed(entries))
@@ -788,6 +832,7 @@ class SuperSelect extends BaseComponent {
   // The requests of a view end with it (refresh, update, dispose).
   _disposeChildren() {
     this._remoteSearch?.dispose()
+    for (const dataset of this._acDatasets ?? []) dataset.engine?.dispose()
   }
 
   // The host takes the place of the <select> the first time and keeps it inside,
@@ -797,11 +842,15 @@ class SuperSelect extends BaseComponent {
     if (!this._hasView() || this._element.contains(select)) {
       return
     }
-    this._sourceAttributes = ['tabindex', 'aria-hidden'].map(name => [name, select.getAttribute(name)])
-    this._sourceHadClass = select.classList.contains('super-select-native')
+    // The attributes and the classes that the instance changes, given back by dispose().
+    const names = this._acView ? AUTOCOMPLETE_ATTRIBUTES : ['tabindex', 'aria-hidden']
+    this._sourceAttributes = [...names, 'class'].map(name => [name, select.getAttribute(name)])
+    // Inside the host the field becomes a grid item: its own display is read before (#9).
+    this._sourceDisplay = select.isConnected ? getComputedStyle(select).display : 'inline-block'
     select.before(this._element)
     this._element.prepend(select)
-    select.classList.add('super-select-native')
+    // The <input> of the autocomplete stays the visible field (#9).
+    if (!this._acView) select.classList.add('super-select-native')
   }
 
   _releaseInputs() {
@@ -812,8 +861,6 @@ class SuperSelect extends BaseComponent {
     }
     this._element.before(select)
     this._element.remove()
-    if (!this._sourceHadClass) select.classList.remove('super-select-native')
-    if (!select.classList.length) select.removeAttribute('class')
     for (const [name, value] of this._sourceAttributes) {
       if (value === null) select.removeAttribute(name)
       else select.setAttribute(name, value)
@@ -841,6 +888,15 @@ class SuperSelect extends BaseComponent {
     // The control with the focus: the button, or the text input of the tags.
     const control = this._toggle ?? this._tagsInput
     state.className('super-select', true)
+    if (this._acView) {
+      // The host of the autocomplete wraps the field: block when the field is (#9).
+      state.className('super-select-autocomplete', true)
+      state.className('super-select-autocomplete-block', this._sourceDisplay === 'block')
+      this._syncState()
+      this._applyAutocompleteState()
+      if (this._config.container) this._menu.dir = this._direction
+      return
+    }
     state.className('super-select-dropdown', !tags)
     state.className('super-select-tags', tags)
     state.className('super-select-remote', this._remote)
@@ -860,6 +916,7 @@ class SuperSelect extends BaseComponent {
       this._toggle.tabIndex = -1
       this._toggle.setAttribute('aria-hidden', 'true')
       for (const [name, value] of this._sourceAttributes ?? []) {
+        if (name === 'class') continue
         if (value === null) select.removeAttribute(name)
         else select.setAttribute(name, value)
       }
@@ -875,6 +932,10 @@ class SuperSelect extends BaseComponent {
     if (tags) {
       this._renderTags()
       this._applyWidth()
+      if (this._acInput) {
+        this._applyAutocompleteState()
+        if (this._config.container) this._menu.dir = this._direction
+      }
       return
     }
     if (this._config.container) {
@@ -917,7 +978,13 @@ class SuperSelect extends BaseComponent {
   _bindView() {
     if (this._tagsField) {
       this._bindTags()
+      if (this._acInput) this._bindAutocomplete()
       this._bindSource()
+      return
+    }
+    if (this._acView) {
+      // The field of the autocomplete is its own value: no listener of change (#9).
+      this._bindAutocomplete()
       return
     }
     if (!this._toggle) {
@@ -1715,7 +1782,8 @@ class SuperSelect extends BaseComponent {
       windowPadding: this._config.windowPadding,
       rtl: this._direction === 'rtl'
     })
-    this._popper = Popper.createPopper(this._toggle, this._menu, options)
+    // The menu of the autocomplete is attached to its field (#9).
+    this._popper = Popper.createPopper(this._toggle ?? this._acAnchor, this._menu, options)
     this._popper.forceUpdate()
   }
 
@@ -1737,7 +1805,7 @@ class SuperSelect extends BaseComponent {
   }
 
   _focusInput() {
-    ;(this._toggle ?? this._tagsInput)?.focus()
+    ;(this._toggle ?? this._tagsInput ?? this._acInput)?.focus()
   }
 
   // Static
@@ -1758,8 +1826,9 @@ class SuperSelect extends BaseComponent {
   }
 }
 
-// The tags mode keeps its methods in tags/tags-mode.js (#8).
-Object.assign(SuperSelect.prototype, TagsMode)
+// The tags mode keeps its methods in tags/tags-mode.js (#8), the autocomplete in
+// autocomplete/autocomplete-mode.js (#9).
+Object.assign(SuperSelect.prototype, TagsMode, AutocompleteMode)
 
 registerComponent(SuperSelect)
 

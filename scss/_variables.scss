@@ -144,6 +144,12 @@ $tag-remove-icon-size: .5rem !default;
 $tag-exists-color: light-dark(#212529, #fff) !default;
 $tag-exists-bg: light-dark(#ffe69c, #664d03) !default;
 
+// Autocomplete (#9): the hint behind the field, the texts of the datasets, the highlight.
+$autocomplete-hint-color: $secondary-color !default;
+$autocomplete-highlight-font-weight: 700 !default;
+$autocomplete-dataset-text-color: $secondary-color !default;
+$autocomplete-dataset-text-padding-y: .25rem !default;
+
 // Remote search and `allowClear` (#7).
 $dropdown-message-error-color: $dropdown-feedback-color !default;
 $dropdown-clear-size: 1.5rem !default;

@@ -32,10 +32,16 @@ function normalizeData(value) {
     return value
   }
 
+  // JSON first: a value such as {"url": "/search/%QUERY"} contains a "%" that
+  // decodeURIComponent rejects (#9); the encoded form of Bootstrap stays as a fallback.
   try {
-    return JSON.parse(decodeURIComponent(value))
+    return JSON.parse(value)
   } catch {
-    return value
+    try {
+      return JSON.parse(decodeURIComponent(value))
+    } catch {
+      return value
+    }
   }
 }
 

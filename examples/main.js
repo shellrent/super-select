@@ -17,5 +17,23 @@ for (const element of document.querySelectorAll('[data-super-select]')) {
   if (mode) element.closest('section')?.querySelector('h2')?.setAttribute('data-mode', mode)
 }
 
+// The formats of the Manager that need a function (transform, templates) are created here.
+new SuperSelect('[data-autocomplete-typeahead]', {
+  autocomplete: {
+    remote: { url: '/examples/api/typeahead/%QUERY', wildcard: '%QUERY', delay: 300, transform: response => response.cities },
+    templates: {
+      suggestion: city => {
+        const node = document.createElement('span')
+        node.textContent = `📍 ${city}`
+        return node
+      },
+      pending: 'Ricerca in corso…'
+    }
+  }
+})
+new SuperSelect('[data-autocomplete-tags]', {
+  tags: { itemValue: 'value', itemText: 'text', freeInput: false },
+  autocomplete: { remote: { url: '/examples/api/tags/%QUERY', wildcard: '%QUERY', delay: 300, transform: response => response.regions } }
+})
 const dialog = document.querySelector('[data-dialog]')
 document.querySelector('[data-open-dialog]').addEventListener('click', () => dialog.showModal())
