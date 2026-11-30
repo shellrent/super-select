@@ -13,7 +13,7 @@
         <p class="eyebrow">@shellrent-library/super-select <span data-version></span></p>
         <h1>Super Select</h1>
         <p>Pagina di sviluppo per tendina, ricerca remota, tag e autocompletamento.</p>
-        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni: tendina (#2) e ricerca remota (#7) hanno la loro interfaccia, tag e autocompletamento restano controlli nativi fino ai loro task. La ricerca remota usa le rotte simulate dal server di sviluppo (<code>examples/mock-api.mjs</code>). Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
+        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni: tendina (#2), ricerca remota (#7) e tag (#8) hanno la loro interfaccia, l'autocompletamento resta un controllo nativo fino al suo task. La ricerca remota usa le rotte simulate dal server di sviluppo (<code>examples/mock-api.mjs</code>). Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
       </header>
       <section aria-labelledby="dropdown-heading" data-example="dropdown">
         <h2 id="dropdown-heading">Tendina</h2>
@@ -115,8 +115,24 @@
       </section>
       <section aria-labelledby="tags-heading" data-example="tags">
         <h2 id="tags-heading">Tag</h2>
-        <label for="tags-input">Etichette</label>
+        <label for="tags-input">Etichette (Invio o virgola)</label>
         <input id="tags-input" name="labels" value="priorità,rinnovo" data-super-select data-super-select-tags>
+        <label for="tags-manager">Come il Manager: Invio, virgola e spazio, senza spazi ai lati</label>
+        <input id="tags-manager" name="manager" value="web,mail" placeholder="Aggiungi" data-super-select data-super-select-tags='{"confirmKeys": ["Enter", ",", " "], "trimValue": true}'>
+        <label for="tags-objects">Oggetti (<code>itemValue</code>, <code>itemText</code>, <code>itemTitle</code>, classi)</label>
+        <input id="tags-objects" name="countries" data-super-select data-super-select-tags='{"itemValue": "code", "itemText": "name", "itemTitle": "continent", "tagClass": "demo-tag-accent", "items": [{"code": "it", "name": "Italia", "continent": "Europa"}, {"code": "br", "name": "Brasile", "continent": "America"}]}'>
+        <label for="tags-limits">Al massimo 3 tag da 10 caratteri</label>
+        <input id="tags-limits" name="limits" value="uno" data-super-select data-super-select-tags='{"maxTags": 3, "maxChars": 10}'>
+        <label for="tags-duplicates">Duplicati ammessi, separatori di select2 (<code>;</code> e <code>|</code>)</label>
+        <input id="tags-duplicates" name="duplicates" value="a,a" data-super-select data-super-select-tags='{"allowDuplicates": true, "tokenSeparators": [";", "|"]}'>
+        <label for="tags-select">Su una <code>&lt;select multiple&gt;</code></label>
+        <select id="tags-select" name="tags-select[]" multiple data-super-select data-super-select-tags>
+          <option value="hosting" selected>Hosting</option>
+          <option value="domain">Dominio</option>
+          <option value="mail" selected>Posta</option>
+        </select>
+        <label for="tags-block">Tag in blocco</label>
+        <input id="tags-block" name="block" value="prima riga,seconda riga" data-super-select data-super-select-tags='{"block": true}'>
       </section>
       <section aria-labelledby="autocomplete-heading" data-example="autocomplete">
         <h2 id="autocomplete-heading">Autocompletamento</h2>

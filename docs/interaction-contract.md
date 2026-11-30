@@ -256,6 +256,65 @@ e chiede le option al server mentre si scrive, come select2 4.0.13. Le opzioni s
 - **Valori iniziali.** Le `<option selected>` già presenti e gli elementi di `data` con
   `selected`; il bottone li mostra senza richieste.
 
+## Tag (`tags`, #8)
+
+Un `<input>` di testo o una `<select multiple>` con l'opzione `tags` diventa un elenco di
+tag, come bootstrap-tagsinput 0.7.1, con i valori creati dall'utente di select2.
+
+- **Struttura.** L'elemento nativo resta nel contenitore, nascosto e fuori dalla
+  tabulazione, e contiene sempre il valore. Il campo visibile ha:
+  - un elenco (`<ul>`) con i tag, chiamato dalla label del campo più `labels.tagList`;
+  - per ogni tag il testo (sempre come testo), il titolo di `itemTitle`, le classi di
+    `tagClass` e un pulsante "Rimuovi …" (`labels.removeTag`);
+  - un campo di testo, con il nome della label, `placeholder` dell'elemento (o `title`) e
+    il messaggio di validità in `aria-describedby`.
+
+  Un clic sullo spazio vuoto del campo, o sulla label, porta il focus nel campo di testo.
+- **Valore.** Su un `<input>` i valori dei tag uniti da `delimiter`; su una
+  `<select multiple>` le option scelte, create se mancano. Ogni modifica lancia `input`,
+  `change` e `changed`, una sola volta anche quando si aggiungono più tag insieme.
+- **Valori iniziali.** Da `tags.items`, oppure dal valore dell'`<input>` (diviso con
+  `delimiter` o `delimiterRegex`) o dalle option scelte, senza duplicati e fino a
+  `maxTags`. Per ciascuno arriva `tagAdded` con `initial: true`.
+- **Inserimento.**
+  - I tasti di `confirmKeys` e di `tokenSeparators` confermano il testo, senza scriversi
+    nel campo; Invio non invia il form. A campo vuoto non fanno niente, a meno di
+    `cancelConfirmKeysOnEmpty`.
+  - Con `maxChars` il testo diventa un tag quando raggiunge quella lunghezza.
+  - Con `addOnBlur` il testo diventa un tag quando il campo perde il focus.
+  - Il testo incollato con dei separatori (`tokenSeparators`, `delimiter`, i tasti di
+    conferma che scrivono un carattere, gli a capo) diventa più tag; `tokenizer` divide il
+    testo in modo personalizzato.
+  - `createTag` costruisce l'elemento dal testo, o lo rifiuta con `null`; `insertTag`
+    decide dove va il nuovo elemento. Con gli oggetti (`itemValue`) il testo libero
+    diventa un tag solo con `createTag`.
+- **Controlli.** Il testo vuoto (o di soli spazi) non diventa un tag; `trimValue` toglie gli
+  spazi ai lati. Un tag già presente non si aggiunge (salvo `allowDuplicates`): il tag
+  esistente si evidenzia per un secondo (senza movimento con `prefers-reduced-motion`), o
+  si chiama `onTagExists`. Oltre `maxTags` niente si aggiunge, il contenitore ha
+  `super-select-tags-max` ed esce `maxReached`. Aggiunte, rimozioni, duplicati e limite
+  sono annunciati dalla regione `role="status"`.
+
+Tasti:
+
+| Dove | Tasto | Effetto |
+| --- | --- | --- |
+| Campo di testo vuoto | `Backspace` | Toglie l'ultimo tag |
+| Campo di testo vuoto | `←` (`→` in RTL) | Porta il focus sul pulsante dell'ultimo tag |
+| Pulsante di un tag | `←`, `→` | Tag precedente o successivo; dopo l'ultimo torna al campo di testo |
+| Pulsante di un tag | `Backspace`, `Canc` | Toglie il tag e porta il focus sul precedente o sul successivo |
+| Pulsante di un tag | `Invio`, `Spazio` | Toglie il tag e torna al campo di testo |
+| Pulsante di un tag | `Esc`, `Home`, un carattere | Torna al campo di testo |
+
+I pulsanti dei tag non sono nella sequenza di tabulazione: si raggiungono con le frecce, e
+`Tab` passa dal campo di testo al campo successivo.
+
+- **Eventi.** `tagAdd` e `tagRemove` sono cancellabili; dopo la modifica arrivano `tagAdded`
+  e `tagRemoved`, con `item` e `reason`. `removeAll()` li emette per ogni tag.
+- **Form.** `FormData` e l'invio usano l'elemento nativo; il reset del form ripristina i tag
+  della creazione; con `required` e nessun tag l'invio è bloccato e il campo di testo
+  riceve il focus e mostra l'errore; `disabled` disabilita campo e pulsanti.
+
 ## Opzioni di select2 per la scelta (`allowClear`, `closeOnSelect`, `selectOnClose`)
 
 Valgono nella tendina e nella ricerca remota.
@@ -345,6 +404,9 @@ Il dettaglio è nel [contratto del ciclo di vita](lifecycle-contract.md#form).
 | Multipla: scelte e menu aperto, `FormData`, formati del testo, nome con il conteggio, limiti con messaggi ed eventi, azioni con e senza ricerca, un solo `change`, `Ctrl`+`A` | [multiple.spec.js](../tests/browser/multiple.spec.js), [dropdown-multiple-dom.test.js](../tests/unit/dropdown-multiple-dom.test.js) | |
 | Confronto del testo, campi cercati, filtro di gruppi e separatori | [dropdown-keyboard.test.js](../tests/unit/dropdown-keyboard.test.js) | Logica pura |
 | Liste lunghe: righe disegnate, `aria-setsize`/`aria-posinset`, ultima option da tastiera e con lo scorrimento, prestazioni con 5.000 option | [search.spec.js](../tests/browser/search.spec.js), [dropdown-list-dom.test.js](../tests/unit/dropdown-list-dom.test.js) | Le soglie di tempo sono larghe per la stabilità della CI |
+| Tag: opzioni, divisione del valore e del testo, separatori, accessori degli oggetti, duplicati | [tags.test.js](../tests/unit/tags.test.js) | Logica pura |
+| Tag senza layout: struttura e nomi, tasti di conferma, limiti, duplicati, `maxChars`, eventi annullati, `Backspace` e frecce (anche RTL), incolla e separatori, `addOnBlur`, `createTag`/`insertTag`, oggetti, eventi iniziali, `val`/`change`/`refresh`/reset, `disabled`, `required`, `<select multiple>` | [tags-dom.test.js](../tests/unit/tags-dom.test.js) | |
+| Tag sui tre motori: tasti reali e form, rimozione e frecce, incolla, limiti, oggetti e `<select multiple>` con metodi ed eventi, reset e `required`, altezza del campo, tag in blocco, plugin jQuery, axe | [tags.spec.js](../tests/browser/tags.spec.js), [jquery.spec.js](../tests/browser/jquery.spec.js), [accessibility.spec.js](../tests/browser/accessibility.spec.js) | L'incolla usa un evento sintetico: gli appunti di sistema non sono accessibili a tutti i motori |
 | Motore delle richieste: opzioni, parametri, URL, `wildcard`, header, debounce e throttle, annullamento, cache, adattatori, trasporto, errori | [remote.test.js](../tests/unit/remote.test.js) | `fetch` simulato |
 | Ricerca remota: richieste, stati e messaggi, lunghezze, scelta e `data()`, eventi, paginazione, gruppi e template, valori iniziali e reset, multipla con limite, `allowClear`, `closeOnSelect`/`selectOnClose`/`scrollAfterSelect`, `refresh`/`update`/`dispose` con richiesta in corso; `matcher`, `sorter`, `minimumResultsForSearch`, `data` e template nella tendina | [remote-dom.test.js](../tests/unit/remote-dom.test.js) | Senza layout: la paginazione segue sempre |
 | Ricerca remota sui tre motori: digitazione e tastiera, `FormData`, lunghezze e stati, richiesta annullata, header e parametri, errori, paginazione con lo scorrimento, HTML ripulito, larghezza del menu, valori iniziali, `allowClear`, multipla con limite, `dispose`, rotte del Manager | [remote.spec.js](../tests/browser/remote.spec.js), [accessibility.spec.js](../tests/browser/accessibility.spec.js) | Server simulato con `page.route` e con `examples/mock-api.mjs` |

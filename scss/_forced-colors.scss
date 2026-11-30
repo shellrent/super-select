@@ -7,7 +7,8 @@
   .super-select-caret,
   span.super-select-tick,
   .super-select-close-icon,
-  .super-select-clear-icon {
+  .super-select-clear-icon,
+  .super-select-tag-remove-icon {
     forced-color-adjust: none;
     background-color: ButtonText;
   }
@@ -21,7 +22,9 @@
   .super-select-show > .super-select-toggle,
   .super-select-search-input:focus,
   .super-select-action:focus-visible,
-  .super-select-close:focus-visible {
+  .super-select-close:focus-visible,
+  .super-select-tags-field:focus-within,
+  .super-select-tag-remove:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 1px;
   }
@@ -49,6 +52,16 @@
     color: GrayText;
   }
 
+  // The tags keep a border: their background disappears.
+  .super-select-tag {
+    border: 1px solid CanvasText;
+  }
+
+  .super-select-tag-exists {
+    border-width: 2px;
+  }
+
+  .super-select-is-invalid > .super-select-tags-field,
   .super-select-is-invalid > .super-select-toggle {
     border-width: 2px;
   }

@@ -12,6 +12,8 @@ import { getElement } from './util/index.js'
 import { getLabels, label, validateLabels } from './util/labels.js'
 import { resolveMode } from './util/mode.js'
 import { normalizeRemote, RemoteSearch } from './util/remote.js'
+import { normalizeTags } from './tags/parse.js'
+import { TagsMode } from './tags/tags-mode.js'
 import { createMatcher, filterEntries } from './util/search.js'
 import { DefaultAllowlist } from './util/sanitizer.js'
 
@@ -46,9 +48,10 @@ const FIELD_CLASSES = new Set([
   'custom-select', 'custom-select-sm', 'custom-select-lg', 'selectpicker', 'is-invalid', 'is-valid'
 ])
 
-// The options of the later modes (`tags`, `autocomplete`) are already typed, so that the
-// mode can be resolved; their content is defined by the tasks that implement them (#8, #9).
-// The options of select2 (#7) keep its names where bootstrap-select has no equivalent.
+// The options of `autocomplete` are already typed, so that the mode can be resolved; their
+// content is defined by the task that implements them (#9). The options of select2 (#7)
+// keep its names where bootstrap-select has no equivalent; those of bootstrap-tagsinput
+// are in the group `tags` (#8).
 const Default = {
   actionsBox: false,
   allowClear: false,
@@ -192,15 +195,20 @@ class SuperSelect extends BaseComponent {
     listenOutside()
     // The responses kept by `remote.cache`, for the whole life of the instance (#7).
     this._remoteCache = new Map()
-    if (this.mode === 'dropdown' || this.mode === 'remote') {
-      // The interface lives in a new host that takes the place of the <select> and
-      // contains it, hidden, as the source of the value (#2).
+    if (['dropdown', 'remote', 'tags'].includes(this.mode)) {
+      // The interface lives in a new host that takes the place of the <select> (or of the
+      // <input> of the tags) and contains it, hidden, as the source of the value (#2).
       this._element = document.createElement('div')
       this._prepareSource()
     }
     this._renderView(this._config, null)
-    if (this._toggle) {
+    if (this._hasView()) {
       this._trigger('rendered')
+      // The tags present at the creation, as `itemAddedOnInit` of bootstrap-tagsinput (#8).
+      for (const item of this._items ?? []) {
+        if (!this._element) break
+        this._trigger('tagAdded', { item, reason: 'initial', initial: true })
+      }
       // As in bootstrap-select, `loaded` arrives after the current script, so that the
       // listeners added right after the creation receive it.
       setTimeout(() => {
@@ -304,15 +312,65 @@ class SuperSelect extends BaseComponent {
     return this._changeAll(false)
   }
 
-  /** Writes again the button from the <select>, then emits `rendered`. */
+  /** Writes again the button (or the tags) from the element, then emits `rendered`. */
   render() {
-    if (!this._toggle) {
+    if (!this._hasView()) {
       return
     }
-    this._renderToggle()
-    this._syncOptions()
+    if (this._tagsField) {
+      this._renderTags()
+    } else {
+      this._renderToggle()
+      this._syncOptions()
+    }
     this._syncState()
     this._trigger('rendered')
+  }
+
+  /**
+   * Tags (#8): adds an item, a string or an object. On an <input> a string with the
+   * delimiter adds a tag for each value, as bootstrap-tagsinput. Returns whether a tag
+   * was added; duplicates, `maxTags` and a canceled `tagAdd` add nothing.
+   */
+  add(item) {
+    if (!this._tagsField || item === undefined || item === null) {
+      return false
+    }
+    const options = this._config.tags
+    const items = typeof item === 'string' && this._source.localName === 'input' ?
+      item.split(options.delimiterRegex ?? options.delimiter) :
+      [item]
+    return this._addTags(items) > 0
+  }
+
+  /** Tags (#8): removes the tag of an item or of a value; returns whether it was removed. */
+  remove(item) {
+    if (!this._tagsField || item === undefined || item === null) {
+      return false
+    }
+    const value = typeof item === 'object' ? this._tagAccess.value(item) : String(item)
+    const index = this._items.findLastIndex(other => this._tagAccess.value(other) === value)
+    return index !== -1 && this._removeTags([this._items[index]]) > 0
+  }
+
+  /** Tags (#8): removes every tag, with one `change`. */
+  removeAll() {
+    return this._tagsField ? this._removeTags([...this._items]) > 0 : false
+  }
+
+  /** Tags (#8): the items, in order (a copy). */
+  items() {
+    return this._tagsField ? [...this._items] : undefined
+  }
+
+  /** Tags (#8): the text input of the field. */
+  input() {
+    return this._tagsInput ?? null
+  }
+
+  /** Moves the focus to the field: the button, or the text input of the tags. */
+  focus() {
+    this._focusInput()
   }
 
   /**
@@ -329,7 +387,10 @@ class SuperSelect extends BaseComponent {
       return this._values()
     }
     const previousValue = this._values()
-    if (select.multiple) {
+    if (this._tagsField && select.localName === 'input') {
+      // The tags of an <input>: a list becomes the values joined by the delimiter.
+      select.value = Array.isArray(value) ? value.map(String).join(this._config.tags.delimiter) : String(value)
+    } else if (select.multiple) {
       const values = new Set((Array.isArray(value) ? value : [value]).map(String))
       for (const option of select.options) option.selected = values.has(option.value)
     } else {
@@ -348,6 +409,9 @@ class SuperSelect extends BaseComponent {
     if (!this._element) {
       return undefined
     }
+    if (this._tagsField) {
+      return this.items()
+    }
     return this._chosen().map(option => getOptionData(option))
   }
 
@@ -356,10 +420,12 @@ class SuperSelect extends BaseComponent {
    * (options added or removed, `disabled`), then emits `refreshed`.
    */
   refresh() {
-    if (!this._toggle || this._rendering) {
+    if (!this._hasView() || this._rendering) {
       return false
     }
     this._closeIfDisabled()
+    // The tags follow the value of the element (#8).
+    if (this._tagsField) this._items = this._limitTags(this._readTags())
     this._renderView(this._config, null)
     if (this._element) this._trigger('refreshed')
     return true
@@ -389,7 +455,8 @@ class SuperSelect extends BaseComponent {
    * them, without the second argument they replace those of `style`.
    */
   setStyle(classes = this._config.style, action) {
-    if (!this._toggle) {
+    const target = this._toggle ?? this._tagsField
+    if (!target) {
       return
     }
     const list = String(classes ?? '').split(/\s+/).filter(Boolean)
@@ -398,8 +465,8 @@ class SuperSelect extends BaseComponent {
     if (action === 'add') next = [...new Set([...current, ...list])]
     else if (action === 'remove') next = current.filter(name => !list.includes(name))
     else next = list
-    this._toggle.classList.remove(...current)
-    this._toggle.classList.add(...next)
+    target.classList.remove(...current)
+    target.classList.add(...next)
     this._config = { ...this._config, style: next.join(' ') }
   }
 
@@ -427,6 +494,7 @@ class SuperSelect extends BaseComponent {
     clearTimeout(this._typeaheadTimer)
     clearTimeout(this._announceTimer)
     clearTimeout(this._noticeTimer)
+    clearTimeout(this._existsTimer)
     super.dispose()
   }
 
@@ -457,8 +525,10 @@ class SuperSelect extends BaseComponent {
       invalid('minimumResultsForSearch', 'an integer (negative hides the search)')
     }
     if (config.data?.some(item => typeof item !== 'object' || item === null || Array.isArray(item))) invalid('data', 'null or a list of objects')
-    const remote = config.remote === true || (typeof config.remote === 'object' && config.remote !== null) ? normalizeRemote(config.remote) : null
-    return { ...validateLabels(config), container, remote }
+    const on = value => value === true || (typeof value === 'object' && value !== null)
+    const remote = on(config.remote) ? normalizeRemote(config.remote) : null
+    const tags = on(config.tags) ? normalizeTags(config.tags) : null
+    return { ...validateLabels(config), container, remote, tags }
   }
 
   // The attribute `title` of the <select> is the placeholder, as in bootstrap-select;
@@ -470,6 +540,12 @@ class SuperSelect extends BaseComponent {
 
   _isPopup() {
     return Boolean(this._toggle)
+  }
+
+  // An instance with an interface: the dropdown and the remote search (a button) or the
+  // tags (a field); the autocomplete has none yet (#9).
+  _hasView() {
+    return Boolean(this._toggle || this._tagsField)
   }
 
   _isShown() {
@@ -499,13 +575,15 @@ class SuperSelect extends BaseComponent {
   // The state of the <select> on the button: disabled (also by a <fieldset>), the
   // validation classes of the application and the validity of the form.
   _syncState() {
-    if (!this._toggle) {
+    const control = this._toggle ?? this._tagsInput
+    if (!control) {
       return
     }
     const select = this._source
     const disabled = this._isDisabled()
     if (disabled && this._isShown()) this.hide('disabled')
-    this._toggle.disabled = disabled
+    control.disabled = disabled
+    for (const button of this._tagList?.querySelectorAll('.super-select-tag-remove') ?? []) button.disabled = disabled
     this._hostState.className(CLASS_DISABLED, disabled)
     if (this._clearButton) {
       this._clearButton.hidden = disabled || !this._hasValue()
@@ -514,8 +592,8 @@ class SuperSelect extends BaseComponent {
     const invalid = select.classList.contains('is-invalid') || (this._reportedInvalid && !select.validity.valid)
     this._hostState.className('super-select-is-invalid', invalid)
     this._hostState.className('super-select-is-valid', !invalid && select.classList.contains('is-valid'))
-    if (invalid) this._toggle.setAttribute('aria-invalid', 'true')
-    else this._toggle.removeAttribute('aria-invalid')
+    if (invalid) control.setAttribute('aria-invalid', 'true')
+    else control.removeAttribute('aria-invalid')
     if (!invalid || !this._reportedInvalid) this._reportedInvalid = false
     this._feedback.hidden = !this._reportedInvalid
     this._feedback.textContent = this._reportedInvalid ? select.validationMessage : ''
@@ -543,6 +621,10 @@ class SuperSelect extends BaseComponent {
         node.id = `${this._uid}-label-${index}`
         this._ownedIds.push(node)
       }
+    }
+    if (this.mode === 'tags') {
+      this._initialTags()
+      return
     }
     this._addData(this._config.data)
     if (previous?._placeholderOption && this._config.title !== null && !select.multiple) {
@@ -622,23 +704,32 @@ class SuperSelect extends BaseComponent {
       option: `${uid}-option-`,
       group: `${uid}-group-`,
       count: `${uid}-count`,
+      tagList: `${uid}-tags`,
+      tagListName: `${uid}-tags-name`,
+      tagsInput: `${uid}-input`,
       labelledBy,
       label: select.getAttribute('aria-label'),
       multiple: select.multiple
     }
     this._remote = this.mode === 'remote'
     // The native menu of the device has only the options already in the <select>: it
-    // does not apply to the remote search.
-    this._mobileActive = !this._remote && this._config.mobile && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+    // does not apply to the remote search and to the tags.
+    this._mobileActive = this.mode === 'dropdown' && this._config.mobile && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
     this._active = -1
     this._typeahead = ''
     this._remoteState = null
   }
 
   _buildView() {
+    this._toggle = null
+    this._menu = null
+    this._tagsField = null
+    this._tagsInput = null
+    if (this.mode === 'tags') {
+      this._buildTagsView(getLabels(this._config))
+      return
+    }
     if (this.mode !== 'dropdown' && this.mode !== 'remote') {
-      this._toggle = null
-      this._menu = null
       return
     }
     const remote = this._remote
@@ -703,7 +794,7 @@ class SuperSelect extends BaseComponent {
   // hidden and out of the tab order; dispose() gives it back (`_releaseInputs`).
   _attachInputs() {
     const select = this._source
-    if (!this._toggle || this._element.contains(select)) {
+    if (!this._hasView() || this._element.contains(select)) {
       return
     }
     this._sourceAttributes = ['tabindex', 'aria-hidden'].map(name => [name, select.getAttribute(name)])
@@ -741,13 +832,17 @@ class SuperSelect extends BaseComponent {
   }
 
   _applyHostState() {
-    if (!this._toggle) {
+    if (!this._hasView()) {
       return
     }
     const state = this._hostState
     const select = this._source
+    const tags = Boolean(this._tagsField)
+    // The control with the focus: the button, or the text input of the tags.
+    const control = this._toggle ?? this._tagsInput
     state.className('super-select', true)
-    state.className('super-select-dropdown', true)
+    state.className('super-select-dropdown', !tags)
+    state.className('super-select-tags', tags)
     state.className('super-select-remote', this._remote)
     state.className('super-select-clearable', Boolean(this._clearButton))
     state.className('super-select-show-tick', select.multiple || this._config.showTick)
@@ -769,14 +864,19 @@ class SuperSelect extends BaseComponent {
         else select.setAttribute(name, value)
       }
     } else {
-      // `tabindex` and `autofocus` of the <select> pass to the button.
+      // `tabindex` and `autofocus` of the element pass to the button or to the text input.
       const tabindex = this._sourceAttributes?.find(([name]) => name === 'tabindex')?.[1]
-      if (tabindex !== null && tabindex !== undefined) this._toggle.setAttribute('tabindex', tabindex)
-      this._toggle.autofocus = select.hasAttribute('autofocus')
+      if (tabindex !== null && tabindex !== undefined) control.setAttribute('tabindex', tabindex)
+      control.autofocus = select.hasAttribute('autofocus')
       select.tabIndex = -1
       select.setAttribute('aria-hidden', 'true')
     }
     this._syncState()
+    if (tags) {
+      this._renderTags()
+      this._applyWidth()
+      return
+    }
     if (this._config.container) {
       this._menu.dir = this._direction
     }
@@ -806,7 +906,7 @@ class SuperSelect extends BaseComponent {
     host.classList.toggle('super-select-width-fit', width === 'fit')
     host.classList.toggle('super-select-width-auto', width === 'auto')
     host.style.width = width && width !== 'fit' && width !== 'auto' ? width : ''
-    if (width === 'auto' && host.isConnected) {
+    if (width === 'auto' && host.isConnected && this._menu) {
       this._menu.classList.add('super-select-measure')
       const menuWidth = this._menu.offsetWidth
       this._menu.classList.remove('super-select-measure')
@@ -815,6 +915,11 @@ class SuperSelect extends BaseComponent {
   }
 
   _bindView() {
+    if (this._tagsField) {
+      this._bindTags()
+      this._bindSource()
+      return
+    }
     if (!this._toggle) {
       return
     }
@@ -855,6 +960,11 @@ class SuperSelect extends BaseComponent {
       this._listen(this._search, `input${EVENT_KEY}`, () => this._filter())
       this._listen(this._search, `keydown${EVENT_KEY}`, event => this._handleSearchKeydown(event))
     }
+    this._bindSource()
+  }
+
+  // The listeners on the native element and on its form, the same in every mode.
+  _bindSource() {
     this._scope.listenNative(this._source, 'change', () => this._handleChange())
     // Native validation: the browser blocks the submit and reports on the <select>;
     // the button shows the error and gets the focus.
@@ -870,12 +980,14 @@ class SuperSelect extends BaseComponent {
           if (event.defaultPrevented || !this._element) return
           this.hide('reset')
           this._reportedInvalid = false
+          // The tags go back to those of the creation (#8).
+          if (this._tagsField) this._resetTags()
           this.render()
         }, 0)
       })
     }
     this._scope.listenNative(this._source, 'focus', () => {
-      if (!this._mobileActive) this._toggle.focus()
+      if (!this._mobileActive) this._focusInput()
     })
   }
 
@@ -1467,8 +1579,14 @@ class SuperSelect extends BaseComponent {
   // `change`, updates the button and emits `changed`, as in bootstrap-select.
   _handleChange() {
     const payload = this._pendingChange ?? { clickedIndex: null, isSelected: null, previousValue: null }
-    this._renderToggle()
-    this._syncOptions()
+    if (this._tagsField) {
+      // A change made by a script (or by val()) gives the tags of the new value.
+      if (!this._pushingTags) this._items = this._limitTags(this._readTags())
+      this._renderTags()
+    } else {
+      this._renderToggle()
+      this._syncOptions()
+    }
     this._syncState()
     this._trigger('changed', payload)
   }
@@ -1619,7 +1737,7 @@ class SuperSelect extends BaseComponent {
   }
 
   _focusInput() {
-    this._toggle?.focus()
+    ;(this._toggle ?? this._tagsInput)?.focus()
   }
 
   // Static
@@ -1639,6 +1757,9 @@ class SuperSelect extends BaseComponent {
     }
   }
 }
+
+// The tags mode keeps its methods in tags/tags-mode.js (#8).
+Object.assign(SuperSelect.prototype, TagsMode)
 
 registerComponent(SuperSelect)
 

@@ -25,7 +25,12 @@ const en = {
   inputTooShort: 'Please enter {n} or more characters',
   inputTooLongOne: 'Please delete 1 character',
   inputTooLong: 'Please delete {n} characters',
-  clear: 'Remove all items'
+  clear: 'Remove all items',
+  tagList: 'tags',
+  removeTag: 'Remove {tag}',
+  tagAdded: 'Added {tag}',
+  tagRemoved: 'Removed {tag}',
+  tagExists: '{tag} is already present'
 }
 const it = {
   noneSelected: 'Nessuna selezione',
@@ -51,7 +56,12 @@ const it = {
   inputTooShort: 'Inserisci almeno {n} caratteri',
   inputTooLongOne: 'Cancella 1 carattere',
   inputTooLong: 'Cancella {n} caratteri',
-  clear: 'Rimuovi tutti gli elementi'
+  clear: 'Rimuovi tutti gli elementi',
+  tagList: 'tag inseriti',
+  removeTag: 'Rimuovi {tag}',
+  tagAdded: 'Aggiunto: {tag}',
+  tagRemoved: 'Rimosso: {tag}',
+  tagExists: '{tag} è già presente'
 }
 
 // `locale` accepts every BCP 47 tag known to Intl and 'default', the runtime language.

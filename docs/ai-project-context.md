@@ -83,7 +83,7 @@ Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-
 
 ### Decisioni prese con la M2
 
-Proposte nella merge request !7 e confermate dal manutentore il 2026-11-30.
+Proposte nelle merge request !7 e !8 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
@@ -95,6 +95,10 @@ Proposte nella merge request !7 e confermate dal manutentore il 2026-11-30.
 | Opzioni di select2 nella tendina | `allowClear`, `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, `data`, i template, `sorter` e gli eventi `select`/`selected`, `unselect`/`unselected`, `clear`/`cleared` valgono anche nella tendina; `closeOnSelect: null` segue l'originale di ogni modalità. `matcher` e `minimumResultsForSearch` valgono solo nella tendina |
 | `data()` e jQuery | `data()` passa dal plugin jQuery con #10, insieme agli altri metodi che restituiscono un valore |
 | Messaggio della ricerca | `.super-select-no-results` è diventata `.super-select-message`, con il token `--super-select-message-color`: non c'era ancora una versione pubblicata |
+| Tastiera dei tag (#8) | Le frecce spostano il focus sui pulsanti dei tag (fuori dalla sequenza di tabulazione), dove `Backspace` e `Canc` li tolgono, invece di spostare il campo di testo tra i tag come bootstrap-tagsinput; i nuovi tag vanno in fondo, o dove dice `insertTag`. `Backspace` toglie l'ultimo tag solo a campo di testo vuoto |
+| Tag su `<select multiple>` | I tag iniziali sono le option scelte (l'originale le sceglie tutte); togliere un tag deseleziona la sua option e rimuove solo le option create per i tag. Una stringa mostra il testo della sua option |
+| Oggetti e opzioni dei tag | Senza `itemValue` un oggetto dà `value` o `id` e `text` o `label` (l'originale solleva un errore). `confirmKeys` di default Invio e virgola, come l'originale: lo spazio del Manager si configura. Nomi nuovi `tags.items` (valori iniziali) e `tags.block` (tag in blocco) |
+| Eventi dei tag | `tagAdd`/`tagAdded` e `tagRemove`/`tagRemoved` con `item` e `reason`; `tagAdded` con `initial: true` per i tag della creazione; `removeAll()` li emette per ogni tag; `maxTags` emette `maxReached`. Il testo incollato si divide anche sugli a capo |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
@@ -140,6 +144,7 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `js/jquery.js`, `js/index.jquery.umd.js` | Adapter jQuery facoltativo (`registerJQuery`) e bundle `window.superSelectJQuery` |
 | `js/src/super-select.js` | Classe `SuperSelect`: configurazione, modalità, ciclo di vita, eventi, metodi, tastiera e scelta; la ricerca remota usa la stessa vista della tendina |
 | `js/src/dropdown/` | Tendina e ricerca remota: `model.js` (lettura della `<select>`, oggetti delle option, risultati remoti, `sorter`), `view.js` (nodi e template), `list.js` (listbox normale e virtuale), `keyboard.js` (navigazione pura), `position.js` (configurazione di Popper) |
+| `js/src/tags/` | Tag (#8): `parse.js` (opzioni, divisione del testo, accessori, logica pura), `view.js` (nodi del campo e dei tag), `tags-mode.js` (metodi della modalità tag, uniti a `SuperSelect`) |
 | `js/src/util/remote.js` | Motore delle richieste remote, indipendente dalla modalità (#7, poi #8 e #9): opzioni, parametri, `fetch` con `AbortController`, attesa, cache, adattatori, errori |
 | `js/src/data-api.js` | `init(root)`, inizializzazione automatica, listener globali alla prima istanza |
 | `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`), `util/labels.js` (testi) e `util/search.js` (confronto e filtro della ricerca) |
@@ -148,7 +153,7 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `scss/super-select.scss`, `.rtl.scss` | Entry point del tema |
 | `scss/_variables.scss` | Default Sass e fallback dei token |
 | `scss/_base.scss` | Normalizzazione dei soli elementi con namespace e attributo del tema |
-| `scss/_dropdown.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina con i suoi token, colori forzati, codifica degli SVG |
+| `scss/_dropdown.scss`, `scss/_tags.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina e tag con i loro token, colori forzati, codifica degli SVG |
 | `scss/themes/bootstrap/` | Variante con i valori di Bootstrap 4.6 |
 | `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
 | `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI); `examples/mock-api.mjs` rotte simulate della ricerca remota (`/examples/api/`), plugin di Vite |
@@ -184,7 +189,13 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
   - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
   - [contratto del tema](style-contract.md) completo.
-- #7 (ricerca remota, in corso nella MR): motore delle richieste in `util/remote.js`
+- #8 (tag, in corso nella MR): modalità tag su `<input>` e `<select multiple>` come
+  bootstrap-tagsinput, con le opzioni nel gruppo `tags` (oggetti, limiti, duplicati,
+  separatori, incolla, `createTag`/`insertTag`/`tokenizer` di select2, tag in blocco),
+  frecce sui pulsanti dei tag, metodi `add`/`remove`/`removeAll`/`items`/`input`/`focus`
+  (anche dal plugin jQuery, tranne quelli che restituiscono un valore), eventi
+  `tagAdd`/`tagAdded`/`tagRemove`/`tagRemoved`, form, annunci, tema e axe.
+- #7 (ricerca remota, MR !7): motore delle richieste in `util/remote.js`
   (`fetch`, `AbortController`, `delay` con debounce o throttle, `wildcard`, parametri di
   select2, `processResults`, `transport`, `cache`, header con `X-Requested-With`, eventi
   delle richieste); modalità `remote` con stati del menu, lunghezze minima e massima,

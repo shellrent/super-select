@@ -62,6 +62,21 @@ for (const version of ['jquery', 'jquery3']) {
       })).toEqual({ type: 'function', stable: true, constructor: true, chained: true, created: true, rejected: 5, disposed: true })
     })
 
+    test('the plugin drives the tags with add, remove, removeAll and focus, and jQuery receives their events', async ({ page }) => {
+      await open(page, { head: script, body: BODY })
+      expect(await page.evaluate(async () => {
+        await import('/dist/js/super-select.jquery.esm.mjs')
+        const $ = window.jQuery
+        const field = $('<input type="text" id="tags" value="a">').appendTo('#app')
+        const seen = []
+        field.on('tagAdded.super-select tagRemoved.super-select', event => seen.push(`${event.type}:${event.item}`))
+        field.superSelect({ tags: true }).superSelect('add', 'b').superSelect('remove', 'a')
+        const afterRemove = field.val()
+        field.superSelect('removeAll').superSelect('focus')
+        return { afterRemove, value: field.val(), seen, focused: document.activeElement.classList.contains('super-select-tags-input') }
+      })).toEqual({ afterRemove: 'b', value: '', seen: ['tagAdded:a', 'tagAdded:b', 'tagRemoved:a', 'tagRemoved:b'], focused: true })
+    })
+
     test('registerJQuery($) registers on an instance that is not global, and noConflict() restores the previous plugin', async ({ page }) => {
       await open(page, { head: script, body: BODY })
       expect(await page.evaluate(async () => {

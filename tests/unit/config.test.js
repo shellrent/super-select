@@ -37,14 +37,15 @@ describe('configuration', () => {
 
   it('normalizes the attribute values and reads the mode options from the markup', () => {
     const source = element({ 'data-super-select-tags': 'true', 'data-super-select-autocomplete': '{"limit":5}' }, { localName: 'input', type: 'text' })
-    expect(configOf(source)).toMatchObject({ tags: true, autocomplete: { limit: 5 } })
+    // `tags` on becomes its group of options with the defaults (#8).
+    expect(configOf(source)).toMatchObject({ tags: { delimiter: ',', confirmKeys: ['Enter', ','] }, autocomplete: { limit: 5 } })
     expect(Manipulator.getDataAttributes(element({ 'data-super-select-remote': '', 'data-super-select-size': '8', 'data-super-select-x': 'null' })))
       .toEqual({ remote: '', size: 8, x: null })
   })
 
   it('reads an empty attribute as the presence of the option, as for HTML boolean attributes', () => {
     const tags = element({ 'data-super-select-tags': '', 'data-super-select-autocomplete': '', 'data-super-select-live-search': '' }, { localName: 'input', type: 'text' })
-    expect(configOf(tags)).toMatchObject({ tags: true, autocomplete: true, liveSearch: true })
+    expect(configOf(tags)).toMatchObject({ tags: { freeInput: true }, autocomplete: true, liveSearch: true })
     // `remote` present but without a URL: on, then rejected by the validation of the group.
     expect(() => configOf(element({ 'data-super-select-remote': '' }))).toThrow(/"remote.url" must be set/)
     // Options that do not accept a boolean get null or the empty string, as their type allows.

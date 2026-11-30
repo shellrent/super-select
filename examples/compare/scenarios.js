@@ -99,13 +99,28 @@ export const scenarios = {
     original: {
       styles: [...bootstrap.styles, `${ORIGINALS}/bootstrap-tagsinput@0.7.1/dist/bootstrap-tagsinput.css`],
       scripts: [jquery, `${ORIGINALS}/bootstrap-tagsinput@0.7.1/dist/bootstrap-tagsinput.js`],
+      // The default class of the tags (label label-info) belongs to Bootstrap 3: with
+      // Bootstrap 4 the tags use its badges, as the Manager does with tagClass.
       markup: `
         <label for="tags">Etichette</label>
-        <input id="tags" value="priorità,rinnovo" data-role="tagsinput">`
+        <input id="tags" value="priorità,rinnovo">
+        <label for="tags-manager">Come il Manager: Invio, virgola e spazio, al massimo 4</label>
+        <input id="tags-manager" value="web,mail">
+        <label for="tags-select">Su una select multipla</label>
+        <select id="tags-select" multiple><option value="hosting" selected>hosting</option><option value="mail">mail</option></select>`,
+      init: $ => {
+        const tagClass = () => 'badge badge-info'
+        $('#tags, #tags-select').tagsinput({ tagClass })
+        $('#tags-manager').tagsinput({ tagClass, confirmKeys: [13, 44, 32], trimValue: true, maxTags: 4 })
+      }
     },
     superSelect: `
       <label for="tags">Etichette</label>
-      <input id="tags" value="priorità,rinnovo" data-super-select data-super-select-tags>`
+      <input id="tags" value="priorità,rinnovo" data-super-select data-super-select-tags>
+      <label for="tags-manager">Come il Manager: Invio, virgola e spazio, al massimo 4</label>
+      <input id="tags-manager" value="web,mail" data-super-select data-super-select-tags='{"confirmKeys": ["Enter", ",", " "], "trimValue": true, "maxTags": 4}'>
+      <label for="tags-select">Su una select multipla</label>
+      <select id="tags-select" multiple data-super-select data-super-select-tags><option value="hosting" selected>hosting</option><option value="mail">mail</option></select>`
   },
   'typeahead.js': {
     title: 'Autocompletamento (typeahead.js 0.11.1)',

@@ -39,6 +39,59 @@ export interface SuperSelectLabels {
   inputTooLong: string
   /** Name of the button of `allowClear`. */
   clear: string
+  /** Tags: part of the name of the list of tags, after the label of the field. */
+  tagList: string
+  /** Tags: name of the button of a tag and announcements; `{tag}` is its text. */
+  removeTag: string
+  tagAdded: string
+  tagRemoved: string
+  tagExists: string
+}
+
+/** A tag: a string, or an object read with `itemValue`, `itemText` and `itemTitle`. */
+export type SuperSelectTagItem = string | Record<string, unknown>
+
+/** Options of the tags: those of bootstrap-tagsinput, with the user values of select2. */
+export interface SuperSelectTagsOptions {
+  /** Initial tags in place of the value of the element (values or objects). */
+  items?: SuperSelectTagItem[] | null
+  /** Field or function of the value of an object; default `value`, then `id`. */
+  itemValue?: string | ((item: SuperSelectTagItem) => unknown) | null
+  /** Field or function of the text; default `text`, then `label`, then the value. */
+  itemText?: string | ((item: SuperSelectTagItem) => unknown) | null
+  /** Field or function of the title of the tag. */
+  itemTitle?: string | ((item: SuperSelectTagItem) => unknown) | null
+  /** Additional classes of a tag. */
+  tagClass?: string | ((item: SuperSelectTagItem) => string) | null
+  /** Free text becomes a tag (strings; with objects only through `createTag`). */
+  freeInput?: boolean
+  /** The text becomes a tag when the field loses the focus. */
+  addOnBlur?: boolean
+  maxTags?: number | null
+  /** The text becomes a tag when it reaches this length. */
+  maxChars?: number | null
+  /** Values of `KeyboardEvent.key` that confirm a tag; default Enter and comma. */
+  confirmKeys?: string[]
+  /** Separator of the values of an <input>. */
+  delimiter?: string
+  /** Splits the value of an <input> in place of `delimiter`. */
+  delimiterRegex?: RegExp | string | null
+  /** The confirm keys keep their normal effect on an empty field. */
+  cancelConfirmKeysOnEmpty?: boolean
+  /** Reaction to a tag already present; default a short highlight. */
+  onTagExists?: ((item: SuperSelectTagItem, tag: HTMLElement) => void) | null
+  trimValue?: boolean
+  allowDuplicates?: boolean
+  /** Characters that split the typed and pasted text, as select2. */
+  tokenSeparators?: string[]
+  /** Splits a pasted text into the texts of the tags. */
+  tokenizer?: ((text: string, separators: string[]) => string[]) | null
+  /** Builds the item of a text, or refuses it with null (select2). */
+  createTag?: ((params: { term: string }) => SuperSelectTagItem | null) | null
+  /** Places a new item in the list (select2); default at the end. */
+  insertTag?: ((items: SuperSelectTagItem[], tag: SuperSelectTagItem) => void) | null
+  /** One tag per line. */
+  block?: boolean
 }
 
 /** An item of `data` or of a remote result, as in select2; other fields are kept. */
@@ -118,7 +171,7 @@ export type SuperSelectAllowList = Record<string, Array<string | RegExp>>
 
 /**
  * Options. The groups `remote`, `tags` and `autocomplete` choose the mode; the content of
- * `tags` and `autocomplete` is defined by the tasks that implement them.
+ * `autocomplete` is defined by the task that implements it.
  */
 export interface SuperSelectOptions {
   /** BCP 47 tag of the interface texts, or 'default' for the language of the runtime. */
@@ -127,7 +180,7 @@ export interface SuperSelectOptions {
   /** Remote search on a <select> (select2); `url` or `transport` is required. */
   remote?: SuperSelectRemoteOptions | null
   /** Tags on an <input> or a <select multiple> (bootstrap-tagsinput). */
-  tags?: boolean | Record<string, unknown> | null
+  tags?: boolean | SuperSelectTagsOptions | null
   /** Suggestions on an <input>, or for the tags (typeahead.js and Bloodhound). */
   autocomplete?: boolean | Record<string, unknown> | null
   /** Text of the button without a choice; default from `labels.noneSelected`. */
@@ -252,6 +305,14 @@ export interface SuperSelectSelectEvent extends Event {
   readonly reason: string
 }
 
+/** `tagAdd`, `tagRemove` (cancelable), `tagAdded` (with `initial` for the tags of the creation), `tagRemoved`. */
+export interface SuperSelectTagEvent extends Event {
+  readonly item: SuperSelectTagItem
+  /** 'keyboard', 'paste', 'blur', 'click', 'api' or 'initial'. */
+  readonly reason: string
+  readonly initial?: boolean
+}
+
 /** `clear` (cancelable) and `cleared`. */
 export interface SuperSelectClearEvent extends Event {
   readonly data: SuperSelectData[]
@@ -304,6 +365,10 @@ export interface SuperSelectEventMap {
   'response.super-select': SuperSelectResponseEvent
   'requestAbort.super-select': Event & { readonly params: SuperSelectQueryParams }
   'requestError.super-select': SuperSelectRequestErrorEvent
+  'tagAdd.super-select': SuperSelectTagEvent
+  'tagAdded.super-select': SuperSelectTagEvent
+  'tagRemove.super-select': SuperSelectTagEvent
+  'tagRemoved.super-select': SuperSelectTagEvent
 }
 
 export type SuperSelectElement = HTMLSelectElement | HTMLInputElement | string
@@ -335,8 +400,19 @@ export class SuperSelect {
   val(): string | string[] | undefined
   /** Chooses a value (a list for a multiple select); emits input, change and changed. */
   val(value: string | number | Array<string | number>): string | string[] | undefined
-  /** The objects of the chosen options, as select2's data(): always a list. */
-  data(): SuperSelectData[] | undefined
+  /** The objects of the chosen options, as select2's data(): always a list; the items of the tags. */
+  data(): SuperSelectData[] | SuperSelectTagItem[] | undefined
+  /** Tags: adds an item (a string with the delimiter adds more tags); true if added. */
+  add(item: SuperSelectTagItem): boolean
+  /** Tags: removes the tag of an item or of a value. */
+  remove(item: SuperSelectTagItem): boolean
+  removeAll(): boolean
+  /** Tags: the items, in order; undefined in the other modes. */
+  items(): SuperSelectTagItem[] | undefined
+  /** Tags: the text input; null in the other modes. */
+  input(): HTMLInputElement | null
+  /** Moves the focus to the button or to the text input of the tags. */
+  focus(): void
   /** Reads again options, groups and state of the <select>; emits `refreshed`. */
   refresh(): boolean
   /** Changes part of the configuration; an invalid one throws and changes nothing. */
