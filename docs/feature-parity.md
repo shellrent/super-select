@@ -206,7 +206,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | Testi in italiano e inglese inclusi, sostituibili con l'opzione `labels` | ✓ | Da fare |
 | Tema chiaro e scuro, variante Bootstrap, RTL | ✓ | Da fare |
 | Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Da fare |
-| Plugin jQuery `superSelect` registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery (modello della #8 di Tick Tock Picker) | ✓ | Da fare |
+| Plugin jQuery `superSelect` nell'adapter facoltativo, registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery; nucleo senza jQuery (modello finale della #8 di Tick Tock Picker) | ✓ | Da fare |
 
 ## Differenze volute
 

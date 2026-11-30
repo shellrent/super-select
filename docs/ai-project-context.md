@@ -53,7 +53,7 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 | Identità | Classe `SuperSelect`, `NAME = 'super-select'`, globale UMD `window.superSelect` |
 | Attributi HTML | `data-super-select` attiva il componente; `data-super-select-*` e `data-super-select-config` (JSON) lo configurano; sulle option `data-super-select-content`, `-subtext`, `-icon`, `-tokens`, `-divider`. Nessun alias degli attributi di bootstrap-select: nel Manager si aggiornano i partial |
 | Eventi | Come Tick Tock Picker: `<evento>.super-select`, payload come proprietà dell'evento, `show`, `hide` e gli eventi "prima" cancellabili. Cathedral, nel Manager, verrà staccata da jQuery (manager-shellrent#6025): non pone vincoli sui nomi |
-| jQuery | Il modello che Tick Tock Picker adotta con la [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8), non il suo adapter separato di oggi: plugin `superSelect` registrato dal nucleo se `window.jQuery` è presente, opt-out `data-super-select-no-jquery`, `registerJQuery($)`, eventi anche ai listener jQuery, nessuna dipendenza |
+| jQuery | Il modello finale della [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8) di Tick Tock Picker (confermato il 2026-11-30, sostituisce la registrazione dentro il nucleo): nucleo senza codice jQuery, con il solo punto di estensione `setEventBridge`; adapter facoltativo `js/jquery.js` (entry `./jquery`, bundle `*.jquery.*`) che registra da solo il plugin `superSelect` se `window.jQuery` è presente, opt-out `data-super-select-no-jquery`, `registerJQuery($)`, eventi anche ai listener jQuery, nessuna dipendenza obbligatoria |
 | Inizializzazione | Il modello della [#24](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/24) di Tick Tock Picker: `init(root)`, automatica al `DOMContentLoaded`, opt-out `data-super-select-no-auto-init`, listener globali alla prima istanza |
 | Posizionamento | Come Tick Tock Picker: Popper (`@popperjs/core`) come peer dependency, bundle UMD `.bundle` che lo include, opzione `container`. L'uso del top layer (Popover API) si valuta nel task del menu |
 | Codice di base | Ripreso da Tick Tock Picker e adattato, senza il codice morto della sua [#7](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/7). Più avanti diventa un pacchetto esterno comune ai due progetti, con un piccolo refactor anche di Tick Tock Picker ([tick-tock-picker#28](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/28)) |
@@ -109,7 +109,7 @@ ogni task ha la sua issue.
 
 1. [#1](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/1) **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
    registro delle istanze, configurazione da JS e da attributi, sanitizer, `ResourceScope`),
-   `init(root)`, registrazione jQuery automatica, Popper; pagina di confronto locale con
+   `init(root)`, adapter jQuery facoltativo, Popper; pagina di confronto locale con
    gli originali.
 2. [#2](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/2) **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
    icone, placeholder, disabilitati; tastiera e ARIA; posizionamento e `windowPadding`.
@@ -129,7 +129,7 @@ ogni task ha la sua issue.
    suggerimenti arrivano con #9.
 9. [#9](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/9) **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
     evidenziazione, hint, selezione obbligata, suggerimenti nella modalità tag.
-10. [#10](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/10) **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
+10. [#10](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/10) **jQuery:** plugin `superSelect` dell'adapter completo per tutte le modalità, provato con jQuery 3.7 e 4, e guida di migrazione dai plugin originali.
 11. [#11](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/11) **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
     contratti in `docs/`, `CHANGELOG.md`.
 12. [#12](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/12) **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
@@ -149,7 +149,8 @@ Vincoli che arrivano da manager-shellrent#6017 e che il componente deve permette
 - **Valore dei tag** inviato come stringa separata da virgole.
 - **Eventi ascoltati da Cathedral** (oggi `hidden.bs.select` e `autocompleteselect`):
   Cathedral verrà staccata da jQuery (manager-shellrent#6025); nel frattempo gli eventi
-  arrivano anche ai listener jQuery grazie alla registrazione automatica.
+  arrivano anche ai listener jQuery se la pagina carica l'adapter (`./jquery` o il bundle
+  `*.jquery.*`), che si registra da solo.
 - **Menu dentro modali, slide panel e filtri delle tabelle**, attivazione sul contenuto
   aggiornato via ajax.
 - **Bootstrap 4 oggi, Bootstrap 5 dopo:** il componente non dipende da nessuno dei due.
