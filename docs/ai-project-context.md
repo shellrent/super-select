@@ -70,6 +70,7 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 | Focus | Pattern combobox "select-only": il focus resta sul bottone, l'option attiva è indicata da `aria-activedescendant`. Con la ricerca (#3) il focus andrà nel campo di ricerca, combobox modificabile |
 | Struttura | La `<select>` viene spostata dentro un contenitore che ne prende il posto; le sue classi di layout passano al contenitore, quelle di un campo nativo no (elenco nel [contratto di interazione](interaction-contract.md#struttura)) |
 | `allowList` | Nome di Bootstrap 5 al posto di `whiteList`; sostituisce la lista predefinita, come in Bootstrap |
+| Liste lunghe (#3) | Il listbox è in `dropdown/list.js`: rendering normale o virtuale con righe di altezza uniforme misurate alla prima apertura, finestra mai più alta della finestra del browser. Nessuna lista virtuale con `size: false`. Nella lista virtuale i gruppi diventano etichette seguite dalle option, senza `role="group"` |
 | Test della logica DOM | jsdom come ambiente Vitest per i soli file che lo dichiarano (`// @vitest-environment jsdom`): la coverage unitaria comprende così anche la logica DOM, mentre layout e input reali restano nelle prove Playwright |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
@@ -139,6 +140,10 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   layer, opzioni di aspetto e posizionamento, eventi e metodi; multipla di base.
   Contratti di [interazione](interaction-contract.md) e del [tema](style-contract.md).
   I test unitari della logica DOM girano in jsdom (devDependency).
+- #3 (ricerca interna e liste lunghe): `liveSearch` con le opzioni dell'originale,
+  normalizzazione di default, token, messaggio senza risultati, annuncio `aria-live`,
+  scorrimento virtuale da 600 option; con 5.000 option l'apertura richiede circa 15 ms su
+  Chromium in locale e il filtro resta sotto la soglia di 100 ms del test.
 - CI verificata su GitLab con la prima pipeline della MR !1 (2026-11-30): `build`, con
   l'accesso al registry, e `test:browser` sui tre motori passano.
 

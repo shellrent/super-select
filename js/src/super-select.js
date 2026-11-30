@@ -2,14 +2,16 @@ import * as Popper from '@popperjs/core'
 import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import { listenOutside, registerComponent } from './data-api.js'
+import ListView from './dropdown/list.js'
 import { flattenOptions, readEntries } from './dropdown/model.js'
 import { isTypeaheadKey, navigate, typeahead } from './dropdown/keyboard.js'
 import { popperOptions } from './dropdown/position.js'
-import { createMenu, createToggle, fillLabel, renderList } from './dropdown/view.js'
+import { createLiveRegion, createMenu, createToggle, fillLabel } from './dropdown/view.js'
 import { captureFocus, restoreFocus } from './util/focus-state.js'
 import { getElement } from './util/index.js'
 import { getLabels, label, validateLabels } from './util/labels.js'
 import { resolveMode } from './util/mode.js'
+import { createMatcher, filterEntries } from './util/search.js'
 import { DefaultAllowlist } from './util/sanitizer.js'
 
 /**
@@ -18,14 +20,14 @@ import { DefaultAllowlist } from './util/sanitizer.js'
 
 const NAME = 'super-select'
 const CLASS_SHOW = 'super-select-show'
-const CLASS_ACTIVE = 'super-select-active'
-const CLASS_SELECTED = 'super-select-selected'
 const CLASS_DISABLED = 'super-select-disabled'
 const CLASS_PLACEHOLDER = 'super-select-placeholder'
 const PLACEHOLDER_ATTRIBUTE = 'data-super-select-placeholder'
 const TYPEAHEAD_RESET = 800
 const MAX_BUTTON_ITEMS = 50
 const MIN_AUTO_ROWS = 3
+// The number of results is announced once the typing pauses.
+const ANNOUNCE_DELAY = 500
 
 // Classes of the <select> that style a native field: they are not copied to the host,
 // whose layout classes (grid, spacing, width) follow the <select> as in bootstrap-select.
@@ -48,9 +50,14 @@ const Default = {
   hideDisabled: false,
   iconBase: '',
   labels: {},
+  liveSearch: false,
+  liveSearchNormalize: true,
+  liveSearchPlaceholder: null,
+  liveSearchStyle: 'contains',
   locale: 'default',
   mobile: false,
   multipleSeparator: ', ',
+  noneResultsText: null,
   noneSelectedText: null,
   remote: null,
   sanitize: true,
@@ -65,6 +72,7 @@ const Default = {
   tags: null,
   tickIcon: null,
   title: null,
+  virtualScroll: 600,
   width: false,
   windowPadding: 0
 }
@@ -80,9 +88,14 @@ const DefaultType = {
   hideDisabled: 'boolean',
   iconBase: 'string',
   labels: 'object',
+  liveSearch: 'boolean',
+  liveSearchNormalize: 'boolean',
+  liveSearchPlaceholder: '(null|string)',
+  liveSearchStyle: 'string',
   locale: 'string',
   mobile: 'boolean',
   multipleSeparator: 'string',
+  noneResultsText: '(null|string)',
   noneSelectedText: '(null|string)',
   remote: '(null|boolean|object)',
   sanitize: 'boolean',
@@ -97,6 +110,7 @@ const DefaultType = {
   tags: '(null|boolean|object)',
   tickIcon: '(null|string)',
   title: '(null|string)',
+  virtualScroll: '(number|boolean)',
   width: '(boolean|string)',
   windowPadding: '(number|array)'
 }
@@ -172,6 +186,8 @@ class SuperSelect extends BaseComponent {
     this._setShown(true)
     this._resizePopup()
     this._createPopper()
+    // With the live search the focus moves to the search field (#3).
+    this._search?.focus({ preventScroll: true })
     this._setActive(this._initialActive(), { scroll: 'center' })
     this._trigger('shown', { relatedTarget: this._toggle, reason })
     return true
@@ -188,8 +204,10 @@ class SuperSelect extends BaseComponent {
     }
     this._popper?.destroy()
     this._popper = null
+    const searchHadFocus = this._search && this._search === document.activeElement
     this._setShown(false)
-    if (['select', 'escape', 'close', 'toggle'].includes(reason) && !this._mobileActive) {
+    this._clearSearch()
+    if ((searchHadFocus || ['select', 'escape', 'close', 'toggle'].includes(reason)) && !this._mobileActive) {
       this._toggle.focus()
     }
     this._trigger('hidden', { relatedTarget: this._toggle, reason })
@@ -214,6 +232,7 @@ class SuperSelect extends BaseComponent {
   dispose() {
     openInstances.delete(this)
     clearTimeout(this._typeaheadTimer)
+    clearTimeout(this._announceTimer)
     super.dispose()
   }
 
@@ -225,6 +244,8 @@ class SuperSelect extends BaseComponent {
     if (![false, 'static', 'dynamic'].includes(display)) invalid('display', 'false, "static" or "dynamic"')
     if (![true, false, 'auto'].includes(dropdownAlignRight)) invalid('dropdownAlignRight', 'true, false or "auto"')
     if (width === true) invalid('width', 'false, "auto", "fit" or a CSS width')
+    if (!['contains', 'startsWith'].includes(config.liveSearchStyle)) invalid('liveSearchStyle', '"contains" or "startsWith"')
+    if (typeof config.virtualScroll === 'number' && !(Number.isInteger(config.virtualScroll) && config.virtualScroll > 0)) invalid('virtualScroll', 'true, false or a positive integer')
     if (Array.isArray(config.windowPadding) && (config.windowPadding.length > 4 || config.windowPadding.some(side => typeof side !== 'number'))) {
       invalid('windowPadding', 'a number or an array of up to four numbers')
     }
@@ -322,10 +343,14 @@ class SuperSelect extends BaseComponent {
     this._menu.classList.toggle('super-select-size-auto', this._config.size === 'auto')
     this._menu.classList.toggle('super-select-show-tick', this._source.multiple || this._config.showTick)
     this._listbox = this._menu.querySelector('[role="listbox"]')
+    this._search = this._menu.querySelector('.super-select-search-input')
+    this._noResults = this._menu.querySelector('.super-select-no-results')
     this._entries = readEntries(this._source, { hideDisabled: this._config.hideDisabled, skip: this._placeholderOption })
     this._options = flattenOptions(this._entries)
-    this._optionNodes = renderList(this._listbox, this._entries, this._config, this._ids)
-    this._element.append(this._toggle, this._menu)
+    this._list = new ListView(this._listbox, { config: this._config, ids: this._ids, total: this._options.length })
+    this._list.render(this._entries)
+    this._live = this._config.liveSearch ? createLiveRegion() : null
+    this._element.append(...[this._toggle, this._menu, this._live].filter(Boolean))
   }
 
   // The host takes the place of the <select> the first time and keeps it inside,
@@ -430,16 +455,20 @@ class SuperSelect extends BaseComponent {
     this._listen(this._toggle, `keyup${EVENT_KEY}`, event => {
       if (event.key === ' ') event.preventDefault()
     })
-    // The focus stays on the button: clicks in the menu must not move it.
+    // The focus stays on the button, or on the search field: clicks in the menu must not move it.
     this._listen(this._menu, `mousedown${EVENT_KEY}`, event => {
-      if (event.button === 0) event.preventDefault()
+      if (event.button === 0 && event.target !== this._search) event.preventDefault()
     })
     this._listen(this._menu, `click${EVENT_KEY}`, event => this._handleMenuClick(event))
     this._listen(this._listbox, `mousemove${EVENT_KEY}`, event => {
-      const node = event.target.closest?.('[role="option"]')
-      const position = this._optionNodes.indexOf(node)
-      if (position !== -1 && position !== this._active && !this._options[position].disabled) this._setActive(position)
+      const position = this._positionOf(event.target)
+      if (position !== -1 && position !== this._active && !this._options[position].disabled) this._setActive(position, { scroll: false })
     })
+    this._scope.listenNative(this._listbox, 'scroll', () => this._list.update(), { passive: true })
+    if (this._search) {
+      this._listen(this._search, `input${EVENT_KEY}`, () => this._filter())
+      this._listen(this._search, `keydown${EVENT_KEY}`, event => this._handleSearchKeydown(event))
+    }
     this._scope.listenNative(this._source, 'change', () => this._handleChange())
     this._scope.listenNative(this._source, 'focus', () => {
       if (!this._mobileActive) this._toggle.focus()
@@ -451,13 +480,26 @@ class SuperSelect extends BaseComponent {
       this.hide('close')
       return
     }
-    const node = event.target.closest('[role="option"]')
-    const position = this._optionNodes.indexOf(node)
+    if (event.target === this._search) {
+      return
+    }
+    const position = this._positionOf(event.target)
     if (position !== -1 && !this._options[position].disabled) {
       this._choose(position, 'select')
     } else {
-      this._toggle.focus()
+      this._focusOwner().focus()
     }
+  }
+
+  // The position of the option that contains a node, or -1.
+  _positionOf(target) {
+    const node = target.closest?.('[role="option"]')
+    return node && this._listbox.contains(node) ? Number(node.getAttribute('data-super-select-position')) : -1
+  }
+
+  // The element with the focus while the menu is open: the search field or the button.
+  _focusOwner() {
+    return this._search && this._isShown() ? this._search : this._toggle
   }
 
   _handleKeydown(event) {
@@ -470,11 +512,17 @@ class SuperSelect extends BaseComponent {
       if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Enter', ' '].includes(key)) {
         event.preventDefault()
         if (this.show('keyboard') && (key === 'Home' || key === 'End')) {
-          this._setActive(navigate(this._enabled(), this._active, key))
+          this._setActive(this._navigate(key))
         }
       } else if (isTypeaheadKey(event) && this.show('keyboard')) {
         event.preventDefault()
-        this._typeaheadKey(key)
+        if (this._search) {
+          // The first character starts the search, as typing it in the field.
+          this._search.value = key
+          this._filter()
+        } else {
+          this._typeaheadKey(key)
+        }
       }
       return
     }
@@ -493,13 +541,52 @@ class SuperSelect extends BaseComponent {
     } else if (key === 'Enter' || (key === ' ' && !this._typeahead)) {
       event.preventDefault()
       if (this._active !== -1) this._choose(this._active, 'select')
-    } else if (navigate(this._enabled(), this._active, key) !== null) {
+    } else if (this._navigate(key) !== null) {
       event.preventDefault()
-      this._setActive(navigate(this._enabled(), this._active, key))
+      this._setActive(this._navigate(key))
     } else if (isTypeaheadKey(event)) {
       event.preventDefault()
       this._typeaheadKey(key)
     }
+  }
+
+  // Keys in the search field: the field keeps the focus and the text keys, the arrows and
+  // the page keys move the active option (#3).
+  _handleSearchKeydown(event) {
+    const { key } = event
+    if (key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      this.hide('escape')
+    } else if (key === 'Tab') {
+      if (this._config.selectOnTab && this._active !== -1) this._choose(this._active, 'tab', { close: false })
+      // The focus goes back to the button, and the Tab continues from there.
+      this.hide('tab')
+    } else if (key === 'Enter') {
+      event.preventDefault()
+      if (this._active !== -1) this._choose(this._active, 'select')
+    } else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(key) && !event.altKey) {
+      event.preventDefault()
+      const position = this._navigate(key)
+      if (position !== null) this._setActive(position)
+    } else if (key === 'ArrowUp' && event.altKey) {
+      event.preventDefault()
+      if (this._active !== -1) this._choose(this._active, 'select')
+      else this.hide('select')
+    }
+  }
+
+  // The visible options and whether each one can become active.
+  _visible() {
+    const positions = this._list.positions
+    return { positions, enabled: positions.map(position => !this._options[position].disabled) }
+  }
+
+  // The position after a navigation key among the visible options, or null.
+  _navigate(key) {
+    const { positions, enabled } = this._visible()
+    const index = navigate(enabled, positions.indexOf(this._active), key)
+    return index === null ? null : (positions[index] ?? -1)
   }
 
   _typeaheadKey(key) {
@@ -508,45 +595,71 @@ class SuperSelect extends BaseComponent {
     this._typeaheadTimer = setTimeout(() => {
       this._typeahead = ''
     }, TYPEAHEAD_RESET)
-    const position = typeahead(this._options.map(option => option.text), this._enabled(), this._typeahead, this._active)
-    if (position !== -1) this._setActive(position)
-  }
-
-  _enabled() {
-    return this._options.map(option => !option.disabled)
+    const { positions, enabled } = this._visible()
+    const index = typeahead(positions.map(position => this._options[position].text), enabled, this._typeahead, positions.indexOf(this._active))
+    if (index !== -1) this._setActive(positions[index])
   }
 
   // The active option at opening: the selected one, otherwise the first enabled one.
   _initialActive() {
-    const selected = this._options.findIndex(option => option.option.selected && !option.disabled)
-    return selected === -1 ? this._enabled().indexOf(true) : selected
+    const { positions, enabled } = this._visible()
+    const selected = positions.find(position => this._options[position].option.selected && !this._options[position].disabled)
+    return selected ?? positions[enabled.indexOf(true)] ?? -1
   }
 
+  // The active option, shown in the listbox and referenced by aria-activedescendant on
+  // the element with the focus.
   _setActive(position, { scroll = 'nearest' } = {}) {
-    this._optionNodes[this._active]?.classList.remove(CLASS_ACTIVE)
     this._active = position
-    const node = this._optionNodes[position]
-    if (!node) {
-      this._toggle.removeAttribute('aria-activedescendant')
-      return
+    this._list.setActive(position)
+    const node = position === -1 ? null : (scroll ? this._list.reveal(position, scroll) : this._list.node(position))
+    for (const owner of [this._toggle, this._search].filter(Boolean)) {
+      if (node && owner === this._focusOwner()) owner.setAttribute('aria-activedescendant', node.id)
+      else owner.removeAttribute('aria-activedescendant')
     }
-    node.classList.add(CLASS_ACTIVE)
-    this._toggle.setAttribute('aria-activedescendant', node.id)
-    this._scrollIntoView(node, scroll)
   }
 
-  // Scrolls the listbox only, never the page.
-  _scrollIntoView(node, block) {
-    const listbox = this._listbox
-    const box = listbox.getBoundingClientRect()
-    const rect = node.getBoundingClientRect()
-    const top = rect.top - box.top + listbox.scrollTop
-    if (block === 'center') {
-      listbox.scrollTop = top - ((listbox.clientHeight - rect.height) / 2)
-    } else if (rect.top < box.top) {
-      listbox.scrollTop = top
-    } else if (rect.bottom > box.top + listbox.clientHeight) {
-      listbox.scrollTop = top + rect.height - listbox.clientHeight
+  // Filters the options with the text of the search field, as bootstrap-select's live
+  // search: the first enabled result becomes active, the number of results is announced.
+  _filter() {
+    const query = this._search.value
+    const matches = createMatcher(query, { style: this._config.liveSearchStyle, normalize: this._config.liveSearchNormalize })
+    this._list.render(query.trim() ? filterEntries(this._entries, matches) : this._entries)
+    const { positions, enabled } = this._visible()
+    this._setActive(positions[enabled.indexOf(true)] ?? -1)
+    const empty = query.trim() !== '' && positions.length === 0
+    this._noResults.hidden = !empty
+    this._noResults.textContent = empty ? this._noResultsText(query) : ''
+    this._popper?.update()
+    this._announce(empty ? this._noResults.textContent : this._resultsText(positions.length))
+  }
+
+  _noResultsText(query) {
+    const quoted = `"${query.trim()}"`
+    return this._label('noneResults', 'noneResultsText').replaceAll('{0}', quoted).replaceAll('{query}', quoted)
+  }
+
+  _resultsText(count) {
+    return count === 1 ? this._label('resultsOne') : this._label('results').replaceAll('{count}', String(count))
+  }
+
+  // One announcement when the typing pauses, not one per key.
+  _announce(text) {
+    clearTimeout(this._announceTimer)
+    this._announceTimer = setTimeout(() => {
+      if (this._live) this._live.textContent = text
+    }, ANNOUNCE_DELAY)
+  }
+
+  // The search starts empty at every opening, as in bootstrap-select.
+  _clearSearch() {
+    if (!this._search) return
+    clearTimeout(this._announceTimer)
+    this._live.textContent = ''
+    this._noResults.hidden = true
+    if (this._search.value) {
+      this._search.value = ''
+      this._list.render(this._entries)
     }
   }
 
@@ -588,12 +701,7 @@ class SuperSelect extends BaseComponent {
   }
 
   _syncOptions() {
-    for (const [position, entry] of this._options.entries()) {
-      const selected = entry.option.selected
-      const node = this._optionNodes[position]
-      node.classList.toggle(CLASS_SELECTED, selected)
-      node.setAttribute('aria-selected', String(selected))
-    }
+    this._list.sync(this._options)
   }
 
   // The text of the button, as bootstrap-select's render(): the chosen options (their
@@ -634,6 +742,7 @@ class SuperSelect extends BaseComponent {
     this._hostState.className(CLASS_SHOW, shown)
     this._menu.classList.toggle(CLASS_SHOW, shown)
     this._toggle.setAttribute('aria-expanded', String(shown))
+    this._search?.setAttribute('aria-expanded', String(shown))
     if (shown) {
       openInstances.add(this)
       if (this._usesTopLayer()) this._menu.showPopover()
@@ -662,13 +771,15 @@ class SuperSelect extends BaseComponent {
     style.removeProperty('--super-select-menu-available-height')
     style.removeProperty('--super-select-listbox-max-height')
     style.removeProperty('--super-select-listbox-min-height')
-    const row = this._optionNodes.find(node => node.offsetHeight)?.offsetHeight
-    if (!row) return
-    if (Number.isInteger(size) && this._options.length > size) {
-      style.setProperty('--super-select-listbox-max-height', `${row * size}px`)
-    } else if (size === 'auto' && this._options.length > MIN_AUTO_ROWS) {
-      style.setProperty('--super-select-listbox-min-height', `${row * MIN_AUTO_ROWS}px`)
+    const row = this._list.rowHeight()
+    if (row) {
+      if (Number.isInteger(size) && this._options.length > size) {
+        style.setProperty('--super-select-listbox-max-height', `${row * size}px`)
+      } else if (size === 'auto' && this._options.length > MIN_AUTO_ROWS) {
+        style.setProperty('--super-select-listbox-min-height', `${row * MIN_AUTO_ROWS}px`)
+      }
     }
+    this._list.update()
     this._popper?.update()
   }
 

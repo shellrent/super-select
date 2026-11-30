@@ -53,6 +53,9 @@
   --#{$prefix}header-padding-x: #{$dropdown-header-padding-x};
   --#{$prefix}header-color: #{$dropdown-header-color};
   --#{$prefix}close-icon: #{escape-svg($dropdown-close-icon)};
+  --#{$prefix}search-padding-y: #{$dropdown-search-padding-y};
+  --#{$prefix}search-padding-x: #{$dropdown-search-padding-x};
+  --#{$prefix}no-results-color: #{$dropdown-no-results-color};
   // scss-docs-end dropdown-css-vars
 }
 
@@ -280,9 +283,62 @@
     background-color: transparent;
   }
 
-  .super-select-group & {
+  .super-select-group &,
+  &.super-select-option-in-group {
     padding-inline-start: calc(var(--#{$prefix}option-padding-x) + var(--#{$prefix}option-group-indent));
   }
+}
+
+// Live search (#3): the field at the top of the menu, the message without results and
+// the announcement of the results for screen readers.
+.super-select-search {
+  padding: var(--#{$prefix}search-padding-y) var(--#{$prefix}search-padding-x);
+  margin-block-end: var(--#{$prefix}search-padding-y);
+}
+
+.super-select-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: calc(var(--#{$prefix}toggle-padding-y) * .75) calc(var(--#{$prefix}toggle-padding-x) * .75);
+  margin: 0;
+  font: inherit;
+  color: var(--#{$prefix}toggle-color);
+  background-color: var(--#{$prefix}toggle-bg);
+  border: var(--#{$prefix}toggle-border-width) solid var(--#{$prefix}toggle-border-color);
+  border-radius: var(--#{$prefix}toggle-border-radius);
+
+  &:focus {
+    border-color: var(--#{$prefix}toggle-focus-border-color);
+    outline: 0;
+    box-shadow: var(--#{$prefix}toggle-focus-box-shadow);
+  }
+}
+
+.super-select-no-results {
+  padding: var(--#{$prefix}option-padding-y) var(--#{$prefix}option-padding-x);
+  color: var(--#{$prefix}no-results-color);
+  white-space: nowrap;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.super-select-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+// Virtual list: the spacers stand for the rows that are not drawn.
+.super-select-spacer {
+  flex: none;
 }
 
 .super-select-option-label {

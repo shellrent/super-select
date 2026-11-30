@@ -33,6 +33,25 @@
             <option value="au">Australia</option>
           </optgroup>
         </select>
+        <label for="dropdown-search">Città, con ricerca e parole chiave</label>
+        <select id="dropdown-search" name="city" data-super-select data-super-select-live-search data-super-select-live-search-placeholder="Cerca una città">
+          <optgroup label="Nord">
+            <option data-super-select-tokens="lombardia mi">Milano</option>
+            <option data-super-select-tokens="piemonte to">Torino</option>
+            <option data-super-select-tokens="veneto ve" data-super-select-subtext="VE">Venezia</option>
+          </optgroup>
+          <optgroup label="Centro">
+            <option data-super-select-tokens="lazio capitale">Roma</option>
+            <option data-super-select-tokens="toscana fi">Firenze</option>
+            <option data-super-select-tokens="umbria pg">Città di Castello</option>
+          </optgroup>
+          <optgroup label="Sud">
+            <option data-super-select-tokens="campania na">Napoli</option>
+            <option data-super-select-tokens="sicilia pa">Palermo</option>
+          </optgroup>
+        </select>
+        <label for="dropdown-long">Lista lunga (5.000 option, scorrimento virtuale)</label>
+        <select id="dropdown-long" name="long" data-super-select data-super-select-live-search data-long-list></select>
         <label for="dropdown-options">Servizio, con spunta, intestazione e 4 righe visibili</label>
         <select id="dropdown-options" name="service" data-super-select data-super-select-show-tick data-super-select-header="Servizi" data-super-select-size="4">
           <option value="">Nessun servizio</option>

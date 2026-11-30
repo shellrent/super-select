@@ -13,6 +13,11 @@ export interface SuperSelectLabels {
   deselectAll: string
   done: string
   close: string
+  /** Accessible name of the search field. */
+  search: string
+  resultsOne: string
+  /** `{count}` is the number of results. */
+  results: string
 }
 
 /** Elements and attributes allowed in the HTML of the options, as in Bootstrap. */
@@ -72,6 +77,16 @@ export interface SuperSelectOptions {
   mobile?: boolean
   /** Tab chooses the active option before leaving the field. */
   selectOnTab?: boolean
+  /** Search field at the top of the menu. */
+  liveSearch?: boolean
+  liveSearchPlaceholder?: string | null
+  /** Compares without accents (default true). */
+  liveSearchNormalize?: boolean
+  liveSearchStyle?: 'contains' | 'startsWith'
+  /** Message without results; `{0}` (or `{query}`) is the searched text. Default from `labels.noneResults`. */
+  noneResultsText?: string | null
+  /** Draws only the visible rows from this number of options; true always, false never. */
+  virtualScroll?: number | boolean
   /** Separator of the chosen options of a multiple select on the button. */
   multipleSeparator?: string
   /** Sanitizes the HTML of the options (only from JavaScript). */

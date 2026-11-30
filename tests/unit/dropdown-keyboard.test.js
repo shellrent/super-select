@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { firstEnabled, isTypeaheadKey, lastEnabled, navigate, nextEnabled, pageEnabled, typeahead } from '../../js/src/dropdown/keyboard.js'
-import { foldText, startsWithText } from '../../js/src/util/search.js'
+import { createMatcher, filterEntries, foldText, searchTexts, startsWithText } from '../../js/src/util/search.js'
 
 // Positions 0-6: the options in visual order; false = disabled.
 const enabled = [false, true, true, false, true, true, false]
@@ -67,5 +67,43 @@ describe('text comparison', () => {
     expect(foldText(null)).toBe('')
     expect(startsWithText('  Perù', 'peru')).toBe(true)
     expect(startsWithText('Perù', 'peru', { accents: true })).toBe(false)
+  })
+})
+
+describe('live search', () => {
+  const entry = (text, extra = {}) => ({ type: 'option', text, ...extra })
+
+  it('searches the text, the HTML without tags, the subtext and every token, not the group', () => {
+    expect(searchTexts(entry('Italia', { subtext: 'IT', tokens: 'roma  milano' }))).toEqual(['Italia', 'IT', 'roma', 'milano'])
+    expect(searchTexts(entry('Francia', { content: '<b>Francia</b> <small>FR</small>' }))).toEqual(['Francia FR'])
+    expect(searchTexts(entry(''))).toEqual([])
+  })
+
+  it('finds the query anywhere or at the start, without case and, by default, without accents', () => {
+    const città = entry('Città di Castello', { tokens: 'umbria perugia', subtext: 'PG' })
+    const find = (query, options) => createMatcher(query, options)(città)
+    expect([find('CASTELLO'), find('citta'), find('città'), find('pg'), find('rugia')]).toEqual([true, true, true, true, true])
+    expect([find('citta', { normalize: false }), find('città', { normalize: false })]).toEqual([false, true])
+    expect([find('castello', { style: 'startsWith' }), find('citt', { style: 'startsWith' }), find('peru', { style: 'startsWith' }), find('umb', { style: 'startsWith' })])
+      .toEqual([false, true, true, true])
+    expect([find(''), find('   '), find('xyz')]).toEqual([true, true, false])
+    expect(città.searchFolded).toEqual(['citta di castello', 'pg', 'umbria', 'perugia'])
+  })
+
+  it('keeps the groups with matches and the dividers between the remaining entries', () => {
+    const divider = { type: 'divider' }
+    const entries = [
+      entry('Alfa'), divider,
+      { type: 'group', label: 'G1', options: [entry('Beta'), divider, entry('Gamma')] }, divider,
+      { type: 'group', label: 'G2', options: [entry('Delta')] }, divider,
+      entry('Epsilon')
+    ]
+    const shape = list => list.map(item => item.type === 'group' ? [item.label, shape(item.options)] : item.text ?? '-')
+    const search = query => shape(filterEntries(entries, createMatcher(query)))
+    expect(search('')).toEqual(['Alfa', '-', ['G1', ['Beta', '-', 'Gamma']], '-', ['G2', ['Delta']], '-', 'Epsilon'])
+    expect(search('a')).toEqual(['Alfa', '-', ['G1', ['Beta', '-', 'Gamma']], '-', ['G2', ['Delta']]])
+    expect(search('gam')).toEqual([['G1', ['Gamma']]])
+    expect(search('lon')).toEqual(['Epsilon'])
+    expect(search('zz')).toEqual([])
   })
 })

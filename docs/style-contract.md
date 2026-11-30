@@ -39,6 +39,9 @@ che serve alla tendina (#2).
 | `super-select-option`, `super-select-option-label`, `super-select-active`, `super-select-selected` | Option, etichetta, attiva, scelta |
 | `super-select-group`, `super-select-group-label`, `super-select-divider` | Gruppo, etichetta del gruppo, separatore |
 | `super-select-text`, `super-select-subtext`, `super-select-icon`, `super-select-tick` | Testo, sottotesto, icona, spunta |
+| `super-select-search`, `super-select-search-input` | Ricerca interna (#3) |
+| `super-select-no-results`, `super-select-live` | Messaggio senza risultati; regione dell'annuncio, nascosta alla vista |
+| `super-select-spacer`, `super-select-option-in-group` | Spaziatori e option di un gruppo nella lista virtuale |
 
 Con `style` si aggiungono classi al bottone; con `iconBase` e `tickIcon` le icone usano
 classi di un font di icone, al posto della spunta SVG del tema.
@@ -58,6 +61,7 @@ antenato.
 - **Testi secondari:** `--super-select-subtext-color`, `-subtext-active-color`, `-subtext-font-size`.
 - **Gruppi e separatori:** `--super-select-group-label-color`, `-group-label-font-size`, `-group-label-padding-y`, `--super-select-divider-margin-y`, `-divider-color`.
 - **Spunta e intestazione:** `--super-select-tick-size`, `-tick-icon`, `--super-select-header-padding-y`, `-header-padding-x`, `-header-color`, `--super-select-close-icon`.
+- **Ricerca:** `--super-select-search-padding-y`, `-search-padding-x`, `--super-select-no-results-color`. Il campo usa i colori, il bordo e l'anello di focus del bottone.
 
 Token scritti dal componente, da non impostare a mano:
 

@@ -74,6 +74,22 @@ export const createMenu = (ids, config, labels) => {
     header.append(title, close)
     menu.append(header)
   }
+  if (config.liveSearch) {
+    // The search field: an editable combobox that controls the listbox (#3).
+    const search = element('div', 'super-select-search')
+    search.append(element('input', 'super-select-search-input', {
+      type: 'search',
+      autocomplete: 'off',
+      spellcheck: 'false',
+      role: 'combobox',
+      'aria-autocomplete': 'list',
+      'aria-expanded': 'false',
+      'aria-controls': ids.listbox,
+      'aria-label': labels.search,
+      placeholder: config.liveSearchPlaceholder
+    }))
+    menu.append(search)
+  }
   menu.append(element('div', 'super-select-listbox', {
     id: ids.listbox,
     role: 'listbox',
@@ -82,61 +98,72 @@ export const createMenu = (ids, config, labels) => {
     'aria-label': ids.labelledBy ? null : ids.label,
     'aria-multiselectable': ids.multiple ? 'true' : null
   }))
+  if (config.liveSearch) menu.append(element('div', 'super-select-no-results', { hidden: true }))
   return menu
 }
 
-const optionNode = (entry, config, ids) => {
+/** A polite live region, visually hidden, for the number of results of the search. */
+export const createLiveRegion = () => element('div', 'super-select-live', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' })
+
+/** An option of the listbox, with its position among the options of the menu. */
+export const createOptionNode = (entry, config, ids) => {
   const node = element('div', ['super-select-option', ...classes(entry.className)].join(' '), {
     id: `${ids.option}${entry.index}`,
     role: 'option',
-    'aria-selected': 'false',
+    'aria-selected': String(Boolean(entry.option?.selected)),
     'aria-disabled': entry.disabled ? 'true' : null,
     // The text of the option, never its HTML, gives the accessible name.
     'aria-label': entry.content ? entry.text : null,
     style: entry.style,
-    'data-super-select-index': entry.index
+    'data-super-select-index': entry.index,
+    'data-super-select-position': entry.position
   })
   if (entry.disabled) node.classList.add('super-select-disabled')
+  if (entry.option?.selected) node.classList.add('super-select-selected')
   const label = element('span', 'super-select-option-label')
   fillLabel(label, entry, config, { showIcon: config.showIcon })
   node.append(label, tick(config))
   return node
 }
 
-const dividerNode = () => element('div', 'super-select-divider', { role: 'separator' })
+export const createDivider = () => element('div', 'super-select-divider', { role: 'separator' })
+
+/** The label of a group, referenced by the group or, in a virtual list, standing alone. */
+export const createGroupLabel = (entry, config, ids) => {
+  const label = element('div', 'super-select-group-label', { id: `${ids.group}${entry.id}`, role: 'presentation' })
+  fillLabel(label, { text: entry.label, icon: entry.icon, subtext: entry.subtext }, config, { html: false, showIcon: config.showIcon })
+  return label
+}
 
 /**
- * Fills the listbox with the entries. Returns the option nodes in visual order, which
- * the keyboard navigation and the selection use.
+ * Fills the listbox with every entry, groups nested in `role="group"`. Returns the option
+ * nodes in visual order.
  */
 export const renderList = (listbox, entries, config, ids) => {
   const nodes = []
   const fragment = document.createDocumentFragment()
   for (const entry of entries) {
     if (entry.type === 'divider') {
-      fragment.append(dividerNode())
+      fragment.append(createDivider())
     } else if (entry.type === 'group') {
-      const labelId = `${ids.group}${entry.id}`
       const group = element('div', ['super-select-group', ...classes(entry.className)].join(' '), {
         role: 'group',
-        'aria-labelledby': labelId,
+        'aria-labelledby': `${ids.group}${entry.id}`,
         'aria-disabled': entry.disabled ? 'true' : null
       })
-      const label = element('div', 'super-select-group-label', { id: labelId, role: 'presentation' })
-      fillLabel(label, { text: entry.label, icon: entry.icon, subtext: entry.subtext }, config, { html: false, showIcon: config.showIcon })
-      group.append(label)
+      group.append(createGroupLabel(entry, config, ids))
       for (const child of entry.options) {
         if (child.type === 'divider') {
-          group.append(dividerNode())
+          group.append(createDivider())
         } else {
-          const node = optionNode(child, config, ids)
+          const node = createOptionNode(child, config, ids)
           nodes.push(node)
           group.append(node)
         }
       }
       fragment.append(group)
     } else {
-      const node = optionNode(entry, config, ids)
+      const node = createOptionNode(entry, config, ids)
       nodes.push(node)
       fragment.append(node)
     }
