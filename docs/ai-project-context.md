@@ -64,31 +64,57 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
-controlla la loro evoluzione prima di riprendere una parte comune.
+controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
+#8 e #24 sono chiuse e il loro modello è il codice di `main`; resta aperta la #28.
+
+### Codice di base ripreso da Tick Tock Picker
+
+Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al namespace
+`super-select`. Differenze da riportare nel pacchetto comune (tick-tock-picker#28):
+
+- `DATA_KEY` è il solo `NAME` (`super-select`), non `<prefisso>.<NAME>`: prefisso e nome
+  coincidono, così gli eventi sono `<evento>.super-select`.
+- `BaseComponent#_renderView` chiama `_focustrap?.activate()`: Super Select tiene il focus
+  sul proprio controllo (combobox ARIA) e non usa una focus trap.
+- `util/focus-state.js` è generico (id, `data-super-select-focus-key` o posizione tra i
+  controlli), al posto della versione con celle del calendario e rulli degli orari.
+- `util/labels.js` ha i testi di Super Select e non ha `formatDuration`; `validateLabels`
+  verifica anche `locale`.
+- Da `util/index.js` restano solo le funzioni usate (`getElement`, `getUID`, `isDisabled`,
+  `isElement`, `isVisible`, `toType`); `focustrap.js` e le utilità di date e orari non
+  sono copiati.
+- `data-api.js` è scritto per un solo componente attivato da `data-super-select`, con la
+  stessa struttura di quello di Tick Tock Picker.
+- Comportamento conservato e documentato nel contratto: un JSON non leggibile in
+  `data-super-select-config` viene ignorato senza errori; l'attributo vuoto vale `null`.
 
 ## Mappa dei sorgenti
 
 | Percorso | Contenuto |
 | --- | --- |
-| `js/index.esm.js` | Entry point ESM/CommonJS, solo export nominati (oggi `VERSION`) |
+| `js/index.esm.js` | Entry point ESM/CommonJS: `SuperSelect`, `init`, `VERSION`; avvia l'inizializzazione automatica |
 | `js/index.umd.js` | Entry point UMD, oggetto `window.superSelect` |
+| `js/jquery.js`, `js/index.jquery.umd.js` | Adapter jQuery facoltativo (`registerJQuery`) e bundle `window.superSelectJQuery` |
+| `js/src/super-select.js` | Classe `SuperSelect`: default, tipi, validazione, modalità; la vista arriva con #2 |
+| `js/src/data-api.js` | `init(root)`, inizializzazione automatica, listener globali alla prima istanza |
+| `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`) e `util/labels.js` (testi) |
 | `js/src/version.js` | Versione da `package.json` |
-| `js/src/` | Componente, `dom/` e `util/` (da creare, sul modello di Tick Tock Picker) |
 | `types/` | Dichiarazioni TypeScript scritte a mano, copiate in `dist/types/` dalla build |
 | `scss/super-select.scss`, `.rtl.scss` | Entry point del tema |
 | `scss/_variables.scss` | Default Sass e fallback dei token |
 | `scss/_base.scss` | Normalizzazione dei soli elementi con namespace e attributo del tema |
 | `scss/themes/bootstrap/` | Variante con palette ispirata a Bootstrap |
 | `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
-| `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser |
+| `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI) |
 | `tests/unit/`, `tests/browser/` | Test Vitest e Playwright |
 
 ## Stato corrente
 
 - Repository inizializzato: strumenti, build, tema base, pagina di prova, CI e documentazione.
-- Verificato in locale: `npm run lint`, `npm test`, `npm run build` e le prove Playwright
-  sui tre motori passano; `npm run originals` scarica i quattro pacchetti.
-- Il componente non esiste ancora; nessuna versione pubblicata. Piano completo nelle issue #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (sospesa finché i browser non supportano la select personalizzabile).
+- #1 (fondamenta): codice di base, classe `SuperSelect` senza interfaccia, configurazione,
+  modalità, testi, `init(root)`, adapter jQuery, build con Popper e bundle, pagina di
+  confronto con gli originali, [contratto del componente](component-contract.md).
+  Nessuna versione pubblicata. Piano completo nelle issue #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (sospesa finché i browser non supportano la select personalizzabile).
 - La CI non è ancora stata eseguita su GitLab: alla prima pipeline verificare il job
   `build` (accesso al registry) e la matrice `test:browser`.
 

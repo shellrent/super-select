@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <title>jQuery loaded after the adapter</title>
+    <link rel="icon" href="data:,">
+    <!-- The adapter runs while the document is still loading, before jQuery exists. -->
+    <script src="/dist/js/super-select.jquery.bundle.min.js"></script>
+  </head>
+  <body>
+    <main id="app"><select id="field" data-super-select></select></main>
+    <script>window.pluginBeforejQuery = Boolean(window.jQuery)</script>
+    <script src="/node_modules/jquery/dist/jquery.js"></script>
+    <script>window.pluginWhenjQueryArrives = typeof window.jQuery.fn.superSelect</script>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import Config from '../../js/src/util/config.js'
+import Data from '../../js/src/dom/data.js'
+import Manipulator from '../../js/src/dom/manipulator.js'
+import SuperSelect from '../../js/src/super-select.js'
+
+// A minimal element for the markup readers, without a DOM.
+const element = (attributes = {}, { localName = 'select', multiple = false, type } = {}) => {
+  const dataset = {}
+  for (const [name, value] of Object.entries(attributes)) {
+    dataset[name.replace(/^data-/, '').replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = value
+  }
+  return { nodeType: 1, localName, multiple, type, dataset, getAttribute: name => attributes[name] ?? null }
+}
+
+// The configuration of a SuperSelect on that element, as the constructor computes it.
+const configOf = (source, config) => Object.assign(Object.create(SuperSelect.prototype), { _source: source })._getConfig(config)
+
+class Sample extends Config {
+  static get Default() { return { format: null, name: null, required: true } }
+  static get DefaultType() { return { format: '(string|null)', name: '(string|null)', required: 'boolean' } }
+  static get NAME() { return 'sample' }
+}
+
+describe('configuration', () => {
+  it('merges defaults, JSON in data-super-select-config, single attributes and JavaScript, in this order', () => {
+    const source = element({
+      'data-super-select': '',
+      'data-super-select-config': '{"locale":"en-US","labels":{"done":"Da JSON"},"tags":null}',
+      'data-super-select-locale': 'it-IT'
+    })
+    expect(configOf(source)).toEqual({ ...SuperSelect.Default, locale: 'it-IT', labels: { done: 'Da JSON' } })
+    expect(configOf(source, { locale: 'fr-FR', labels: {} })).toEqual({ ...SuperSelect.Default, locale: 'fr-FR' })
+    // The activation attribute is not an option.
+    expect(Manipulator.getDataAttributes(source)).toEqual({ locale: 'it-IT' })
+  })
+
+  it('normalizes the attribute values and reads the mode options from the markup', () => {
+    const source = element({ 'data-super-select-tags': 'true', 'data-super-select-autocomplete': '{"limit":5}' }, { localName: 'input', type: 'text' })
+    expect(configOf(source)).toMatchObject({ tags: true, autocomplete: { limit: 5 } })
+    expect(Manipulator.getDataAttributes(element({ 'data-super-select-remote': '', 'data-super-select-size': '8', 'data-super-select-x': 'null' })))
+      .toEqual({ remote: null, size: 8, x: null })
+  })
+
+  it('ignores JSON that cannot be parsed, as Tick Tock Picker does', () => {
+    expect(configOf(element({ 'data-super-select-config': '{"locale":' }))).toEqual(SuperSelect.Default)
+  })
+
+  it('keeps the sanitizer options out of the markup', () => {
+    const source = element({
+      'data-super-select-config': '{"sanitize":false,"allowList":{},"locale":"it-IT"}',
+      'data-super-select-sanitize-fn': 'untrusted'
+    })
+    expect(new Config()._mergeConfigObj({}, source)).toEqual({ locale: 'it-IT' })
+  })
+
+  it('checks the types of the merged configuration and the mode of the element', () => {
+    expect(() => configOf(element({ 'data-super-select-locale': '42' }))).toThrow(/Option "locale" provided type "number"/)
+    expect(() => configOf(element(), { tags: 'yes' })).toThrow(/Option "tags" provided type "string"/)
+    // A value of the wrong type in the markup can be replaced from JavaScript.
+    expect(configOf(element({ 'data-super-select-locale': '42' }), { locale: 'it-IT' }).locale).toBe('it-IT')
+    expect(() => configOf(element(), { tags: true })).toThrow(TypeError)
+    expect(() => configOf(element(), { labels: { missing: 'x' } })).toThrow(RangeError)
+    expect(() => configOf(element({}, { localName: 'div' }))).toThrow(/a <select> or an <input> is required/)
+    expect(new Sample()._getConfig({ format: 'x' })).toEqual({ format: 'x', name: null, required: true })
+    expect(() => new Sample()._getConfig({ required: 'yes' })).toThrow(/SAMPLE: Option "required"/)
+    expect(() => Config.NAME).toThrow(Error)
+  })
+})
+
+describe('instance registry', () => {
+  it('keeps one component per element and frees the element when it is removed', () => {
+    const target = {}
+    const instance = {}
+    Data.set(target, 'super-select', instance)
+    expect(Data.get(target, 'super-select')).toBe(instance)
+    expect(Data.get(target, 'other')).toBeNull()
+    expect(Data.get({}, 'super-select')).toBeNull()
+    expect(() => Data.set(target, 'other', {})).toThrow(/Super Select allows only one component per element/)
+    expect(() => Data.assertAvailable(target, 'super-select')).not.toThrow()
+    Data.remove(target, 'super-select')
+    Data.remove(target, 'super-select')
+    expect(Data.get(target, 'super-select')).toBeNull()
+    expect(() => Data.set(target, 'other', {})).not.toThrow()
+    Data.remove(target, 'other')
+  })
+})

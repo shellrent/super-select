@@ -40,3 +40,10 @@ body {
   background: light-dark(#fff4cc, #3d3415);
   border-radius: .375rem;
 }
+
+.demo h2[data-mode]::after {
+  font-size: .875rem;
+  font-weight: 400;
+  color: light-dark(#526079, #aab3c5);
+  content: " · modalità " attr(data-mode);
+}

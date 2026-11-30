@@ -1,7 +1,8 @@
 // Downloads read-only copies of the original plugins that Super Select replaces, at the
 // exact versions used today by the Shellrent Manager, into .cache/originals/ (ignored by
-// git). They are a reference to study behaviour, options and markup: they are never
-// imported, bundled, published or committed. See AGENTS.md, "Plugin originali".
+// git), together with jQuery and Bootstrap 4, which they need. They are a reference to
+// study behaviour, options and markup: they are never imported, bundled, published or
+// committed. See AGENTS.md, "Plugin originali".
 import { execFile } from 'node:child_process'
 import { mkdir, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -14,7 +15,11 @@ export const originals = [
   { name: 'bootstrap-select', version: '1.13.14' },
   { name: 'select2', version: '4.0.13' },
   { name: 'bootstrap-tagsinput', version: '0.7.1' },
-  { name: 'typeahead.js', version: '0.11.1' }
+  { name: 'typeahead.js', version: '0.11.1' },
+  // Needed only by the comparison page (examples/compare/): bootstrap-select 1.13 runs on
+  // jQuery and Bootstrap 4, at the versions of the Manager.
+  { name: 'jquery', version: '3.7.1' },
+  { name: 'bootstrap', version: '4.6.2' }
 ]
 
 async function main() {

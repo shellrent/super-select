@@ -13,12 +13,12 @@
         <p class="eyebrow">@shellrent-library/super-select <span data-version></span></p>
         <h1>Super Select</h1>
         <p>Pagina di sviluppo per tendina, ricerca remota, tag e autocompletamento.</p>
-        <p class="notice">Progetto appena inizializzato: i campi qui sotto sono ancora controlli nativi. Ogni task di sviluppo li collega al componente.</p>
+        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni, ma l'interfaccia arriva con i task delle modalità: per ora restano controlli nativi. Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
       </header>
       <section aria-labelledby="dropdown-heading" data-example="dropdown">
         <h2 id="dropdown-heading">Tendina</h2>
         <label for="dropdown-single">Paese</label>
-        <select id="dropdown-single" name="country">
+        <select id="dropdown-single" name="country" data-super-select>
           <option value="">Nessuna selezione</option>
           <optgroup label="Europa">
             <option value="it" selected>Italia</option>
@@ -31,7 +31,7 @@
           </optgroup>
         </select>
         <label for="dropdown-multiple">Servizi</label>
-        <select id="dropdown-multiple" name="services[]" multiple>
+        <select id="dropdown-multiple" name="services[]" multiple data-super-select>
           <option value="hosting" selected>Hosting</option>
           <option value="domain">Dominio</option>
           <option value="mail">Posta</option>
@@ -41,17 +41,17 @@
       <section aria-labelledby="remote-heading" data-example="remote">
         <h2 id="remote-heading">Ricerca remota</h2>
         <label for="remote-select">Cliente</label>
-        <select id="remote-select" name="customer"></select>
+        <select id="remote-select" name="customer" data-super-select data-super-select-remote="{}"></select>
       </section>
       <section aria-labelledby="tags-heading" data-example="tags">
         <h2 id="tags-heading">Tag</h2>
         <label for="tags-input">Etichette</label>
-        <input id="tags-input" name="labels" value="priorità,rinnovo">
+        <input id="tags-input" name="labels" value="priorità,rinnovo" data-super-select data-super-select-tags="true">
       </section>
       <section aria-labelledby="autocomplete-heading" data-example="autocomplete">
         <h2 id="autocomplete-heading">Autocompletamento</h2>
         <label for="autocomplete-input">Città</label>
-        <input id="autocomplete-input" name="city" autocomplete="off">
+        <input id="autocomplete-input" name="city" autocomplete="off" data-super-select data-super-select-autocomplete="true">
       </section>
     </main>
   </body>

@@ -208,11 +208,20 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Da fare |
 | Plugin jQuery `superSelect` nell'adapter facoltativo, registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery; nucleo senza jQuery (modello finale della #8 di Tick Tock Picker) | ✓ | Da fare |
 
+Con #1 esistono i meccanismi comuni: testi italiani e inglesi sostituibili con `labels`,
+eventi nativi con il punto di estensione per jQuery, adapter jQuery con registrazione
+automatica (vedi il [contratto del componente](component-contract.md)). Le righe restano
+**Da fare** finché le modalità non li usano e li provano.
+
 ## Differenze volute
 
 Oltre alle note nelle tabelle:
 
-- Nessuna dipendenza da jQuery, Bootstrap JS o Popper 1; eventi nativi.
+- Nessuna dipendenza da jQuery, Bootstrap JS o Popper 1; eventi nativi. Il plugin jQuery
+  `superSelect` esiste solo caricando l'adapter facoltativo (`./jquery` o il bundle
+  `*.jquery.*`).
+- Un solo componente con più modalità, scelte dall'elemento e dalle opzioni
+  (`remote`, `tags`, `autocomplete`), al posto di quattro plugin.
 - Namespace propri per classi, custom property, attributi ed eventi (`super-select`).
 - Il posizionamento usa Popper 2, come Tick Tock Picker; `container` (e il `dropdownParent`
   di select2) diventano un'unica opzione.
