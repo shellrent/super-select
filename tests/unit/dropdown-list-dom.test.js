@@ -109,7 +109,7 @@ describe('live search in SuperSelect', () => {
       <option value="rm">Roma</option><option value="mi" data-super-select-tokens="lombardia">Milano</option><option value="cc">Città di Castello</option></select>`
     const select = document.getElementById('city')
     const instance = new SuperSelect(select, { liveSearch: true, noneResultsText: 'Niente per {0}' })
-    const { _search: field, _live: live, _noResults: none } = instance
+    const { _search: field, _live: live, _message: none } = instance
     const type = text => {
       field.value = text
       field.dispatchEvent(new Event('input', { bubbles: true }))

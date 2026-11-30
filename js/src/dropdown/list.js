@@ -31,17 +31,22 @@ export default class ListView {
     this.positions = []
   }
 
-  /** Shows `entries` (all of them, or the result of a search) from the top. */
-  render(entries) {
+  /**
+   * Shows `entries` (all of them, or the result of a search) from the top; with
+   * `keepScroll` where it was, for the next page of a remote search (#7).
+   */
+  render(entries, { keepScroll = false } = {}) {
     const options = entries.flatMap(entry => (entry.type === 'group' ? entry.options : [entry])).filter(entry => entry.type === 'option')
     this.positions = options.map(entry => entry.position)
     this._nodes.clear()
     this._first = this._last = undefined
+    const scrollTop = this._listbox.scrollTop
     this._listbox.scrollTop = 0
     if (!this.virtual) {
       for (const [index, node] of renderList(this._listbox, entries, this._config, this._ids).entries()) {
         this._nodes.set(this.positions[index], node)
       }
+      if (keepScroll) this._listbox.scrollTop = scrollTop
       this._markActive()
       return
     }
@@ -49,6 +54,7 @@ export default class ListView {
     this._setsize = options.length
     this._posinset = new Map(this.positions.map((position, index) => [position, index + 1]))
     this._layout()
+    if (keepScroll) this._listbox.scrollTop = scrollTop
     this.update()
   }
 

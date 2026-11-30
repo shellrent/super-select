@@ -45,7 +45,8 @@ describe('configuration', () => {
   it('reads an empty attribute as the presence of the option, as for HTML boolean attributes', () => {
     const tags = element({ 'data-super-select-tags': '', 'data-super-select-autocomplete': '', 'data-super-select-live-search': '' }, { localName: 'input', type: 'text' })
     expect(configOf(tags)).toMatchObject({ tags: true, autocomplete: true, liveSearch: true })
-    expect(configOf(element({ 'data-super-select-remote': '' }))).toMatchObject({ remote: true })
+    // `remote` present but without a URL: on, then rejected by the validation of the group.
+    expect(() => configOf(element({ 'data-super-select-remote': '' }))).toThrow(/"remote.url" must be set/)
     // Options that do not accept a boolean get null or the empty string, as their type allows.
     const sample = new Sample()
     const markup = element({ 'data-super-select-format': '', 'data-super-select-name': '', 'data-super-select-required': '' })

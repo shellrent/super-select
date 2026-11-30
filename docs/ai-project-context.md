@@ -81,6 +81,21 @@ Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-
 | Correzioni trovate con #6 | Token di componente che rimandavano a se stessi (bordo del menu, sfondo delle azioni), ora vietati da un test; separatori con `role="separator"` dentro il listbox, ora solo grafici; nome delle option con HTML diverso dal testo visibile, ora uguale |
 | Test della logica DOM | jsdom come ambiente Vitest per i soli file che lo dichiarano (`// @vitest-environment jsdom`): la coverage unitaria comprende così anche la logica DOM, mentre layout e input reali restano nelle prove Playwright |
 
+### Decisioni prese con la M2
+
+Proposte nella merge request !7 e confermate dal manutentore il 2026-11-30.
+
+| Tema | Decisione |
+| --- | --- |
+| Nomi nella ricerca remota (#7) | I nomi di bootstrap-select dove il concetto è lo stesso: `title` (segnaposto, `placeholder` di select2), `maxOptions` (`maximumSelectionLength`), `container` (`dropdownParent`), `width`. Le altre opzioni hanno i nomi di select2; quelle di `ajax` stanno nel gruppo `remote` |
+| Attesa delle richieste | Un solo nome, `delay` (default 0, come select2), anche per il `throttle` di `rateLimitBy`; nessun `rateLimitWait` separato. Le stesse opzioni valgono per #9 |
+| Formato e header | `X-Requested-With: XMLHttpRequest` aggiunto da solo alle richieste della stessa origine, sostituibile da `headers`. Senza `processResults` si accetta anche una risposta che è già un elenco (il formato del Manager) |
+| Multipla remota | Al limite di `maxOptions` i risultati restano visibili con il messaggio del limite, invece del solo messaggio di select2: il menu è l'unico modo per togliere una scelta finché i chip non arrivano con #8. Di default la multipla remota si chiude dopo ogni scelta, come select2 |
+| Ciclo delle richieste | La chiusura del menu annulla la richiesta in corso e svuota i risultati; ogni apertura chiede di nuovo (con `cache` dalla memoria). Le `<option>` dei risultati scelti restano nella `<select>`, anche dopo `dispose()`, come in select2 |
+| Opzioni di select2 nella tendina | `allowClear`, `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, `data`, i template, `sorter` e gli eventi `select`/`selected`, `unselect`/`unselected`, `clear`/`cleared` valgono anche nella tendina; `closeOnSelect: null` segue l'originale di ogni modalità. `matcher` e `minimumResultsForSearch` valgono solo nella tendina |
+| `data()` e jQuery | `data()` passa dal plugin jQuery con #10, insieme agli altri metodi che restituiscono un valore |
+| Messaggio della ricerca | `.super-select-no-results` è diventata `.super-select-message`, con il token `--super-select-message-color`: non c'era ancora una versione pubblicata |
+
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
 controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
@@ -123,8 +138,9 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `js/index.esm.js` | Entry point ESM/CommonJS: `SuperSelect`, `init`, `VERSION`; avvia l'inizializzazione automatica |
 | `js/index.umd.js` | Entry point UMD, oggetto `window.superSelect` |
 | `js/jquery.js`, `js/index.jquery.umd.js` | Adapter jQuery facoltativo (`registerJQuery`) e bundle `window.superSelectJQuery` |
-| `js/src/super-select.js` | Classe `SuperSelect`: configurazione, modalità, ciclo di vita, eventi, metodi, tastiera e scelta |
-| `js/src/dropdown/` | Tendina: `model.js` (lettura della `<select>`), `view.js` (nodi), `list.js` (listbox normale e virtuale), `keyboard.js` (navigazione pura), `position.js` (configurazione di Popper) |
+| `js/src/super-select.js` | Classe `SuperSelect`: configurazione, modalità, ciclo di vita, eventi, metodi, tastiera e scelta; la ricerca remota usa la stessa vista della tendina |
+| `js/src/dropdown/` | Tendina e ricerca remota: `model.js` (lettura della `<select>`, oggetti delle option, risultati remoti, `sorter`), `view.js` (nodi e template), `list.js` (listbox normale e virtuale), `keyboard.js` (navigazione pura), `position.js` (configurazione di Popper) |
+| `js/src/util/remote.js` | Motore delle richieste remote, indipendente dalla modalità (#7, poi #8 e #9): opzioni, parametri, `fetch` con `AbortController`, attesa, cache, adattatori, errori |
 | `js/src/data-api.js` | `init(root)`, inizializzazione automatica, listener globali alla prima istanza |
 | `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`), `util/labels.js` (testi) e `util/search.js` (confronto e filtro della ricerca) |
 | `js/src/version.js` | Versione da `package.json` |
@@ -135,7 +151,7 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `scss/_dropdown.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina con i suoi token, colori forzati, codifica degli SVG |
 | `scss/themes/bootstrap/` | Variante con i valori di Bootstrap 4.6 |
 | `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
-| `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI) |
+| `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI); `examples/mock-api.mjs` rotte simulate della ricerca remota (`/examples/api/`), plugin di Vite |
 | `tests/unit/`, `tests/browser/` | Test Vitest (i file `*-dom.test.js` in jsdom) e Playwright (`support/` con la pagina di prova e axe) |
 
 ## Stato corrente
@@ -168,6 +184,14 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
   - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
   - [contratto del tema](style-contract.md) completo.
+- #7 (ricerca remota, in corso nella MR): motore delle richieste in `util/remote.js`
+  (`fetch`, `AbortController`, `delay` con debounce o throttle, `wildcard`, parametri di
+  select2, `processResults`, `transport`, `cache`, header con `X-Requested-With`, eventi
+  delle richieste); modalità `remote` con stati del menu, lunghezze minima e massima,
+  paginazione, gruppi, HTML e template ripuliti, `data()`, `data`, `allowClear`,
+  `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, eventi della scelta; `matcher`,
+  `sorter` e `minimumResultsForSearch` nella tendina. Rotte simulate per gli esempi e il
+  confronto con select2.
 - CI verificata su GitLab con la prima pipeline della MR !1 (2026-11-30): `build`, con
   l'accesso al registry, e `test:browser` sui tre motori passano.
 - Review della M1 (2026-11-30): confronto delle issue #1–#6 con codice, prove e documenti e

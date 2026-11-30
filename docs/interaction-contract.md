@@ -203,6 +203,80 @@ Le altre sono sostituite da due spaziatori `aria-hidden`.
 - **Chiusura.** Con `doneButton`, un pulsante in fondo al menu lo chiude
   (`reason: 'done'`).
 
+## Ricerca remota (`remote`, #7)
+
+La ricerca remota ha l'interfaccia della tendina, con il campo di ricerca sempre presente,
+e chiede le option al server mentre si scrive, come select2 4.0.13. Le opzioni sono nel
+[contratto del componente](component-contract.md#attributi-html-e-configurazione).
+
+- **Richieste.**
+  - All'apertura parte subito una richiesta con il testo del campo (vuoto, o la lettera
+    digitata sul bottone chiuso), come select2.
+  - Il testo digitato aspetta `delay` (`debounce`, oppure `throttle` con `rateLimitBy`).
+  - Una nuova ricerca annulla subito la richiesta in corso (`AbortController`): arriva solo
+    l'ultima risposta. Anche la chiusura del menu e `dispose()` annullano la richiesta.
+  - Sotto `minimumInputLength` o sopra `maximumInputLength` non parte nessuna richiesta.
+- **Stati del menu**, nel messaggio sotto le option (`data-super-select-state`), dai `labels`:
+  - `searching` mentre la richiesta è in corso, con i risultati precedenti ancora visibili;
+  - `noneResults` (con il testo cercato) o `noResults` (senza testo) se la risposta è vuota;
+  - `errorLoading` per gli errori di rete, HTTP, JSON non valido o formato sconosciuto;
+  - `inputTooShort`/`inputTooLong` con il numero di caratteri mancanti o in più;
+  - `loadingMore` durante il caricamento della pagina successiva.
+- **Accessibilità.** Il campo è un combobox modificabile con `aria-autocomplete="list"` e
+  `aria-activedescendant`; campo e listbox hanno `aria-busy="true"` durante la richiesta.
+  La regione `role="status"` annuncia il numero di risultati e gli stati di errore, di
+  lunghezza e senza risultati, 500 ms dopo l'ultimo tasto.
+- **Risultati.**
+  - Sono gli oggetti `{ id, text }` di select2, con `disabled`, `html`, `title` e
+    `children` (un gruppo con etichetta); i campi aggiuntivi restano nell'oggetto.
+  - Un risultato senza `id` si vede ma non si sceglie.
+  - L'HTML di `html` e quello restituito da `templateResult` passano dal sanitizer; il
+    testo è sempre inserito come testo.
+  - Diventa attiva la prima option scelta, altrimenti il primo risultato, come
+    `highlightFirstItem` di select2.
+  - Il menu è largo come il campo e i risultati lunghi vanno a capo; con
+    `dropdownAutoWidth` segue la larghezza dei risultati.
+  - Alla chiusura i risultati si svuotano; la riapertura chiede di nuovo (con `cache` la
+    risposta arriva dalla memoria).
+- **Paginazione.** Se la risposta ha `pagination.more`, quando lo scorrimento arriva a 50px
+  dalla fine dei risultati, o i risultati non riempiono il menu, parte la richiesta della
+  pagina successiva (`page` + 1, `_type: 'query:append'`) senza attesa; i nuovi risultati
+  si aggiungono in fondo e lo scorrimento resta dov'era.
+- **Scelta.** Il risultato scelto diventa un'`<option>` della `<select>`, con il suo
+  oggetto (letto da `data()`), poi arrivano `input`, `change`, `changed` e `selected`. Le
+  option scelte in precedenza restano nella `<select>`, non scelte, come in select2.
+  - La singola si chiude dopo la scelta; la multipla anche, come select2, salvo
+    `closeOnSelect: false` o un clic con `Ctrl` (`Cmd`).
+  - Nella multipla un risultato già scelto si toglie con un clic (`unselect`, `unselected`),
+    e `maxOptions` limita le scelte con il messaggio e l'evento della tendina multipla. I
+    risultati restano visibili anche al limite, perché il menu è l'unico modo per togliere
+    una scelta finché non ci sono i chip della #8; select2 mostra invece solo il messaggio.
+  - "Seleziona tutto", `Ctrl`+`A`, `selectAll()` e il menu nativo di `mobile` non valgono
+    nella ricerca remota: i risultati non sono option della `<select>`.
+- **Valori iniziali.** Le `<option selected>` già presenti e gli elementi di `data` con
+  `selected`; il bottone li mostra senza richieste.
+
+## Opzioni di select2 per la scelta (`allowClear`, `closeOnSelect`, `selectOnClose`)
+
+Valgono nella tendina e nella ricerca remota.
+
+- **`allowClear`.** Un pulsante con la croce, dentro il campo prima della freccia, svuota
+  il campo quando c'è un valore: la singola torna al segnaposto (o a nessuna option senza
+  `title`), la multipla a nessuna scelta. Prima arriva `clear` (cancellabile), poi `input`,
+  `change`, `changed` e `cleared`. Il pulsante non è nella sequenza di tabulazione (`Canc`
+  e `Backspace` sul bottone chiuso fanno lo stesso, come in select2), ha il nome di
+  `labels.clear`, non sposta il focus dal bottone e sparisce se il campo è disabilitato.
+- **`closeOnSelect`.** `true` chiude dopo ogni scelta, `false` lascia aperto; il default
+  segue l'originale della modalità.
+- **`selectOnClose`.** Alla chiusura, tranne quando la chiude una scelta, un reset, la
+  disabilitazione o la rimozione del campo, l'option attiva non ancora scelta viene scelta
+  (`reason: 'close'`).
+- **`scrollAfterSelect`.** Dopo una scelta a menu aperto torna attiva la prima option
+  scelta, come in select2.
+- **Eventi della scelta.** In ogni modalità la scelta dal menu emette `select`
+  (cancellabile, prima della modifica) e `selected` (dopo `changed`); nella multipla la
+  rimozione emette `unselect` e `unselected`. Un limite raggiunto non emette `select`.
+
 ## Scelta ed eventi nativi
 
 La scelta da mouse o tastiera aggiorna `option.selected` della `<select>`, poi lancia
@@ -271,3 +345,6 @@ Il dettaglio è nel [contratto del ciclo di vita](lifecycle-contract.md#form).
 | Multipla: scelte e menu aperto, `FormData`, formati del testo, nome con il conteggio, limiti con messaggi ed eventi, azioni con e senza ricerca, un solo `change`, `Ctrl`+`A` | [multiple.spec.js](../tests/browser/multiple.spec.js), [dropdown-multiple-dom.test.js](../tests/unit/dropdown-multiple-dom.test.js) | |
 | Confronto del testo, campi cercati, filtro di gruppi e separatori | [dropdown-keyboard.test.js](../tests/unit/dropdown-keyboard.test.js) | Logica pura |
 | Liste lunghe: righe disegnate, `aria-setsize`/`aria-posinset`, ultima option da tastiera e con lo scorrimento, prestazioni con 5.000 option | [search.spec.js](../tests/browser/search.spec.js), [dropdown-list-dom.test.js](../tests/unit/dropdown-list-dom.test.js) | Le soglie di tempo sono larghe per la stabilità della CI |
+| Motore delle richieste: opzioni, parametri, URL, `wildcard`, header, debounce e throttle, annullamento, cache, adattatori, trasporto, errori | [remote.test.js](../tests/unit/remote.test.js) | `fetch` simulato |
+| Ricerca remota: richieste, stati e messaggi, lunghezze, scelta e `data()`, eventi, paginazione, gruppi e template, valori iniziali e reset, multipla con limite, `allowClear`, `closeOnSelect`/`selectOnClose`/`scrollAfterSelect`, `refresh`/`update`/`dispose` con richiesta in corso; `matcher`, `sorter`, `minimumResultsForSearch`, `data` e template nella tendina | [remote-dom.test.js](../tests/unit/remote-dom.test.js) | Senza layout: la paginazione segue sempre |
+| Ricerca remota sui tre motori: digitazione e tastiera, `FormData`, lunghezze e stati, richiesta annullata, header e parametri, errori, paginazione con lo scorrimento, HTML ripulito, larghezza del menu, valori iniziali, `allowClear`, multipla con limite, `dispose`, rotte del Manager | [remote.spec.js](../tests/browser/remote.spec.js), [accessibility.spec.js](../tests/browser/accessibility.spec.js) | Server simulato con `page.route` e con `examples/mock-api.mjs` |

@@ -214,10 +214,12 @@ describe('SuperSelect dropdown', () => {
   it('leaves the modes without an interface untouched and keeps the placeholder of a single select', () => {
     const field = select('<option value="a">A</option><option value="b">B</option>')
     field.title = 'Scegli'
-    const remote = new SuperSelect(field, { remote: {} })
-    expect([remote.mode, remote._toggle, field.parentElement === document.body, remote.show(), remote.hide(), remote.render()])
-      .toEqual(['remote', null, true, false, false, undefined])
-    remote.dispose()
+    field.multiple = true
+    const tags = new SuperSelect(field, { tags: true })
+    expect([tags.mode, tags._toggle, field.parentElement === document.body, tags.show(), tags.hide(), tags.render()])
+      .toEqual(['tags', null, true, false, false, undefined])
+    tags.dispose()
+    field.multiple = false
     const dropdown = new SuperSelect(field)
     expect([field.options.length, field.selectedIndex, dropdown._toggle.textContent]).toEqual([3, 0, 'Scegli'])
     field.disabled = true

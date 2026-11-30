@@ -17,7 +17,7 @@ export default [
     languageOptions: { globals: globals.browser }
   },
   {
-    files: ['build/**/*.mjs', '*.config.mjs', 'tests/**/*.{js,mjs}'],
+    files: ['build/**/*.mjs', '*.config.mjs', 'examples/**/*.mjs', 'tests/**/*.{js,mjs}'],
     languageOptions: { globals: globals.node }
   },
   {

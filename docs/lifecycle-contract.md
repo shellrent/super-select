@@ -25,7 +25,8 @@ legge `option.selected` quando disegna il bottone e le option, e scrive solo
 | `setStyle(classi, 'add' \| 'remove')` | Aggiunge o toglie classi del bottone; senza secondo argomento sostituisce quelle di `style`. Il cambio entra nella configurazione e resta dopo `refresh()` e `update()` |
 | `mobile()` | Come `update({ mobile: true })`: menu nativo del dispositivo sugli schermi touch, come il metodo di bootstrap-select |
 | `enable()`, `disable()` | Cambiano `disabled` della `<select>` e aggiornano il bottone; `disable()` chiude il menu aperto |
-| `dispose()` | Chiude, rimuove contenitore, bottone, menu (anche da un `container` esterno), regioni `aria-live`, messaggi, listener, timer, osservatore e istanza di Popper; rimette la `<select>` dov'era con attributi e classi originali. È ripetibile; dopo, `getOrCreateInstance` crea una nuova istanza |
+| `data()` | Gli oggetti delle option scelte, con i campi aggiuntivi dei risultati remoti e di `data`; `undefined` dopo `dispose()` |
+| `dispose()` | Chiude, annulla la richiesta remota in corso (senza `requestAbort`), rimuove contenitore, bottone, menu (anche da un `container` esterno), regioni `aria-live`, messaggi, listener, timer, osservatore e istanza di Popper; rimette la `<select>` dov'era con attributi e classi originali. È ripetibile; dopo, `getOrCreateInstance` crea una nuova istanza |
 
 Con il menu aperto `refresh()` e `update()` lo lasciano aperto, ricollegano Popper agli
 antenati che scorrono e lo chiudono se intanto la `<select>` è stata disabilitata. Un
@@ -33,6 +34,11 @@ listener di `input`, `change` o `changed` può chiamare `dispose()`: il componen
 senza errori. `refresh()` non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione
 si usa `update()`. Il segnaposto `title` (l'option vuota aggiunta alla creazione) resta
 quello creato all'inizio.
+
+Nella ricerca remota un nuovo rendering con il menu aperto (`refresh()`, `update()`)
+annulla la richiesta della vista precedente e ne fa una nuova con il campo di ricerca
+vuoto; `update()` svuota anche la `cache` delle risposte. Le option create dai risultati
+scelti e da `data` restano nella `<select>` anche dopo `dispose()`: contengono il valore.
 
 ## Modifiche fatte da script
 
@@ -91,6 +97,8 @@ ricerca, `<select>` e form, e i timer. Si rilasciano a ogni nuova vista (`refres
 - I listener sul documento sono quelli condivisi di #1 (`click` e `keyup`).
 - Popper aggiunge i suoi listener di `scroll` e `resize` solo a menu aperto.
 - L'osservatore del DOM esiste solo a menu aperto.
+- La ricerca remota ha al massimo una richiesta in corso e un timer di attesa, annullati da
+  una nuova ricerca, dalla chiusura del menu, da una nuova vista e da `dispose()`.
 
 Dopo apertura, chiusura e `dispose()` i listener su `document` e `window` tornano quelli
 di partenza.
@@ -101,4 +109,5 @@ di partenza.
 | --- | --- |
 | `val`, `refresh` con il menu aperto, `update` valido e rifiutato, `setStyle`, `enable`/`disable` e `fieldset`, `FormData`, reset (anche con `title`), `required`, classi di stato, `tabindex` e `autofocus`, contenuto ricaricato con `init`, campo tolto a menu aperto, listener rimasti, `dispose` con menu aperto e `container`, ricreazione | [forms.spec.js](../tests/browser/forms.spec.js) |
 | Gli stessi casi senza layout, osservatore a menu aperto, reset annullato, `mobile()` | [dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js) |
+| Ricerca remota: nuova richiesta dopo `refresh` e `update` con la `cache`, `dispose` con richiesta in corso, reset ai valori iniziali | [remote-dom.test.js](../tests/unit/remote-dom.test.js), [remote.spec.js](../tests/browser/remote.spec.js) |
 | Regressioni della review della M1: `refresh`/`update` con campo disabilitato, `dispose` dentro un listener, segnaposto `title` con un valore già scelto, istanza sostituita, Popper dopo un nuovo rendering, entrambi i limiti in "Seleziona tutto", `Alt`+`↑` sulla multipla, option rimossa, `aria-activedescendant` nella lista virtuale | [dropdown-regressions-dom.test.js](../tests/unit/dropdown-regressions-dom.test.js) |

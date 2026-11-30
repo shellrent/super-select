@@ -91,7 +91,7 @@ test.describe('live search', () => {
       <select id="custom" data-super-select data-super-select-live-search data-super-select-none-results-text="Niente per {0}"><option>Uno</option></select>`)
     await toggle(page).click()
     await typeIn(page, '<b>xyz</b>')
-    const message = host(page).locator('.super-select-no-results')
+    const message = host(page).locator('.super-select-message')
     await expect(message).toBeVisible()
     await expect(message).toHaveText('Nessun risultato per "<b>xyz</b>"')
     await expect(message.locator('b')).toHaveCount(0)
@@ -101,7 +101,7 @@ test.describe('live search', () => {
     await page.keyboard.press('Escape')
     await toggle(page, 'custom').click()
     await typeIn(page, 'due', 'custom')
-    await expect(host(page, 'custom').locator('.super-select-no-results')).toHaveText('Niente per "due"')
+    await expect(host(page, 'custom').locator('.super-select-message')).toHaveText('Niente per "due"')
   })
 
   test('the keyboard stays in the field: arrows move the active option, Enter chooses without submitting', async ({ page }) => {

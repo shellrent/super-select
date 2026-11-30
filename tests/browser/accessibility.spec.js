@@ -20,6 +20,10 @@ const MARKUP = `
     <select id="many" multiple data-super-select data-super-select-live-search data-super-select-actions-box data-super-select-done-button data-super-select-max-options="2">
       <option selected>Hosting</option><option selected>Dominio</option><option>Posta</option><option disabled>Cloud</option>
     </select>
+    <label for="remote">Città</label>
+    <select id="remote" title="Cerca una città" data-super-select data-super-select-allow-clear data-super-select-remote='{"url": "/a11y/cities"}'>
+      <option value="1" selected>Roma</option>
+    </select>
     <label for="disabled">Disabilitata</label>
     <select id="disabled" disabled data-super-select><option>Uno</option></select>
     <button>Invia</button>
@@ -35,6 +39,9 @@ for (const theme of ['', 'themes/bootstrap/']) {
     test.describe(`${theme || 'default theme'}, ${scheme}`, () => {
       test.beforeEach(async ({ page }) => {
         errors = collectErrors(page)
+        await page.route('**/a11y/**', route => (new URL(route.request().url()).searchParams.get('term') === 'error' ?
+          route.fulfill({ status: 500, json: { error: 'Errore' } }) :
+          route.fulfill({ json: [{ id: '1', text: 'Roma' }, { id: '2', text: 'Milano', html: '<b>Milano</b> <small>MI</small>' }, { id: '3', text: 'Napoli', disabled: true }] })))
         await open(page, {
           head: `<link rel="stylesheet" href="/dist/css/${theme}super-select.css"><script type="module">import * as api from "/js/index.esm.js"; window.api = api</script>`,
           html: `data-super-select-theme="${scheme}"`,
@@ -68,7 +75,21 @@ for (const theme of ['', 'themes/bootstrap/']) {
         })
         expect(await axeViolations(page, '.super-select')).toEqual([])
         await menu.getByRole('combobox').fill('zzz')
-        await expect(menu.locator('.super-select-no-results')).toBeVisible()
+        await expect(menu.locator('.super-select-message')).toBeVisible()
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+      })
+
+      test('the remote search with results, the error message and the clear button', async ({ page }) => {
+        const remote = page.locator('.super-select:has(#remote)')
+        await expect(remote.locator('.super-select-clear')).toHaveAccessibleName('Rimuovi tutti gli elementi')
+        await remote.locator('.super-select-toggle').click()
+        await expect(remote.getByRole('option')).toHaveCount(3)
+        expect(await axeViolations(page, '.super-select')).toEqual([])
+        // In the Firefox of Playwright, getByRole with a name followed by axe on this page
+        // crashes the page (seen 2026-11-30, not with other locators): the field is found
+        // by its class.
+        await remote.locator('.super-select-search-input').fill('error')
+        await expect(remote.locator('.super-select-message')).toHaveText('Impossibile caricare i risultati.')
         expect(await axeViolations(page, '.super-select')).toEqual([])
       })
     })

@@ -3,14 +3,15 @@ import BaseComponent from './base-component.js'
 import EventHandler from './dom/event-handler.js'
 import { listenOutside, registerComponent } from './data-api.js'
 import ListView from './dropdown/list.js'
-import { flattenOptions, readEntries } from './dropdown/model.js'
+import { describeOption, entriesFromResults, entryData, flattenOptions, getOptionData, readEntries, setOptionData, sortEntries } from './dropdown/model.js'
 import { isTypeaheadKey, navigate, typeahead } from './dropdown/keyboard.js'
 import { popperOptions } from './dropdown/position.js'
-import { createLiveRegion, createMenu, createNotice, createToggle, fillLabel } from './dropdown/view.js'
+import { createClearButton, createLiveRegion, createMenu, createNotice, createToggle, fillLabel } from './dropdown/view.js'
 import { captureFocus, restoreFocus } from './util/focus-state.js'
 import { getElement } from './util/index.js'
 import { getLabels, label, validateLabels } from './util/labels.js'
 import { resolveMode } from './util/mode.js'
+import { normalizeRemote, RemoteSearch } from './util/remote.js'
 import { createMatcher, filterEntries } from './util/search.js'
 import { DefaultAllowlist } from './util/sanitizer.js'
 
@@ -31,6 +32,11 @@ const ANNOUNCE_DELAY = 500
 // How long the message of a limit reached stays at the bottom of the menu.
 const NOTICE_DURATION = 1500
 const COUNT_FORMAT = /^count\s*>\s*(\d+)$/
+// The remote search loads the next page when the end of the results is this close (px),
+// as the infinite scroll of select2.
+const LOAD_MORE_MARGIN = 50
+// Closing for these reasons never chooses the active option (`selectOnClose`).
+const NO_SELECT_ON_CLOSE = new Set(['select', 'disabled', 'removed', 'reset'])
 
 // Classes of the <select> that style a native field: they are not copied to the host,
 // whose layout classes (grid, spacing, width) follow the <select> as in bootstrap-select.
@@ -40,19 +46,24 @@ const FIELD_CLASSES = new Set([
   'custom-select', 'custom-select-sm', 'custom-select-lg', 'selectpicker', 'is-invalid', 'is-valid'
 ])
 
-// The options of the later modes are already typed, so that the mode can be resolved;
-// their content is defined by the tasks that implement them (#7, #8, #9).
+// The options of the later modes (`tags`, `autocomplete`) are already typed, so that the
+// mode can be resolved; their content is defined by the tasks that implement them (#8, #9).
+// The options of select2 (#7) keep its names where bootstrap-select has no equivalent.
 const Default = {
   actionsBox: false,
+  allowClear: false,
   allowList: DefaultAllowlist,
   autocomplete: null,
+  closeOnSelect: null,
   container: false,
   countSelectedText: null,
+  data: null,
   deselectAllText: null,
   display: false,
   doneButton: false,
   doneButtonText: null,
   dropdownAlignRight: false,
+  dropdownAutoWidth: false,
   dropupAuto: true,
   fieldSize: null,
   header: false,
@@ -64,8 +75,12 @@ const Default = {
   liveSearchPlaceholder: null,
   liveSearchStyle: 'contains',
   locale: 'default',
+  matcher: null,
+  maximumInputLength: 0,
   maxOptions: false,
   maxOptionsText: null,
+  minimumInputLength: 0,
+  minimumResultsForSearch: 0,
   mobile: false,
   multipleSeparator: ', ',
   noneResultsText: null,
@@ -73,16 +88,21 @@ const Default = {
   remote: null,
   sanitize: true,
   sanitizeFn: null,
+  scrollAfterSelect: false,
   selectAllText: null,
   selectedTextFormat: 'values',
+  selectOnClose: false,
   selectOnTab: false,
   showContent: true,
   showIcon: true,
   showSubtext: false,
   showTick: false,
   size: 'auto',
+  sorter: null,
   style: '',
   tags: null,
+  templateResult: null,
+  templateSelection: null,
   tickIcon: null,
   title: null,
   virtualScroll: 600,
@@ -92,15 +112,19 @@ const Default = {
 
 const DefaultType = {
   actionsBox: 'boolean',
+  allowClear: 'boolean',
   allowList: 'object',
   autocomplete: '(null|boolean|object)',
+  closeOnSelect: '(null|boolean)',
   container: '(string|element|boolean)',
   countSelectedText: '(null|string|function)',
+  data: '(null|array)',
   deselectAllText: '(null|string)',
   display: '(boolean|string)',
   doneButton: 'boolean',
   doneButtonText: '(null|string)',
   dropdownAlignRight: '(boolean|string)',
+  dropdownAutoWidth: 'boolean',
   dropupAuto: 'boolean',
   fieldSize: '(null|string)',
   header: '(boolean|string)',
@@ -112,8 +136,12 @@ const DefaultType = {
   liveSearchPlaceholder: '(null|string)',
   liveSearchStyle: 'string',
   locale: 'string',
+  matcher: '(null|function)',
+  maximumInputLength: 'number',
   maxOptions: '(boolean|number)',
   maxOptionsText: '(null|string|array|function)',
+  minimumInputLength: 'number',
+  minimumResultsForSearch: 'number',
   mobile: 'boolean',
   multipleSeparator: 'string',
   noneResultsText: '(null|string)',
@@ -121,16 +149,21 @@ const DefaultType = {
   remote: '(null|boolean|object)',
   sanitize: 'boolean',
   sanitizeFn: '(null|function)',
+  scrollAfterSelect: 'boolean',
   selectAllText: '(null|string)',
   selectedTextFormat: 'string',
+  selectOnClose: 'boolean',
   selectOnTab: 'boolean',
   showContent: 'boolean',
   showIcon: 'boolean',
   showSubtext: 'boolean',
   showTick: 'boolean',
   size: '(string|number|boolean)',
+  sorter: '(null|function)',
   style: 'string',
   tags: '(null|boolean|object)',
+  templateResult: '(null|function)',
+  templateSelection: '(null|function)',
   tickIcon: '(null|string)',
   title: '(null|string)',
   virtualScroll: '(number|boolean)',
@@ -157,7 +190,9 @@ class SuperSelect extends BaseComponent {
     }
     // The document listeners shared by every instance exist from the first one (#1).
     listenOutside()
-    if (this.mode === 'dropdown') {
+    // The responses kept by `remote.cache`, for the whole life of the instance (#7).
+    this._remoteCache = new Map()
+    if (this.mode === 'dropdown' || this.mode === 'remote') {
       // The interface lives in a new host that takes the place of the <select> and
       // contains it, hidden, as the source of the value (#2).
       this._element = document.createElement('div')
@@ -211,7 +246,12 @@ class SuperSelect extends BaseComponent {
     this._createPopper()
     // With the live search the focus moves to the search field (#3).
     this._search?.focus({ preventScroll: true })
-    this._setActive(this._initialActive(), { scroll: 'center' })
+    if (this._remote) {
+      // The remote search asks for the results at every opening, as select2 (#7).
+      this._remoteQuery({ immediate: true })
+    } else {
+      this._setActive(this._initialActive(), { scroll: 'center' })
+    }
     this._trigger('shown', { relatedTarget: this._toggle, reason })
     return true
   }
@@ -224,6 +264,14 @@ class SuperSelect extends BaseComponent {
     const event = this._trigger('hide', { relatedTarget: this._toggle, reason })
     if (!this._element || event.defaultPrevented) {
       return false
+    }
+    // `selectOnClose`, as select2: closing chooses the active option, if not chosen yet.
+    if (this._config.selectOnClose && !NO_SELECT_ON_CLOSE.has(reason)) {
+      const entry = this._options[this._active]
+      if (entry?.option && !entry.option.selected) this._choose(this._active, 'close', { close: false })
+      if (!this._element || !this._isShown()) {
+        return Boolean(this._element)
+      }
     }
     this._popper?.destroy()
     this._popper = null
@@ -292,6 +340,18 @@ class SuperSelect extends BaseComponent {
   }
 
   /**
+   * The objects of the chosen options, as select2's data(): `id`, `text`, the additional
+   * fields of the item of `data` or of the remote result that created the option,
+   * `selected`, `disabled` and the `element`. Always a list, also on a single select.
+   */
+  data() {
+    if (!this._element) {
+      return undefined
+    }
+    return this._chosen().map(option => getOptionData(option))
+  }
+
+  /**
    * Reads again options, groups and state of the <select> after changes made by a script
    * (options added or removed, `disabled`), then emits `refreshed`.
    */
@@ -318,6 +378,8 @@ class SuperSelect extends BaseComponent {
       throw new TypeError('SUPER-SELECT: update() cannot change the mode; dispose the instance and create a new one.')
     }
     this._closeIfDisabled()
+    // New options of `remote` may give other results for the same request.
+    this._remoteCache.clear()
     this._renderView(candidate, null)
     return true
   }
@@ -388,7 +450,15 @@ class SuperSelect extends BaseComponent {
     }
     const container = config.container === true ? document.body : (config.container ? getElement(config.container) : false)
     if (config.container && !container) invalid('container', 'an element, a selector of an existing element, true or false')
-    return { ...validateLabels(config), container }
+    for (const name of ['minimumInputLength', 'maximumInputLength']) {
+      if (!(Number.isInteger(config[name]) && config[name] >= 0)) invalid(name, 'a non-negative integer')
+    }
+    if (!Number.isInteger(config.minimumResultsForSearch) && config.minimumResultsForSearch !== Number.POSITIVE_INFINITY) {
+      invalid('minimumResultsForSearch', 'an integer (negative hides the search)')
+    }
+    if (config.data?.some(item => typeof item !== 'object' || item === null || Array.isArray(item))) invalid('data', 'null or a list of objects')
+    const remote = config.remote === true || (typeof config.remote === 'object' && config.remote !== null) ? normalizeRemote(config.remote) : null
+    return { ...validateLabels(config), container, remote }
   }
 
   // The attribute `title` of the <select> is the placeholder, as in bootstrap-select;
@@ -437,6 +507,10 @@ class SuperSelect extends BaseComponent {
     if (disabled && this._isShown()) this.hide('disabled')
     this._toggle.disabled = disabled
     this._hostState.className(CLASS_DISABLED, disabled)
+    if (this._clearButton) {
+      this._clearButton.hidden = disabled || !this._hasValue()
+      this._hostState.className('super-select-clear-visible', !this._clearButton.hidden)
+    }
     const invalid = select.classList.contains('is-invalid') || (this._reportedInvalid && !select.validity.valid)
     this._hostState.className('super-select-is-invalid', invalid)
     this._hostState.className('super-select-is-valid', !invalid && select.classList.contains('is-valid'))
@@ -470,6 +544,7 @@ class SuperSelect extends BaseComponent {
         this._ownedIds.push(node)
       }
     }
+    this._addData(this._config.data)
     if (previous?._placeholderOption && this._config.title !== null && !select.multiple) {
       this._placeholderOption = previous._placeholderOption
       previous._placeholderOption = null
@@ -491,6 +566,51 @@ class SuperSelect extends BaseComponent {
     }
   }
 
+  /**
+   * `data`, as in select2: the items become options of the <select> (groups with
+   * `children` become <optgroup>), those with `selected` are chosen and also restored by
+   * the reset of the form. An option with the same value is not added again, but it gets
+   * the item, whose additional fields data() returns.
+   */
+  _addData(items) {
+    const select = this._source
+    const add = (item, parent, group = null) => {
+      if (Array.isArray(item.children)) {
+        let optgroup = null
+        const container = () => {
+          if (!optgroup) {
+            optgroup = document.createElement('optgroup')
+            optgroup.label = String(item.text ?? '')
+            optgroup.disabled = Boolean(item.disabled)
+            parent.append(optgroup)
+          }
+          return optgroup
+        }
+        for (const child of item.children) {
+          if (child && typeof child === 'object') add(child, null, container)
+        }
+        return
+      }
+      if (item.id === undefined || item.id === null) {
+        return
+      }
+      const value = String(item.id)
+      let option = [...select.options].find(node => node.value === value)
+      if (!option) {
+        option = new Option(String(item.text ?? item.id), value)
+        option.disabled = Boolean(item.disabled)
+        if (item.title) option.title = String(item.title)
+        ;(group ? group() : parent).append(option)
+      }
+      setOptionData(option, item)
+      if (item.selected) {
+        option.defaultSelected = true
+        option.selected = true
+      }
+    }
+    for (const item of items ?? []) add(item, select)
+  }
+
   _prepareView() {
     const select = this._source
     const uid = this._uid
@@ -506,18 +626,26 @@ class SuperSelect extends BaseComponent {
       label: select.getAttribute('aria-label'),
       multiple: select.multiple
     }
-    this._mobileActive = this._config.mobile && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+    this._remote = this.mode === 'remote'
+    // The native menu of the device has only the options already in the <select>: it
+    // does not apply to the remote search.
+    this._mobileActive = !this._remote && this._config.mobile && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
     this._active = -1
     this._typeahead = ''
+    this._remoteState = null
   }
 
   _buildView() {
-    if (this.mode !== 'dropdown') {
+    if (this.mode !== 'dropdown' && this.mode !== 'remote') {
       this._toggle = null
       this._menu = null
       return
     }
+    const remote = this._remote
     const labels = getLabels(this._config)
+    // The remote search starts without options: they come from the server at the opening.
+    const entries = remote ? [] : readEntries(this._source, { hideDisabled: this._config.hideDisabled, skip: this._placeholderOption })
+    const searchable = remote || (this._config.liveSearch && this._searchAllowed(entries))
     this._toggle = createToggle(this._ids)
     this._toggle.classList.add(...this._config.style.split(/\s+/).filter(Boolean))
     // On a multiple select the name of the button includes the number of chosen items, from
@@ -525,23 +653,50 @@ class SuperSelect extends BaseComponent {
     this._count = this._source.multiple ? Object.assign(document.createElement('span'), { id: this._ids.count, className: 'super-select-count', hidden: true }) : null
     if (this._ids.labelledBy) this._toggle.setAttribute('aria-labelledby', [this._ids.labelledBy, this._count?.id].filter(Boolean).join(' '))
     else if (this._ids.label) this._toggle.setAttribute('aria-label', this._ids.label)
-    this._menu = createMenu(this._ids, this._config, labels)
+    // "Select all" works on the options of the <select>: not in the remote search.
+    this._menu = createMenu(this._ids, { ...this._config, liveSearch: searchable, actionsBox: this._config.actionsBox && !remote }, labels)
+    // The remote search keeps the width of the field while the results change, unless
+    // `dropdownAutoWidth`, as select2.
+    this._menu.classList.toggle('super-select-menu-field-width', remote && !this._config.dropdownAutoWidth)
     // Without a number of rows (`size: 'auto'` or false) the menu fits the room left in
     // the window (position.js) and scrolls inside.
     this._menu.classList.toggle('super-select-fit-window', !Number.isInteger(this._config.size))
     this._menu.classList.toggle('super-select-show-tick', this._source.multiple || this._config.showTick)
     this._listbox = this._menu.querySelector('[role="listbox"]')
     this._search = this._menu.querySelector('.super-select-search-input')
-    this._noResults = this._menu.querySelector('.super-select-no-results')
-    this._entries = readEntries(this._source, { hideDisabled: this._config.hideDisabled, skip: this._placeholderOption })
+    this._message = this._menu.querySelector('.super-select-message')
+    this._entries = entries
     this._options = flattenOptions(this._entries)
-    this._list = new ListView(this._listbox, { config: this._config, ids: this._ids, total: this._options.length })
-    this._list.render(this._entries)
-    this._live = this._config.liveSearch || this._source.multiple ? createLiveRegion() : null
+    // The results of a remote search are not known in advance: the list is virtual only
+    // with `virtualScroll: true`.
+    this._list = new ListView(this._listbox, { config: this._config, ids: this._ids, total: remote ? 0 : this._options.length })
+    this._list.render(this._visibleEntries(''))
+    this._live = searchable || this._source.multiple ? createLiveRegion() : null
+    this._clearButton = this._config.allowClear ? createClearButton(labels) : null
+    this._remoteSearch = remote ?
+      new RemoteSearch(this._config.remote, {
+        onRequest: info => !this._trigger('request', info).defaultPrevented,
+        onResponse: info => this._trigger('response', info),
+        onAbort: info => this._trigger('requestAbort', info),
+        onError: info => this._trigger('requestError', info)
+      }, this._remoteCache) :
+      null
     // The message of the browser for a <select> that is not valid (`required`), linked to the button.
     this._feedback = Object.assign(document.createElement('div'), { id: `${this._uid}-feedback`, className: 'super-select-feedback', hidden: true })
     this._toggle.setAttribute('aria-describedby', [this._source.getAttribute('aria-describedby'), this._feedback.id].filter(Boolean).join(' '))
-    this._element.append(...[this._toggle, this._count, this._menu, this._live, this._feedback].filter(Boolean))
+    this._element.append(...[this._toggle, this._clearButton, this._count, this._menu, this._live, this._feedback].filter(Boolean))
+  }
+
+  // `minimumResultsForSearch`, as select2: the live search only from that number of
+  // options; a negative number never shows it.
+  _searchAllowed(entries) {
+    const minimum = this._config.minimumResultsForSearch
+    return minimum >= 0 && flattenOptions(entries).length >= minimum
+  }
+
+  // The requests of a view end with it (refresh, update, dispose).
+  _disposeChildren() {
+    this._remoteSearch?.dispose()
   }
 
   // The host takes the place of the <select> the first time and keeps it inside,
@@ -593,6 +748,8 @@ class SuperSelect extends BaseComponent {
     const select = this._source
     state.className('super-select', true)
     state.className('super-select-dropdown', true)
+    state.className('super-select-remote', this._remote)
+    state.className('super-select-clearable', Boolean(this._clearButton))
     state.className('super-select-show-tick', select.multiple || this._config.showTick)
     state.className('super-select-static', this._config.display === 'static')
     state.className('super-select-mobile', this._mobileActive)
@@ -684,7 +841,16 @@ class SuperSelect extends BaseComponent {
       // In a virtual list the active option may leave the drawn rows: aria-activedescendant
       // never points to a missing element.
       this._setActive(this._active, { scroll: false })
+      this._loadMoreIfNeeded()
     }, { passive: true })
+    if (this._clearButton) {
+      // The focus stays on the button of the field.
+      this._listen(this._clearButton, `mousedown${EVENT_KEY}`, event => event.preventDefault())
+      this._listen(this._clearButton, `click${EVENT_KEY}`, () => {
+        this._clearValue()
+        if (this._element && !this._mobileActive) this._toggle.focus()
+      })
+    }
     if (this._search) {
       this._listen(this._search, `input${EVENT_KEY}`, () => this._filter())
       this._listen(this._search, `keydown${EVENT_KEY}`, event => this._handleSearchKeydown(event))
@@ -734,7 +900,8 @@ class SuperSelect extends BaseComponent {
     }
     const position = this._positionOf(event.target)
     if (position !== -1 && !this._options[position].disabled) {
-      this._choose(position, 'select')
+      // In the remote search Ctrl (Cmd) keeps the menu open, as in select2.
+      this._choose(position, 'select', { keepOpen: this._remote && (event.ctrlKey || event.metaKey) })
     } else {
       this._focusOwner().focus()
     }
@@ -763,15 +930,21 @@ class SuperSelect extends BaseComponent {
         if (this.show('keyboard') && (key === 'Home' || key === 'End')) {
           this._setActive(this._navigate(key))
         }
-      } else if (isTypeaheadKey(event) && this.show('keyboard')) {
+      } else if ((key === 'Delete' || key === 'Backspace') && this._clearButton) {
+        // `allowClear`: the keys that empty the closed field, as in select2.
         event.preventDefault()
-        if (this._search) {
-          // The first character starts the search, as typing it in the field.
-          this._search.value = key
-          this._filter()
-        } else {
-          this._typeaheadKey(key)
+        this._clearValue()
+      } else if (isTypeaheadKey(event)) {
+        // The first character starts the search, as typing it in the field: the remote
+        // search sends it with the request of the opening.
+        if (this._search) this._search.value = key
+        if (!this.show('keyboard')) {
+          if (this._search) this._search.value = ''
+          return
         }
+        event.preventDefault()
+        if (!this._search) this._typeaheadKey(key)
+        else if (!this._remote) this._filter()
       }
       return
     }
@@ -896,21 +1069,150 @@ class SuperSelect extends BaseComponent {
   // Filters the options with the text of the search field, as bootstrap-select's live
   // search: the first enabled result becomes active, the number of results is announced.
   _filter() {
+    if (this._remote) {
+      this._remoteQuery()
+      return
+    }
     const query = this._search.value
-    const matches = createMatcher(query, { style: this._config.liveSearchStyle, normalize: this._config.liveSearchNormalize })
-    this._list.render(query.trim() ? filterEntries(this._entries, matches) : this._entries)
+    this._list.render(this._visibleEntries(query))
     const { positions, enabled } = this._visible()
     this._setActive(positions[enabled.indexOf(true)] ?? -1)
     const empty = query.trim() !== '' && positions.length === 0
-    this._noResults.hidden = !empty
-    this._noResults.textContent = empty ? this._noResultsText(query) : ''
-    this._popper?.update()
-    this._announce(empty ? this._noResults.textContent : this._resultsText(positions.length))
+    this._showMessage(empty ? 'noneResults' : null)
+    this._announce(empty ? this._message.textContent : this._resultsText(positions.length))
+  }
+
+  // The entries shown for a query: those found by the live search, or by `matcher`, in
+  // the order of `sorter` (select2).
+  _visibleEntries(query) {
+    const { matcher, sorter } = this._config
+    let entries = this._entries
+    if (query.trim()) {
+      const matches = matcher ?
+        entry => Boolean(matcher({ term: query }, entryData(entry))) :
+        createMatcher(query, { style: this._config.liveSearchStyle, normalize: this._config.liveSearchNormalize })
+      entries = filterEntries(entries, matches)
+    }
+    return sorter ? sortEntries(entries, sorter, { term: query }) : entries
   }
 
   _noResultsText(query) {
+    if (!query.trim()) return this._label('noResults')
     const quoted = `"${query.trim()}"`
     return this._label('noneResults', 'noneResultsText').replaceAll('{0}', quoted).replaceAll('{query}', quoted)
+  }
+
+  /**
+   * The message under the options: no results and, in the remote search, the states of
+   * the requests (searching, error, text too short or too long, loading of the next page).
+   * Without a key the message disappears.
+   */
+  _showMessage(key, count = 0) {
+    const message = this._message
+    if (!key) {
+      message.hidden = true
+      message.textContent = ''
+      message.removeAttribute('data-super-select-state')
+    } else {
+      message.hidden = false
+      message.textContent = key === 'noneResults' ?
+        this._noResultsText(this._search.value) :
+        this._label(count === 1 && ['inputTooShort', 'inputTooLong'].includes(key) ? `${key}One` : key).replaceAll('{n}', String(count))
+      message.setAttribute('data-super-select-state', key)
+    }
+    this._popper?.update()
+  }
+
+  /**
+   * A query of the remote search with the text of the search field (#7): within the
+   * limits of length it asks the server, otherwise it says how many characters are
+   * missing or too many. With `append` it asks for the next page of the same text.
+   */
+  _remoteQuery({ immediate = false, append = false } = {}) {
+    const state = this._remoteState
+    if (append && !state) return
+    const term = append ? state.term : this._search.value
+    const { minimumInputLength: minimum, maximumInputLength: maximum } = this._config
+    if (!append && (term.length < minimum || (maximum > 0 && term.length > maximum))) {
+      this._remoteSearch.abort()
+      this._remoteState = null
+      this._setBusy(false)
+      this._showResults([])
+      const short = term.length < minimum
+      this._showMessage(short ? 'inputTooShort' : 'inputTooLong', short ? minimum - term.length : term.length - maximum)
+      this._announce(this._message.textContent)
+      return
+    }
+    const page = append ? state.page + 1 : 1
+    const params = append ? { term, _type: 'query:append', page } : { term, _type: 'query' }
+    this._remoteState = { term, page, more: false, loading: true, groupId: append ? state.groupId : 0 }
+    this._setBusy(true)
+    this._showMessage(append ? 'loadingMore' : 'searching')
+    // The text typed waits for `delay`; the opening and the next page do not, as select2.
+    this._remoteSearch.query(params, result => this._receive(result, params, append), { immediate: immediate || append })
+  }
+
+  // The answer to a query of the remote search.
+  _receive(result, params, append) {
+    const state = this._remoteState
+    if (!this._element || !this._isShown() || !state) return
+    state.loading = false
+    this._setBusy(false)
+    if (result.canceled) {
+      this._showMessage(null)
+      return
+    }
+    if (result.error) {
+      if (!append) this._showResults([])
+      this._showMessage('errorLoading')
+      this._announce(this._message.textContent)
+      return
+    }
+    const select = this._source
+    const existing = new Map([...select.options].filter(option => option !== this._placeholderOption).map(option => [option.value, option]))
+    const items = this._config.sorter ? (this._config.sorter(result.results, params) ?? []) : result.results
+    const { entries, groupId } = entriesFromResults(items, {
+      start: append ? this._options.length : 0,
+      groupStart: state.groupId,
+      // The option already in the <select>, or a new one that enters it when chosen.
+      optionFor: item => existing.get(String(item.id)) ?? new Option(String(item.text ?? item.id), String(item.id))
+    })
+    state.groupId = groupId
+    state.more = result.pagination.more
+    this._showResults(append ? [...this._entries, ...entries] : entries, { keepScroll: append })
+    const empty = !this._options.length
+    this._showMessage(empty ? 'noneResults' : null)
+    this._setActive(append ? this._active : this._initialActive(), { scroll: append ? false : 'nearest' })
+    this._announce(empty ? this._message.textContent : this._resultsText(this._options.length))
+    this._loadMoreIfNeeded()
+  }
+
+  _showResults(entries, { keepScroll = false } = {}) {
+    // New results replace the active option too: aria-activedescendant never points to a
+    // result that is gone (the next page keeps it).
+    if (!keepScroll) this._setActive(-1)
+    this._entries = entries
+    this._options = flattenOptions(entries)
+    this._list.render(entries, { keepScroll })
+    if (this._isShown()) this._resizePopup()
+  }
+
+  // The next page when the results are scrolled to their end, or do not fill the menu.
+  _loadMoreIfNeeded() {
+    const state = this._remoteState
+    if (!state?.more || state.loading || !this._isShown()) return
+    const listbox = this._listbox
+    if (listbox.scrollTop + listbox.clientHeight >= listbox.scrollHeight - LOAD_MORE_MARGIN) {
+      this._remoteQuery({ append: true })
+    }
+  }
+
+  // `aria-busy` on the search field and on the listbox while a request is in progress.
+  _setBusy(busy) {
+    for (const node of [this._search, this._listbox]) {
+      if (busy) node.setAttribute('aria-busy', 'true')
+      else node.removeAttribute('aria-busy')
+    }
   }
 
   _resultsText(count) {
@@ -930,44 +1232,124 @@ class SuperSelect extends BaseComponent {
     if (!this._search) return
     clearTimeout(this._announceTimer)
     this._live.textContent = ''
-    this._noResults.hidden = true
+    this._showMessage(null)
+    if (this._remote) {
+      // The results of the remote search belong to one opening: the next asks again.
+      this._remoteSearch.abort()
+      this._remoteState = null
+      this._setBusy(false)
+      this._search.value = ''
+      this._showResults([])
+      return
+    }
     if (this._search.value) {
       this._search.value = ''
-      this._list.render(this._entries)
+      this._list.render(this._visibleEntries(''))
     }
   }
 
-  // Chooses an option as a click or a key does: updates the <select>, emits input,
-  // change and `changed`, and closes a single select.
-  _choose(position, reason, { close = true } = {}) {
+  /**
+   * Chooses an option as a click or a key does: `select` or `unselect` before (cancelable),
+   * then the <select> changes, with input, change and `changed`, then `selected` or
+   * `unselected`; the menu closes as `closeOnSelect` says. A result of the remote search
+   * enters the <select> as an <option> when chosen.
+   */
+  _choose(position, reason, { close = true, keepOpen = false } = {}) {
     const entry = this._options[position]
     const select = this._source
-    if (!entry || entry.disabled || this._isDisabled()) {
+    if (!entry?.option || entry.disabled || this._isDisabled()) {
       return
     }
     const { option } = entry
+    const attached = select.contains(option)
     // An option removed by a script while the menu is open: nothing to choose until refresh().
-    if (!select.contains(option)) {
+    if (!attached && !entry.data) {
       return
     }
     const previousValue = this._values()
     this._setActive(position)
-    if (select.multiple && !option.selected && !this._makeRoom(option)) {
+    const selecting = !select.multiple || !option.selected
+    if (selecting && option.selected) {
+      if (close && this._closesOnSelect(keepOpen)) this.hide(reason)
       return
     }
-    const changed = select.multiple || !option.selected
-    option.selected = select.multiple ? !option.selected : true
-    if (changed) {
-      this._dispatchChange({ clickedIndex: option.index, isSelected: option.selected, previousValue })
+    const replaced = select.multiple && selecting ? this._roomFor(option) : []
+    if (!replaced) {
+      return
     }
+    const before = this._trigger(selecting ? 'select' : 'unselect', { data: attached ? getOptionData(option) : entryData(entry), reason })
+    if (!this._element || before.defaultPrevented) {
+      return
+    }
+    if (!attached) {
+      setOptionData(option, entry.data)
+      select.append(option)
+    }
+    for (const item of replaced) item.selected = false
+    option.selected = selecting
+    this._dispatchChange({ clickedIndex: option.index, isSelected: option.selected, previousValue })
     // A listener of the change may have disposed the instance.
     if (!this._element) {
       return
     }
-    // A multiple select stays open, unless `maxOptions` is 1, as in bootstrap-select.
-    if (close && (!select.multiple || this._config.maxOptions === 1)) {
-      this.hide(reason)
+    this._trigger(selecting ? 'selected' : 'unselected', { data: getOptionData(option), reason })
+    if (!this._element) {
+      return
     }
+    if (close && this._closesOnSelect(keepOpen)) {
+      this.hide(reason)
+    } else if (this._config.scrollAfterSelect && this._isShown()) {
+      // `scrollAfterSelect`, as select2: back to the first chosen option, or the first one.
+      this._setActive(this._initialActive())
+    }
+  }
+
+  // `closeOnSelect`, or the original: bootstrap-select keeps a multiple select open (unless
+  // `maxOptions` is 1), select2 closes after every choice.
+  _closesOnSelect(keepOpen) {
+    if (keepOpen) return false
+    const { closeOnSelect } = this._config
+    if (closeOnSelect !== null) return closeOnSelect
+    return !this._source.multiple || this._remote || this._config.maxOptions === 1
+  }
+
+  // The chosen options, without the placeholder.
+  _chosen() {
+    return [...this._source.selectedOptions].filter(option => option !== this._placeholderOption)
+  }
+
+  // A value that `allowClear` can remove.
+  _hasValue() {
+    const select = this._source
+    return this._chosen().length > 0 && (select.multiple || select.value !== '')
+  }
+
+  /**
+   * Empties the field (`allowClear`): `clear` before (cancelable) with the objects of the
+   * chosen options, then the <select> goes back to the placeholder, or to no option, with
+   * input, change and `changed`, then `cleared`.
+   */
+  _clearValue() {
+    const select = this._source
+    if (!this._toggle || this._isDisabled() || !this._hasValue()) {
+      return false
+    }
+    const data = this._chosen().map(option => getOptionData(option))
+    const event = this._trigger('clear', { data })
+    if (!this._element || event.defaultPrevented) {
+      return false
+    }
+    const previousValue = this._values()
+    if (select.multiple) {
+      for (const option of this._chosen()) option.selected = false
+    } else if (this._placeholderOption) {
+      this._placeholderOption.selected = true
+    } else {
+      select.selectedIndex = -1
+    }
+    this._dispatchChange({ clickedIndex: null, isSelected: null, previousValue })
+    if (this._element) this._trigger('cleared', { data })
+    return true
   }
 
   _values() {
@@ -991,31 +1373,29 @@ class SuperSelect extends BaseComponent {
   }
 
   /**
-   * Before selecting `option` on a multiple select: with a limit of 1 (total or of the
-   * group) the new choice replaces the old one; with a higher limit reached the option is
-   * not selected, a message appears and `maxReached`/`maxReachedGrp` are emitted.
+   * Before selecting `option` on a multiple select: the options to deselect. With a limit
+   * of 1 (total or of the group) the new choice replaces the old one; with a higher limit
+   * reached the result is null, a message appears and `maxReached`/`maxReachedGrp` are
+   * emitted.
    */
-  _makeRoom(option) {
-    const select = this._source
+  _roomFor(option) {
     const max = this._config.maxOptions
-    const total = [...select.selectedOptions].filter(item => item !== this._placeholderOption)
+    const total = this._chosen()
     const group = this._groupLimit(option)
     const fullTotal = max !== false && total.length >= max
     const fullGroup = group !== null && group.selected.length >= group.max
     // Replacing the choice of a group with a limit of 1 does not change the total.
     if (fullGroup && group.max === 1) {
-      for (const item of group.selected) item.selected = false
-      return true
+      return group.selected
     }
     if (fullTotal && max === 1) {
-      for (const item of total) item.selected = false
-      return true
+      return total
     }
     if (fullTotal || fullGroup) {
       this._limitReached(fullTotal, fullGroup ? group.max : null)
-      return false
+      return null
     }
-    return true
+    return []
   }
 
   // The message of `maxOptionsText` ({n} = the limit) and the events of a limit reached.
@@ -1051,7 +1431,7 @@ class SuperSelect extends BaseComponent {
   // selectAll() and deselectAll(): the visible, enabled options, within the limits.
   _changeAll(selected) {
     const select = this._source
-    if (!this._toggle || !select.multiple || this._isDisabled()) {
+    if (!this._toggle || !select.multiple || this._isDisabled() || this._remote) {
       return false
     }
     const previousValue = this._values()
@@ -1103,10 +1483,11 @@ class SuperSelect extends BaseComponent {
   _renderToggle() {
     const select = this._source
     const value = this._toggle.querySelector('.super-select-value')
-    const chosen = [...select.selectedOptions].filter(option => option !== this._placeholderOption && !(this._config.hideDisabled && option.disabled))
+    const chosen = this._chosen().filter(option => !(this._config.hideDisabled && option.disabled))
     const entries = new Map(this._options.map(entry => [entry.option, entry]))
     const format = this._config.selectedTextFormat
-    const countText = this._countText(chosen.length, this._options.length)
+    // In the remote search the total is the options in the <select>, not the results.
+    const countText = this._countText(chosen.length, this._remote ? [...select.options].filter(option => option !== this._placeholderOption).length : this._options.length)
     if (this._count) this._count.textContent = countText
     value.replaceChildren()
     // `selectedTextFormat`: 'static' always shows the placeholder, 'count' the number of
@@ -1115,10 +1496,12 @@ class SuperSelect extends BaseComponent {
     const showCount = select.multiple && chosen.length > limit
     for (const [count, option] of (format === 'static' || showCount ? [] : chosen.slice(0, MAX_BUTTON_ITEMS)).entries()) {
       if (count) value.append(this._config.multipleSeparator)
-      const entry = entries.get(option) ?? { text: option.textContent.trim() }
+      const entry = entries.get(option) ?? { option, ...describeOption(option) }
       const part = document.createElement('span')
       part.className = 'super-select-value-item'
-      if (option.title) {
+      if (this._config.templateSelection) {
+        fillLabel(part, entry, this._config, { html: this._config.showContent, showIcon: this._config.showIcon, template: this._config.templateSelection })
+      } else if (option.title) {
         part.textContent = option.title
       } else {
         fillLabel(part, entry, this._config, {
@@ -1223,7 +1606,8 @@ class SuperSelect extends BaseComponent {
     // Popper was prepared on the new nodes before they entered the page: its scroll
     // listeners are attached again to the scrollable ancestors of the field.
     this._popper?.setOptions(options => options)
-    this._setActive(this._initialActive(), { scroll: 'center' })
+    if (this._remote) this._remoteQuery({ immediate: true })
+    else this._setActive(this._initialActive(), { scroll: 'center' })
   }
 
   _captureFocus() {

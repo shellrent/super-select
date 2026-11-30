@@ -98,7 +98,7 @@ il valore finale resta errato la costruzione fallisce senza registrare l'istanza
 | --- | --- | --- | --- |
 | `locale` | `string` | `'default'` | Lingua dei testi: tag BCP 47 o `'default'` (lingua del runtime). Un tag non valido solleva `RangeError` |
 | `labels` | `object` | `{}` | Testi che sostituiscono quelli del dizionario, chiave per chiave |
-| `remote` | `null`, `boolean`, `object` | `null` | Ricerca remota su `<select>` (#7) |
+| `remote` | `null`, `object` | `null` | Ricerca remota su `<select>` (#7): le opzioni delle richieste, vedi sotto. Acceso senza `url` né `transport` solleva `RangeError` |
 | `tags` | `null`, `boolean`, `object` | `null` | Tag su `<input>` o `<select multiple>` (#8) |
 | `autocomplete` | `null`, `boolean`, `object` | `null` | Suggerimenti su `<input>` o nei tag (#9) |
 
@@ -146,8 +146,55 @@ Opzioni della tendina (#2), con i nomi di bootstrap-select; il comportamento è 
 | `sanitizeFn` | `null`, `function` | `null` | Funzione di pulizia al posto di quella inclusa (solo da JavaScript) |
 | `allowList` | `object` | elementi e attributi di Bootstrap | Elementi e attributi ammessi; sostituisce la lista predefinita (solo da JavaScript) |
 
+Opzioni di select2 (#7), con i suoi nomi dove bootstrap-select non ha un equivalente. Valgono
+per la ricerca remota e, salvo dove indicato, anche per la tendina.
+
+| Opzione | Tipo | Default | Descrizione |
+| --- | --- | --- | --- |
+| `minimumInputLength` | `number` | `0` | Solo ricerca remota: caratteri necessari prima di una richiesta; sotto, il menu dice quanti ne mancano |
+| `maximumInputLength` | `number` | `0` | Solo ricerca remota: caratteri massimi, `0` senza limite; sopra, il menu dice quanti ne avanzano |
+| `minimumResultsForSearch` | `number` | `0` | Solo tendina con `liveSearch`: il campo di ricerca compare da quel numero di option; negativo mai |
+| `matcher` | `null`, `function` | `null` | Solo tendina: `(params, data)` al posto della ricerca interna; tiene le option per cui restituisce un valore vero |
+| `sorter` | `null`, `function` | `null` | `(items, params)`: ordine delle voci del primo livello (option e gruppi con `children`) e dei risultati remoti; può restituirne meno |
+| `templateResult` | `null`, `function` | `null` | Etichetta di un'option nel menu: riceve l'oggetto dell'option e restituisce un nodo o una stringa HTML, sempre passata dal sanitizer; `null` lascia l'etichetta predefinita |
+| `templateSelection` | `null`, `function` | `null` | Lo stesso per le scelte sul bottone |
+| `data` | `null`, `array` | `null` | Elementi `{ id, text, selected, disabled, title, children, … }` aggiunti come option (i gruppi come `optgroup`); con `selected` sono scelti e il reset ci torna. Un'option con lo stesso valore non si duplica ma riceve l'oggetto, con i campi aggiuntivi |
+| `allowClear` | `boolean` | `false` | Pulsante che svuota il campo, anche con `Canc` o `Backspace` sul bottone chiuso |
+| `closeOnSelect` | `null`, `boolean` | `null` | Chiusura dopo una scelta; `null` come l'originale: la tendina multipla resta aperta (bootstrap-select), la ricerca remota si chiude sempre (select2) |
+| `selectOnClose` | `boolean` | `false` | La chiusura sceglie l'option attiva, se non è già scelta |
+| `scrollAfterSelect` | `boolean` | `false` | Dopo una scelta a menu aperto torna attiva la prima option scelta |
+| `dropdownAutoWidth` | `boolean` | `false` | Solo ricerca remota: il menu segue la larghezza dei risultati invece di quella del campo |
+
+`maxOptions` vale anche per la ricerca remota multipla (`maximumSelectionLength` di
+select2), `title` è il segnaposto (`placeholder`) e `container` il contenitore del menu
+(`dropdownParent`): si usano i nomi di bootstrap-select dove il concetto è lo stesso.
+
+**`remote`.** Le opzioni di `ajax` di select2, con `wildcard` e `rateLimitBy` di Bloodhound.
+Un'opzione sconosciuta o un valore non ammesso solleva `RangeError` con il nome
+(`remote.delay`); `update({ remote })` sostituisce l'intero gruppo.
+
+| Opzione | Tipo | Default | Descrizione |
+| --- | --- | --- | --- |
+| `url` | `string`, `function` | `null` | URL, o funzione dei parametri che lo restituisce |
+| `wildcard` | `null`, `string` | `null` | Testo dell'URL sostituito dal testo cercato, codificato; senza `data` non si aggiungono parametri |
+| `delay` | `number` | `0` | Attesa in millisecondi dopo la digitazione; l'apertura e la pagina successiva non aspettano |
+| `rateLimitBy` | `'debounce'`, `'throttle'` | `'debounce'` | `debounce` aspetta una pausa; `throttle` invia al massimo una richiesta ogni `delay` |
+| `data` | `null`, `function` | `null` | `(params)` → parametri della richiesta (oggetto o stringa già codificata); di default `{ term, _type, page, q }` come select2 |
+| `method` | `string` | `'GET'` | Con un metodo diverso da `GET` i parametri vanno nel corpo come form |
+| `headers` | `object` | `{}` | Header aggiuntivi; a una richiesta della stessa origine si aggiunge `X-Requested-With: XMLHttpRequest`, come faceva jQuery, se non è già impostato |
+| `credentials` | `'omit'`, `'same-origin'`, `'include'` | `'same-origin'` | Credenziali di `fetch` |
+| `processResults` | `null`, `function` | `null` | `(risposta, params)` → `{ results, pagination: { more } }` o un elenco; senza, la risposta deve essere un elenco o avere già `results` |
+| `transport` | `null`, `function` | `null` | `(request, success, failure)` al posto di `fetch`; `request` ha URL, metodo, header, corpo, `params` e `signal`; il valore restituito può avere `abort()` |
+| `cache` | `boolean` | `false` | Risultati in memoria per la vita dell'istanza (svuotati da `update()`): la stessa richiesta non si ripete |
+
+I parametri di una ricerca sono `{ term, _type: 'query' }` e, per la pagina successiva,
+`{ term, _type: 'query:append', page }`, come in select2; `term` è sempre una stringa,
+anche vuota all'apertura. Senza `processResults` il formato del Manager, `GET <url>?term=`
+con risposta `[{ id, text, html }]`, funziona così com'è.
+
 Valori non ammessi di `size`, `display`, `dropdownAlignRight`, `width` (`true`),
-`windowPadding`, `liveSearchStyle`, `virtualScroll`, `selectedTextFormat` e `maxOptions`
+`windowPadding`, `liveSearchStyle`, `virtualScroll`, `selectedTextFormat`, `maxOptions`,
+`minimumInputLength`, `maximumInputLength`, `minimumResultsForSearch` e `data`
 sollevano `RangeError`, come un
 `container` che non esiste.
 
@@ -177,8 +224,9 @@ il form invia un valore vuoto e il reset ci torna. `dispose()` la toglie e, se e
 torna alla scelta predefinita della `<select>`. Un'istanza che ne sostituisce un'altra sullo
 stesso elemento eredita l'option del segnaposto e gli `id` dati alle label, quindi valore e
 nome del bottone restano.
-Le opzioni delle modalità scelgono già la modalità; il loro contenuto lo definiscono i
-task che le implementano. Le opzioni non dichiarate vengono conservate ma non verificate.
+Le opzioni `tags` e `autocomplete` scelgono già la modalità; il loro contenuto lo
+definiscono i task che le implementano (#8, #9). Le opzioni non dichiarate vengono
+conservate ma non verificate.
 
 ### Testi
 
@@ -191,7 +239,12 @@ il task che la introduce la dichiara, prevale sul dizionario. I segnaposto hanno
 task: oggi sono `noneSelected`, `noneResults`, `selectAll`, `deselectAll`, `done`, `close`,
 `search`, `resultsOne`, `results` (`{count}`), `countSelectedOne`, `countSelected`
 (`{count}`, `{total}`), `maxOptionsOne`, `maxOptions`, `maxOptionsGroupOne`,
-`maxOptionsGroup` (`{n}`).
+`maxOptionsGroup` (`{n}`) e, con la ricerca remota, `noResults` (nessun risultato senza
+testo cercato), `searching`, `loadingMore`, `errorLoading`, `inputTooShortOne`,
+`inputTooShort`, `inputTooLongOne`, `inputTooLong` (`{n}` caratteri mancanti o in più) e
+`clear` (nome del pulsante di `allowClear`). I testi italiani della ricerca remota non
+ricopiano quelli di select2 (per esempio "Inserisci almeno 2 caratteri" al posto di "Per
+favore inserisci 2 o più caratteri").
 
 ## Modalità
 
@@ -229,12 +282,26 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | `refreshed` | Dopo `refresh()` | |
 | `changed` | Dopo ogni `change` della `<select>`, dal menu o da uno script | `clickedIndex`, `isSelected`, `previousValue` (stringa o elenco), tutti `null` per un `change` lanciato da uno script; con `selectAll()`/`deselectAll()` solo `previousValue` |
 | `maxReached`, `maxReachedGrp` | Una scelta, o "Seleziona tutto", si ferma al limite totale o del gruppo | |
+| `select`, `selected` | Prima (cancellabile) e dopo la scelta di un'option dal menu, dopo `changed` | `data` (oggetto dell'option, come `data()`), `reason` |
+| `unselect`, `unselected` | Prima (cancellabile) e dopo la rimozione di una scelta dal menu della multipla | `data`, `reason` |
+| `clear`, `cleared` | Prima (cancellabile) e dopo lo svuotamento di `allowClear` | `data`: elenco degli oggetti tolti |
+| `request` | Ricerca remota: prima di una richiesta (cancellabile: il menu resta senza messaggio) | `params`, `url`, `method`, `headers`, `body`, `credentials` |
+| `response` | Ricerca remota: risposta letta, anche dalla cache | `params`, `results`, `pagination`, `cached`, `response` (JSON del server, `null` dalla cache) |
+| `requestAbort` | Ricerca remota: richiesta annullata da una nuova ricerca o dalla chiusura del menu (non da `dispose()`) | `params` |
+| `requestError` | Ricerca remota: errore della richiesta | `params`, `reason` (`'network'`, `'http'`, `'parse'`, `'format'`, `'transport'`, `'request'`), `status`, `error` |
+
+Gli eventi di select2 hanno qui il modello di Bootstrap: `opening`/`open` e
+`closing`/`close` diventano `show`/`shown` e `hide`/`hidden`, `selecting`/`select` diventano
+`select`/`selected`, `unselecting`/`unselect` diventano `unselect`/`unselected`,
+`clearing`/`clear` diventano `clear`/`cleared`. `val()`, `selectAll()` e
+`deselectAll()` non emettono gli eventi della scelta, come `val()` in select2.
 
 `reason` vale:
 
 - `'api'` per una chiamata ai metodi;
 - `'click'` e `'keyboard'` per l'apertura;
-- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'done'`, `'toggle'`, `'other'` (si apre un altro menu), `'reset'`, `'disabled'` e `'removed'` per la chiusura.
+- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'done'`, `'toggle'`, `'other'` (si apre un altro menu), `'reset'`, `'disabled'` e `'removed'` per la chiusura;
+- `'select'`, `'tab'` (`selectOnTab`) e `'close'` (`selectOnClose`) per gli eventi della scelta.
 
 ### Metodi
 
@@ -243,7 +310,8 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Aprono e chiudono il **menu** e restituiscono `true` se hanno agito. Diversamente da bootstrap-select, dove `show()` e `hide()` mostrano e nascondono l'intero campo |
 | `render()` | Riscrive il bottone e lo stato delle option dalla `<select>`, poi emette `rendered` |
 | `val(valore?)`, `refresh()`, `update(opzioni)`, `setStyle(classi, azione?)`, `enable()`, `disable()`, `mobile()` | Valore e aggiornamenti da script, descritti nel [contratto del ciclo di vita](lifecycle-contract.md) |
-| `selectAll()`, `deselectAll()` | Sulla multipla scelgono o tolgono le option visibili (i risultati di una ricerca attiva) e abilitate, entro i limiti, con un solo `change`; restituiscono `true` se la selezione è cambiata, `false` su una singola |
+| `selectAll()`, `deselectAll()` | Sulla multipla scelgono o tolgono le option visibili (i risultati di una ricerca attiva) e abilitate, entro i limiti, con un solo `change`; restituiscono `true` se la selezione è cambiata, `false` su una singola e nella ricerca remota |
+| `data()` | Gli oggetti delle option scelte, come `data()` di select2: `id`, `text`, i campi aggiuntivi dell'elemento di `data` o del risultato remoto, `selected`, `disabled` ed `element` (l'`<option>`). Sempre un elenco, anche sulla singola |
 | `dispose()` | Distrugge l'istanza e rimette la `<select>` com'era |
 | `SuperSelect.clearMenus(event)` | Chiude i menu aperti per un clic o un `Tab` fuori; lo usa il listener sul documento |
 

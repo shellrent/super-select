@@ -55,7 +55,7 @@
   --#{$prefix}close-icon: #{escape-svg($dropdown-close-icon)};
   --#{$prefix}search-padding-y: #{$dropdown-search-padding-y};
   --#{$prefix}search-padding-x: #{$dropdown-search-padding-x};
-  --#{$prefix}no-results-color: #{$dropdown-no-results-color};
+  --#{$prefix}message-color: #{$dropdown-message-color};
   --#{$prefix}action-padding-y: #{$dropdown-action-padding-y};
   --#{$prefix}action-padding-x: #{$dropdown-action-padding-x};
   --#{$prefix}action-font-size: #{$dropdown-action-font-size};
@@ -82,6 +82,11 @@
   --#{$prefix}notice-padding-x: #{$dropdown-notice-padding-x};
   --#{$prefix}notice-inset: #{$dropdown-notice-inset};
   --#{$prefix}touch-target-size: #{$dropdown-touch-target-size};
+  --#{$prefix}message-error-color: #{$dropdown-message-error-color};
+  --#{$prefix}clear-size: #{$dropdown-clear-size};
+  --#{$prefix}clear-icon-size: #{$dropdown-clear-icon-size};
+  --#{$prefix}clear-color: #{$dropdown-clear-color};
+  --#{$prefix}clear-hover-color: #{$dropdown-clear-hover-color};
   // scss-docs-end dropdown-css-vars
 }
 
@@ -344,14 +349,71 @@
   }
 }
 
-.super-select-no-results {
+.super-select-message {
   padding: var(--#{$prefix}option-padding-y) var(--#{$prefix}option-padding-x);
-  color: var(--#{$prefix}no-results-color);
+  color: var(--#{$prefix}message-color);
   white-space: nowrap;
 
   &[hidden] {
     display: none;
   }
+
+  // The remote search (#7) could not load the results.
+  &[data-super-select-state="errorLoading"] {
+    color: var(--#{$prefix}message-error-color);
+  }
+}
+
+// The remote search (#7) keeps the width of the field while the results change, as
+// select2: long results wrap.
+.super-select-menu.super-select-menu-field-width {
+  width: var(--#{$prefix}menu-min-width, 100%);
+
+  .super-select-option,
+  .super-select-message,
+  .super-select-group-label {
+    white-space: normal;
+  }
+}
+
+// `allowClear` (#7): the button that empties the field, over the toggle button, before
+// the caret. The value leaves room for it while it is visible.
+.super-select-clear {
+  position: absolute;
+  inset-block-start: calc(var(--#{$prefix}toggle-border-width) + var(--#{$prefix}toggle-padding-y) + ((1lh - var(--#{$prefix}clear-size)) / 2));
+  inset-inline-end: calc(var(--#{$prefix}toggle-border-width) + var(--#{$prefix}toggle-padding-x) + var(--#{$prefix}caret-size) + var(--#{$prefix}toggle-gap));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--#{$prefix}clear-size);
+  height: var(--#{$prefix}clear-size);
+  padding: 0;
+  margin: 0;
+  color: var(--#{$prefix}clear-color);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--#{$prefix}close-border-radius);
+
+  &:hover {
+    color: var(--#{$prefix}clear-hover-color);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.super-select-clear-icon {
+  width: var(--#{$prefix}clear-icon-size);
+  height: var(--#{$prefix}clear-icon-size);
+  background-color: currentcolor;
+  mask: var(--#{$prefix}close-icon) center / contain no-repeat;
+}
+
+.super-select-clear-visible > .super-select-toggle .super-select-value {
+  margin-inline-end: calc(var(--#{$prefix}clear-size) + var(--#{$prefix}toggle-gap));
 }
 
 .super-select-live {
@@ -557,5 +619,9 @@ span.super-select-tick {
 
   .super-select-close {
     min-width: var(--#{$prefix}touch-target-size);
+  }
+
+  .super-select-clearable {
+    --#{$prefix}clear-size: var(--#{$prefix}touch-target-size);
   }
 }
