@@ -81,6 +81,21 @@ Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-
 | Correzioni trovate con #6 | Token di componente che rimandavano a se stessi (bordo del menu, sfondo delle azioni), ora vietati da un test; separatori con `role="separator"` dentro il listbox, ora solo grafici; nome delle option con HTML diverso dal testo visibile, ora uguale |
 | Test della logica DOM | jsdom come ambiente Vitest per i soli file che lo dichiarano (`// @vitest-environment jsdom`): la coverage unitaria comprende così anche la logica DOM, mentre layout e input reali restano nelle prove Playwright |
 
+### Decisioni prese con la M2
+
+Proposte nella merge request !7 e confermate dal manutentore il 2026-11-30.
+
+| Tema | Decisione |
+| --- | --- |
+| Nomi nella ricerca remota (#7) | I nomi di bootstrap-select dove il concetto è lo stesso: `title` (segnaposto, `placeholder` di select2), `maxOptions` (`maximumSelectionLength`), `container` (`dropdownParent`), `width`. Le altre opzioni hanno i nomi di select2; quelle di `ajax` stanno nel gruppo `remote` |
+| Attesa delle richieste | Un solo nome, `delay` (default 0, come select2), anche per il `throttle` di `rateLimitBy`; nessun `rateLimitWait` separato. Le stesse opzioni valgono per #9 |
+| Formato e header | `X-Requested-With: XMLHttpRequest` aggiunto da solo alle richieste della stessa origine, sostituibile da `headers`. Senza `processResults` si accetta anche una risposta che è già un elenco (il formato del Manager) |
+| Multipla remota | Al limite di `maxOptions` i risultati restano visibili con il messaggio del limite, invece del solo messaggio di select2: il menu è l'unico modo per togliere una scelta finché i chip non arrivano con #8. Di default la multipla remota si chiude dopo ogni scelta, come select2 |
+| Ciclo delle richieste | La chiusura del menu annulla la richiesta in corso e svuota i risultati; ogni apertura chiede di nuovo (con `cache` dalla memoria). Le `<option>` dei risultati scelti restano nella `<select>`, anche dopo `dispose()`, come in select2 |
+| Opzioni di select2 nella tendina | `allowClear`, `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, `data`, i template, `sorter` e gli eventi `select`/`selected`, `unselect`/`unselected`, `clear`/`cleared` valgono anche nella tendina; `closeOnSelect: null` segue l'originale di ogni modalità. `matcher` e `minimumResultsForSearch` valgono solo nella tendina |
+| `data()` e jQuery | `data()` passa dal plugin jQuery con #10, insieme agli altri metodi che restituiscono un valore |
+| Messaggio della ricerca | `.super-select-no-results` è diventata `.super-select-message`, con il token `--super-select-message-color`: non c'era ancora una versione pubblicata |
+
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
 controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
