@@ -88,7 +88,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `render()` | Ridisegna il bottone dopo modifiche alla select | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `refresh()` | Rilegge option e stato della select | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | Non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione c'è `update()` |
 | `setStyle(classi, add/remove)` | Cambia le classi del bottone | | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | |
-| `mobile()` | Passa al menu nativo | | Da fare | C'è l'opzione `mobile` (#2); il metodo, se serve, con #5 |
+| `mobile()` | Passa al menu nativo | | Fatto ([dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js)) | Come l'opzione `mobile`: solo sui dispositivi touch (`pointer: coarse`) |
 | `toggle()` | Apre o chiude il menu | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `show()`, `hide()` | Nell'originale mostrano e nascondono **l'intero campo** | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | In Super Select `show()`/`hide()` aprono e chiudono il **menu**; per nascondere il campo si usa il CSS |
 | `destroy()` | Rimuove il componente e ripristina la select | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | `dispose()` |

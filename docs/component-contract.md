@@ -171,9 +171,12 @@ inseriti come testo.
 
 **Segnaposto `title`.** Su una `<select>` singola con `title` (opzione o attributo) il
 componente aggiunge in testa un'`<option value="" hidden data-super-select-placeholder>`, come
-l'option del titolo di bootstrap-select. Se nel markup nessuna option è `selected`, la sceglie:
-il bottone mostra il titolo, il form invia un valore vuoto e il reset ci torna. `dispose()`
-la toglie e, se era scelta, torna alla scelta predefinita della `<select>`.
+l'option del titolo di bootstrap-select. La sceglie se nessuna option è `selected` nel markup
+e uno script non ha già scelto un'option diversa dalla prima: il bottone mostra il titolo,
+il form invia un valore vuoto e il reset ci torna. `dispose()` la toglie e, se era scelta,
+torna alla scelta predefinita della `<select>`. Un'istanza che ne sostituisce un'altra sullo
+stesso elemento eredita l'option del segnaposto e gli `id` dati alle label, quindi valore e
+nome del bottone restano.
 Le opzioni delle modalità scelgono già la modalità; il loro contenuto lo definiscono i
 task che le implementano. Le opzioni non dichiarate vengono conservate ma non verificate.
 
@@ -239,7 +242,7 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | --- | --- |
 | `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Aprono e chiudono il **menu** e restituiscono `true` se hanno agito. Diversamente da bootstrap-select, dove `show()` e `hide()` mostrano e nascondono l'intero campo |
 | `render()` | Riscrive il bottone e lo stato delle option dalla `<select>`, poi emette `rendered` |
-| `val(valore?)`, `refresh()`, `update(opzioni)`, `setStyle(classi, azione?)`, `enable()`, `disable()` | Valore e aggiornamenti da script, descritti nel [contratto del ciclo di vita](lifecycle-contract.md) |
+| `val(valore?)`, `refresh()`, `update(opzioni)`, `setStyle(classi, azione?)`, `enable()`, `disable()`, `mobile()` | Valore e aggiornamenti da script, descritti nel [contratto del ciclo di vita](lifecycle-contract.md) |
 | `selectAll()`, `deselectAll()` | Sulla multipla scelgono o tolgono le option visibili (i risultati di una ricerca attiva) e abilitate, entro i limiti, con un solo `change`; restituiscono `true` se la selezione è cambiata, `false` su una singola |
 | `dispose()` | Distrugge l'istanza e rimette la `<select>` com'era |
 | `SuperSelect.clearMenus(event)` | Chiude i menu aperti per un clic o un `Tab` fuori; lo usa il listener sul documento |
@@ -295,7 +298,7 @@ Il plugin accetta `$(el).superSelect(config)` (crea le istanze mancanti con
 `getOrCreateInstance`) e `$(el).superSelect('metodo', ...argomenti)`, restituisce
 l'oggetto jQuery per il chaining, espone `Constructor` (la classe) e `noConflict()`, che
 ripristina il plugin precedente e restituisce l'interfaccia. Accetta solo i metodi
-pubblici elencati nell'adapter (oggi `show`, `hide`, `toggle`, `render`, `refresh`, `update`, `setStyle`, `enable`, `disable`, `selectAll`, `deselectAll`, `dispose`; `val`, che restituisce un valore, con #10) e
+pubblici elencati nell'adapter (oggi `show`, `hide`, `toggle`, `render`, `refresh`, `update`, `setStyle`, `enable`, `disable`, `mobile`, `selectAll`, `deselectAll`, `dispose`; `val`, che restituisce un valore, con #10) e
 rifiuta con `TypeError` i metodi privati o sconosciuti. Gli oggetti jQuery nelle opzioni
 e negli argomenti diventano l'elemento DOM che contengono.
 

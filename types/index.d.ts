@@ -184,6 +184,8 @@ export class SuperSelect {
   update(options?: SuperSelectOptions): boolean
   /** Classes of the button: 'add', 'remove', or replaces those of `style`. */
   setStyle(classes?: string, action?: 'add' | 'remove'): void
+  /** Native menu of the device on touch screens, as the `mobile` option. */
+  mobile(): boolean
   enable(): boolean
   /** Disables the field and closes the menu. */
   disable(): boolean
