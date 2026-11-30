@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Super Select — confronto con gli originali</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./compare.css">
+    <script type="module" src="./index.js"></script>
+  </head>
+  <body>
+    <main class="compare">
+      <header>
+        <p class="eyebrow"><a href="../">Esempi</a> · strumento di sviluppo, fuori dai test di CI</p>
+        <h1>Confronto con i plugin originali</h1>
+        <p>A sinistra il plugin originale, caricato da <code>.cache/originals/</code> con jQuery 3.7.1 e Bootstrap 4.6.2; a destra Super Select con il tema Bootstrap. Ogni lato è in un iframe, così CSS e script non si mescolano.</p>
+      </header>
+      <nav aria-label="Plugin" data-compare-nav></nav>
+      <div class="compare-frames">
+        <section>
+          <h2>Originale</h2>
+          <iframe title="Plugin originale" data-compare-frame="original"></iframe>
+        </section>
+        <section>
+          <h2>Super Select</h2>
+          <iframe title="Super Select" data-compare-frame="super-select"></iframe>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

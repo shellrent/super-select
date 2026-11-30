@@ -37,8 +37,12 @@ predefinita, Bootstrap e RTL, output ESM, CommonJS e UMD.
 
 ## Stato
 
-Progetto inizializzato: strumenti, build, tema base, pagina di prova e documentazione.
-Il componente non esiste ancora e nessuna versione è stata pubblicata.
+Fondamenta pronte (#1): la classe `SuperSelect` con identità, configurazione, modalità,
+testi, registro delle istanze, eventi, `init(root)` e l'adapter jQuery facoltativo. Il
+componente non ha ancora un'interfaccia: la `<select>` o l'`<input>` resta il controllo
+nativo finché i task delle modalità non la costruiscono (dalla #2). Nessuna versione è
+stata pubblicata. Il comportamento verificato è nel
+[contratto del componente](docs/component-contract.md).
 
 ## Modalità previste
 
@@ -62,6 +66,11 @@ npm run dev
 Aprire [la pagina di prova](http://127.0.0.1:5173/examples/). Il server Vite carica
 direttamente i sorgenti JS e SCSS e aggiorna la pagina durante lo sviluppo.
 
+[La pagina di confronto](http://127.0.0.1:5173/examples/compare/) mostra ogni plugin
+originale accanto a Super Select, ciascuno in un iframe. Richiede `npm run originals`,
+che scarica in `.cache/originals/` anche jQuery 3.7.1 e Bootstrap 4.6.2; senza, la pagina
+spiega come scaricarli. È uno strumento di sviluppo e non entra nei test di CI.
+
 | Comando | Funzione |
 | --- | --- |
 | `npm run dev` / `npm start` | Server locale Vite |
@@ -74,7 +83,7 @@ direttamente i sorgenti JS e SCSS e aggiorna la pagina durante lo sviluppo.
 | `npm run test:browser` | Build e prove Playwright in Chromium |
 | `npm run test:browser:all` | Build e prove su Chromium, Firefox e WebKit |
 | `npm run check` | Lint, unitari, build e prove Chromium |
-| `npm run originals` | Scarica in `.cache/originals/` i plugin originali, per studiarli (vedi [AGENTS.md](AGENTS.md#plugin-originali)) |
+| `npm run originals` | Scarica in `.cache/originals/` i plugin originali, jQuery 3.7.1 e Bootstrap 4.6.2, per studiarli e per la pagina di confronto (vedi [AGENTS.md](AGENTS.md#plugin-originali)) |
 | `npm pack` | Build e creazione di un archivio npm locale |
 
 Prima delle prove browser installare i motori:
@@ -95,15 +104,30 @@ sudo env "PATH=$PATH" npx playwright install-deps chromium firefox webkit
 
 ## Output della build
 
-- `dist/js/super-select.esm.mjs` e `dist/js/super-select.cjs`: moduli ESM e CommonJS, solo export nominati.
-- `dist/js/super-select.js`: UMD, espone `window.superSelect`.
-- `dist/types/`: dichiarazioni ESM e CommonJS, scelte dagli export condizionali.
+- `dist/js/super-select.esm.mjs` e `dist/js/super-select.cjs`: moduli ESM e CommonJS,
+  solo export nominati (`SuperSelect`, `init`, `VERSION`); Popper resta esterno, come peer
+  dependency.
+- `dist/js/super-select.jquery.esm.mjs` e `.jquery.cjs`: adapter jQuery facoltativo
+  (`registerJQuery`), con i chunk in comune con il nucleo in `dist/js/chunks/`.
+- `dist/js/super-select.js`: UMD, espone `window.superSelect` e richiede il globale `Popper`;
+  `super-select.bundle.js` include Popper; `super-select.jquery.bundle.js` include Popper e
+  l'adapter ed espone `window.superSelectJQuery`. Popper si usa dal task della tendina (#2).
+- `dist/types/`: dichiarazioni ESM e CommonJS del nucleo e dell'adapter, scelte dagli export condizionali.
 - `dist/css/super-select.css` e `.rtl.css`: tema autonomo nelle due direzioni.
 - `dist/css/themes/bootstrap/`: variante con palette ispirata a Bootstrap, che non richiede Bootstrap.
 - Ogni output JS e CSS ha anche la versione `.min` e la source map.
 
-I file generati non sono versionati. Export: la root, `/css`, `/css/rtl`,
+I file generati non sono versionati. Export: la root, `/jquery`, `/css`, `/css/rtl`,
 `/css/bootstrap`, `/css/bootstrap/rtl`, i percorsi completi di `dist/` e `/scss/*`.
+
+### jQuery facoltativo
+
+Il nucleo non contiene codice jQuery. Chi usa jQuery carica anche l'adapter
+(`import '@shellrent-library/super-select/jquery'` oppure il bundle
+`super-select.jquery.bundle.js`): se `window.jQuery` esiste registra da solo
+`$.fn.superSelect` e inoltra gli eventi ai listener jQuery. Per un jQuery non globale c'è
+`registerJQuery($)`; `data-super-select-no-jquery` sul `<body>` disattiva l'adapter.
+`jquery` è una peer dependency facoltativa.
 
 ## Personalizzazione con Sass
 

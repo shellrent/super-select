@@ -53,7 +53,7 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 | Identità | Classe `SuperSelect`, `NAME = 'super-select'`, globale UMD `window.superSelect` |
 | Attributi HTML | `data-super-select` attiva il componente; `data-super-select-*` e `data-super-select-config` (JSON) lo configurano; sulle option `data-super-select-content`, `-subtext`, `-icon`, `-tokens`, `-divider`. Nessun alias degli attributi di bootstrap-select: nel Manager si aggiornano i partial |
 | Eventi | Come Tick Tock Picker: `<evento>.super-select`, payload come proprietà dell'evento, `show`, `hide` e gli eventi "prima" cancellabili. Cathedral, nel Manager, verrà staccata da jQuery (manager-shellrent#6025): non pone vincoli sui nomi |
-| jQuery | Il modello che Tick Tock Picker adotta con la [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8), non il suo adapter separato di oggi: plugin `superSelect` registrato dal nucleo se `window.jQuery` è presente, opt-out `data-super-select-no-jquery`, `registerJQuery($)`, eventi anche ai listener jQuery, nessuna dipendenza |
+| jQuery | Il modello finale della [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8) di Tick Tock Picker (confermato il 2026-11-30, sostituisce la registrazione dentro il nucleo): nucleo senza codice jQuery, con il solo punto di estensione `setEventBridge`; adapter facoltativo `js/jquery.js` (entry `./jquery`, bundle `*.jquery.*`) che registra da solo il plugin `superSelect` se `window.jQuery` è presente, opt-out `data-super-select-no-jquery`, `registerJQuery($)`, eventi anche ai listener jQuery, nessuna dipendenza obbligatoria |
 | Inizializzazione | Il modello della [#24](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/24) di Tick Tock Picker: `init(root)`, automatica al `DOMContentLoaded`, opt-out `data-super-select-no-auto-init`, listener globali alla prima istanza |
 | Posizionamento | Come Tick Tock Picker: Popper (`@popperjs/core`) come peer dependency, bundle UMD `.bundle` che lo include, opzione `container`. L'uso del top layer (Popover API) si valuta nel task del menu |
 | Codice di base | Ripreso da Tick Tock Picker e adattato, senza il codice morto della sua [#7](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/7). Più avanti diventa un pacchetto esterno comune ai due progetti, con un piccolo refactor anche di Tick Tock Picker ([tick-tock-picker#28](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/28)) |
@@ -64,31 +64,65 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
-controlla la loro evoluzione prima di riprendere una parte comune.
+controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
+#8 e #24 sono chiuse e il loro modello è il codice di `main`; resta aperta la #28.
+
+### Codice di base ripreso da Tick Tock Picker
+
+Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al namespace
+`super-select`. Differenze da riportare nel pacchetto comune (tick-tock-picker#28):
+
+- `DATA_KEY` è il solo `NAME` (`super-select`), non `<prefisso>.<NAME>`: prefisso e nome
+  coincidono, così gli eventi sono `<evento>.super-select`.
+- `BaseComponent#_renderView` chiama `_focustrap?.activate()`: Super Select tiene il focus
+  sul proprio controllo (combobox ARIA) e non usa una focus trap.
+- `util/focus-state.js` è generico (id, `data-super-select-focus-key` o posizione tra i
+  controlli), al posto della versione con celle del calendario e rulli degli orari.
+- `util/labels.js` ha i testi di Super Select e non ha `formatDuration`; `validateLabels`
+  verifica anche `locale`.
+- Da `util/index.js` restano solo le funzioni usate (`getElement`, `getUID`, `isDisabled`,
+  `isElement`, `isVisible`, `toType`); `focustrap.js` e le utilità di date e orari non
+  sono copiati.
+- `data-api.js` è scritto per un solo componente attivato da `data-super-select`, con la
+  stessa struttura di quello di Tick Tock Picker.
+- **Attributo vuoto** (decisione del 2026-11-30): indica la presenza dell'opzione, come gli
+  attributi booleani di HTML. `Manipulator` lo lascia stringa vuota e `Config` lo traduce
+  in base al tipo dichiarato (`true`, `null` o `''`). In Tick Tock Picker vale sempre `null`.
+- **JSON non valido** in `data-super-select-config` (decisione del 2026-11-30): solleva
+  `TypeError` con il motivo (`Manipulator.getJsonAttribute`), invece di essere ignorato
+  come in Tick Tock Picker.
+- Le stesse due correzioni sono previste per Tick Tock Picker in
+  [tick-tock-picker#30](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/30),
+  indipendente dalla #28 (che potrebbe non farsi); sulla #28 c'è una nota con tutte queste
+  differenze.
 
 ## Mappa dei sorgenti
 
 | Percorso | Contenuto |
 | --- | --- |
-| `js/index.esm.js` | Entry point ESM/CommonJS, solo export nominati (oggi `VERSION`) |
+| `js/index.esm.js` | Entry point ESM/CommonJS: `SuperSelect`, `init`, `VERSION`; avvia l'inizializzazione automatica |
 | `js/index.umd.js` | Entry point UMD, oggetto `window.superSelect` |
+| `js/jquery.js`, `js/index.jquery.umd.js` | Adapter jQuery facoltativo (`registerJQuery`) e bundle `window.superSelectJQuery` |
+| `js/src/super-select.js` | Classe `SuperSelect`: default, tipi, validazione, modalità; la vista arriva con #2 |
+| `js/src/data-api.js` | `init(root)`, inizializzazione automatica, listener globali alla prima istanza |
+| `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`) e `util/labels.js` (testi) |
 | `js/src/version.js` | Versione da `package.json` |
-| `js/src/` | Componente, `dom/` e `util/` (da creare, sul modello di Tick Tock Picker) |
 | `types/` | Dichiarazioni TypeScript scritte a mano, copiate in `dist/types/` dalla build |
 | `scss/super-select.scss`, `.rtl.scss` | Entry point del tema |
 | `scss/_variables.scss` | Default Sass e fallback dei token |
 | `scss/_base.scss` | Normalizzazione dei soli elementi con namespace e attributo del tema |
 | `scss/themes/bootstrap/` | Variante con palette ispirata a Bootstrap |
 | `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
-| `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser |
+| `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI) |
 | `tests/unit/`, `tests/browser/` | Test Vitest e Playwright |
 
 ## Stato corrente
 
 - Repository inizializzato: strumenti, build, tema base, pagina di prova, CI e documentazione.
-- Verificato in locale: `npm run lint`, `npm test`, `npm run build` e le prove Playwright
-  sui tre motori passano; `npm run originals` scarica i quattro pacchetti.
-- Il componente non esiste ancora; nessuna versione pubblicata. Piano completo nelle issue #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (sospesa finché i browser non supportano la select personalizzabile).
+- #1 (fondamenta): codice di base, classe `SuperSelect` senza interfaccia, configurazione,
+  modalità, testi, `init(root)`, adapter jQuery, build con Popper e bundle, pagina di
+  confronto con gli originali, [contratto del componente](component-contract.md).
+  Nessuna versione pubblicata. Piano completo nelle issue #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (sospesa finché i browser non supportano la select personalizzabile).
 - La CI non è ancora stata eseguita su GitLab: alla prima pipeline verificare il job
   `build` (accesso al registry) e la matrice `test:browser`.
 
@@ -109,7 +143,7 @@ ogni task ha la sua issue.
 
 1. [#1](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/1) **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
    registro delle istanze, configurazione da JS e da attributi, sanitizer, `ResourceScope`),
-   `init(root)`, registrazione jQuery automatica, Popper; pagina di confronto locale con
+   `init(root)`, adapter jQuery facoltativo, Popper; pagina di confronto locale con
    gli originali.
 2. [#2](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/2) **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
    icone, placeholder, disabilitati; tastiera e ARIA; posizionamento e `windowPadding`.
@@ -129,7 +163,7 @@ ogni task ha la sua issue.
    suggerimenti arrivano con #9.
 9. [#9](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/9) **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
     evidenziazione, hint, selezione obbligata, suggerimenti nella modalità tag.
-10. [#10](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/10) **jQuery:** prove del plugin `superSelect` registrato da solo, con jQuery 3.7 e 4, come nella #8 di Tick Tock Picker.
+10. [#10](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/10) **jQuery:** plugin `superSelect` dell'adapter completo per tutte le modalità, provato con jQuery 3.7 e 4, e guida di migrazione dai plugin originali.
 11. [#11](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/11) **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
     contratti in `docs/`, `CHANGELOG.md`.
 12. [#12](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/12) **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
@@ -149,7 +183,8 @@ Vincoli che arrivano da manager-shellrent#6017 e che il componente deve permette
 - **Valore dei tag** inviato come stringa separata da virgole.
 - **Eventi ascoltati da Cathedral** (oggi `hidden.bs.select` e `autocompleteselect`):
   Cathedral verrà staccata da jQuery (manager-shellrent#6025); nel frattempo gli eventi
-  arrivano anche ai listener jQuery grazie alla registrazione automatica.
+  arrivano anche ai listener jQuery se la pagina carica l'adapter (`./jquery` o il bundle
+  `*.jquery.*`), che si registra da solo.
 - **Menu dentro modali, slide panel e filtri delle tabelle**, attivazione sul contenuto
   aggiornato via ajax.
 - **Bootstrap 4 oggi, Bootstrap 5 dopo:** il componente non dipende da nessuno dei due.

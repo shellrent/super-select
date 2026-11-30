@@ -1,0 +1,121 @@
+// Comparison page (development only): the same fields with an original plugin, loaded
+// from .cache/originals/ (`npm run originals`), and with Super Select. The originals are
+// never imported by the library; this page loads them as plain scripts, in an iframe of
+// their own, together with jQuery 3.7.1 and Bootstrap 4.6.2.
+const ORIGINALS = '/.cache/originals'
+const jquery = `${ORIGINALS}/jquery@3.7.1/dist/jquery.js`
+const bootstrap = {
+  styles: [`${ORIGINALS}/bootstrap@4.6.2/dist/css/bootstrap.css`],
+  scripts: [`${ORIGINALS}/bootstrap@4.6.2/dist/js/bootstrap.bundle.js`]
+}
+const cities = ['Bologna', 'Firenze', 'Genova', 'Milano', 'Napoli', 'Palermo', 'Roma', 'Torino', 'Venezia', 'Verona']
+
+export const scenarios = {
+  'bootstrap-select': {
+    title: 'Tendina (bootstrap-select 1.13.14)',
+    original: {
+      styles: [...bootstrap.styles, `${ORIGINALS}/bootstrap-select@1.13.14/dist/css/bootstrap-select.css`],
+      scripts: [jquery, ...bootstrap.scripts, `${ORIGINALS}/bootstrap-select@1.13.14/dist/js/bootstrap-select.js`,
+        `${ORIGINALS}/bootstrap-select@1.13.14/dist/js/i18n/defaults-it_IT.js`],
+      markup: `
+        <label for="single">Paese</label>
+        <select id="single" class="selectpicker" data-live-search="true" title="Scegli un paese">
+          <optgroup label="Europa">
+            <option value="it" data-subtext="IT" data-tokens="italia roma">Italia</option>
+            <option value="fr" data-content="<strong>Francia</strong> <small>FR</small>">Francia</option>
+            <option value="de" disabled>Germania</option>
+          </optgroup>
+          <option data-divider="true"></option>
+          <optgroup label="America">
+            <option value="us">Stati Uniti</option>
+            <option value="br">Brasile</option>
+          </optgroup>
+        </select>
+        <label for="multiple">Servizi</label>
+        <select id="multiple" class="selectpicker" multiple data-actions-box="true" data-selected-text-format="count > 2">
+          <option value="hosting" selected>Hosting</option>
+          <option value="domain">Dominio</option>
+          <option value="mail">Posta</option>
+          <option value="vps">VPS</option>
+        </select>`
+    },
+    superSelect: `
+      <label for="single">Paese</label>
+      <select id="single" data-super-select data-super-select-live-search title="Scegli un paese">
+        <optgroup label="Europa">
+          <option value="it" data-super-select-subtext="IT" data-super-select-tokens="italia roma">Italia</option>
+          <option value="fr" data-super-select-content="<strong>Francia</strong> <small>FR</small>">Francia</option>
+          <option value="de" disabled>Germania</option>
+        </optgroup>
+        <option data-super-select-divider="true"></option>
+        <optgroup label="America">
+          <option value="us">Stati Uniti</option>
+          <option value="br">Brasile</option>
+        </optgroup>
+      </select>
+      <label for="multiple">Servizi</label>
+      <select id="multiple" multiple data-super-select data-super-select-actions-box data-super-select-selected-text-format="count > 2">
+        <option value="hosting" selected>Hosting</option>
+        <option value="domain">Dominio</option>
+        <option value="mail">Posta</option>
+        <option value="vps">VPS</option>
+      </select>`
+  },
+  select2: {
+    title: 'Ricerca remota (select2 4.0.13)',
+    original: {
+      styles: [...bootstrap.styles, `${ORIGINALS}/select2@4.0.13/dist/css/select2.css`],
+      scripts: [jquery, `${ORIGINALS}/select2@4.0.13/dist/js/select2.full.js`, `${ORIGINALS}/select2@4.0.13/dist/js/i18n/it.js`],
+      markup: `
+        <label for="remote">Città</label>
+        <select id="remote" style="width: 100%"><option></option></select>`,
+      // Local data in place of ajax: the page has no server.
+      init: $ => $('#remote').select2({
+        language: 'it', placeholder: 'Cerca una città', allowClear: true,
+        data: cities.map((text, id) => ({ id, text }))
+      })
+    },
+    superSelect: `
+      <label for="remote">Città</label>
+      <select id="remote" data-super-select data-super-select-remote="{}" data-super-select-allow-clear></select>`
+  },
+  'bootstrap-tagsinput': {
+    title: 'Tag (bootstrap-tagsinput 0.7.1)',
+    original: {
+      styles: [...bootstrap.styles, `${ORIGINALS}/bootstrap-tagsinput@0.7.1/dist/bootstrap-tagsinput.css`],
+      scripts: [jquery, `${ORIGINALS}/bootstrap-tagsinput@0.7.1/dist/bootstrap-tagsinput.js`],
+      markup: `
+        <label for="tags">Etichette</label>
+        <input id="tags" value="priorità,rinnovo" data-role="tagsinput">`
+    },
+    superSelect: `
+      <label for="tags">Etichette</label>
+      <input id="tags" value="priorità,rinnovo" data-super-select data-super-select-tags>`
+  },
+  'typeahead.js': {
+    title: 'Autocompletamento (typeahead.js 0.11.1)',
+    original: {
+      styles: [...bootstrap.styles],
+      scripts: [jquery, `${ORIGINALS}/typeahead.js@0.11.1/dist/typeahead.bundle.js`],
+      markup: `
+        <label for="autocomplete">Città</label>
+        <input id="autocomplete" class="form-control" autocomplete="off">`,
+      init: $ => {
+        const engine = new window.Bloodhound({
+          local: cities, datumTokenizer: window.Bloodhound.tokenizers.whitespace, queryTokenizer: window.Bloodhound.tokenizers.whitespace
+        })
+        $('#autocomplete').typeahead({ hint: true, highlight: true, minLength: 1 }, { name: 'cities', source: engine })
+      }
+    },
+    superSelect: `
+      <label for="autocomplete">Città</label>
+      <input id="autocomplete" autocomplete="off" data-super-select data-super-select-autocomplete>`
+  }
+}
+
+export const DEFAULT_SCENARIO = 'bootstrap-select'
+
+export const scenarioFromLocation = () => {
+  const name = new URLSearchParams(location.search).get('plugin')
+  return Object.hasOwn(scenarios, name) ? name : DEFAULT_SCENARIO
+}

@@ -12,9 +12,12 @@ export default defineConfig({
       provider: 'v8',
       include: ['js/src/**/*.js'],
       reporter: ['text-summary', 'html', 'cobertura'],
-      reportsDirectory: 'coverage'
-      // Thresholds are introduced with the first component, just below the measured
-      // values, and are only ever raised (see AGENTS.md).
+      reportsDirectory: 'coverage',
+      // Unit coverage only: the DOM parts (BaseComponent, Data API, sanitizer, host
+      // state, focus) are exercised by the Playwright suites, which do not contribute
+      // here. The thresholds sit just below the values measured with #1 and are only
+      // ever raised (see AGENTS.md).
+      thresholds: { statements: 52, branches: 48, functions: 53, lines: 52 }
     }
   }
 })

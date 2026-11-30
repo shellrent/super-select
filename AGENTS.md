@@ -80,13 +80,18 @@ replicarlo fedelmente:
 ## Indicazioni tecniche
 
 - **Niente jQuery come dipendenza**, né dipendenze da framework: tutto funziona senza.
-  Si segue il modello che Tick Tock Picker adotta con la sua
-  [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8),
-  non il suo adapter separato di oggi: se `window.jQuery` è presente il nucleo registra
-  da solo il plugin `superSelect` (all'import e al `DOMContentLoaded`, in modo idempotente),
-  `data-super-select-no-jquery` sul `<body>` lo impedisce, `registerJQuery($)` serve per
-  un'istanza non globale. Gli eventi arrivano sia ai listener nativi sia a quelli jQuery,
-  una volta ciascuno. Nessun `import` statico di jQuery: è solo una devDependency dei test.
+  Si segue il modello finale della
+  [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8)
+  di Tick Tock Picker: il **nucleo non contiene niente di jQuery** (nessun riferimento,
+  ponte o riconoscimento degli oggetti jQuery; un test cerca la stringa `jquery` nei
+  sorgenti e nei bundle del nucleo). `EventHandler` offre solo un punto di estensione
+  generico (`setEventBridge`). Tutto ciò che riguarda jQuery sta nell'adapter facoltativo
+  `js/jquery.js` (entry `./jquery`, bundle UMD `*.jquery.*`): caricato in una pagina con
+  `window.jQuery` registra da solo il plugin `superSelect` (subito e al `DOMContentLoaded`,
+  in modo idempotente), `data-super-select-no-jquery` sul `<body>` lo impedisce,
+  `registerJQuery($)` serve per un'istanza non globale. Con l'adapter gli eventi arrivano
+  sia ai listener nativi sia a quelli jQuery, una volta ciascuno. Nessun `import` statico
+  di jQuery: è una peer dependency facoltativa e una devDependency dei test.
 - **L'elemento nativo è la fonte del valore.** La `<select>` o l'`<input>` originale
   resta nel DOM, nascosta, e contiene sempre il valore; a ogni modifica il componente lo
   aggiorna e lancia `input` e `change` nativi. Invio, `FormData`, reset, `disabled` e

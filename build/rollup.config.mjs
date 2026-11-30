@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { nodeResolve } from '@rollup/plugin-node-resolve'
 import terser from '@rollup/plugin-terser'
 import banner from './banner.mjs'
 
@@ -16,10 +17,11 @@ const outputOptions = minify => ({
   plugins: minify ? [terser({ format: { comments: /^!/ } })] : []
 })
 
-// ESM and CommonJS modules. Optional entries (for example a jQuery adapter) are added
-// to `input` when they exist, so that they share chunks with the core.
+// ESM and CommonJS modules. Popper stays external, as a peer dependency; the jQuery
+// adapter is a separate entry that shares its chunks with the core.
 const modules = ['es', 'cjs'].flatMap(format => [false, true].map(minify => ({
-  input: { 'super-select': path('../js/index.esm.js') },
+  input: { 'super-select': path('../js/index.esm.js'), 'super-select.jquery': path('../js/jquery.js') },
+  external: ['@popperjs/core'],
   plugins: [version()],
   output: {
     dir: path('../dist/js'), format,
@@ -29,14 +31,21 @@ const modules = ['es', 'cjs'].flatMap(format => [false, true].map(minify => ({
   }
 })))
 
-// UMD build for pages that load plain scripts: exposes `window.superSelect`.
-// When a positioning dependency is introduced, add a `.bundle` variant that includes it.
-const umd = [{ filename: 'super-select' }].map(({ filename }) => ({
-  input: path('../js/index.umd.js'),
-  plugins: [version()],
+// UMD builds for pages that load plain scripts: `super-select.js` needs the global
+// `Popper`, the `.bundle` variants include it; the jQuery bundle adds the adapter and
+// exposes `window.superSelectJQuery`. Popper is used from the dropdown task (#2) on.
+const umd = [
+  { filename: 'super-select', bundle: false },
+  { filename: 'super-select.bundle', bundle: true },
+  { filename: 'super-select.jquery.bundle', bundle: true, jquery: true }
+].map(({ filename, bundle, jquery }) => ({
+  input: path(`../js/index.${jquery ? 'jquery.umd' : 'umd'}.js`),
+  external: bundle ? [] : ['@popperjs/core'],
+  plugins: [version(), ...(bundle ? [nodeResolve()] : [])],
   output: [false, true].map(minify => ({
     file: path(`../dist/js/${filename}${minify ? '.min' : ''}.js`),
-    format: 'umd', name: 'superSelect', exports: 'default',
+    format: 'umd', name: jquery ? 'superSelectJQuery' : 'superSelect', exports: 'default',
+    globals: { '@popperjs/core': 'Popper' },
     ...outputOptions(minify)
   }))
 }))

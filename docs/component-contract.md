@@ -1,0 +1,226 @@
+# Contratto di identità e collegamento del componente
+
+Questo documento descrive il contratto runtime di `SuperSelect` verificato dai test:
+identità, istanze, attributi HTML, configurazione, modalità, eventi, inizializzazione
+e jQuery facoltativo. Le funzioni da replicare sono nel [documento dei requisiti](feature-parity.md);
+decisioni, stato e problemi aperti nel [contesto del progetto](ai-project-context.md).
+I contratti di interazione, tema, ciclo di vita e distribuzione arrivano con i task che
+li introducono (#2, #5, #6, #11).
+
+Oggi (#1) il componente ha identità, configurazione, registro delle istanze, eventi,
+inizializzazione dall'HTML e adapter jQuery, ma **nessuna interfaccia**: la `<select>`
+o l'`<input>` resta il controllo nativo. Ogni modalità costruisce la propria vista nel
+task che la implementa.
+
+## Identità, istanze ed export
+
+| Classe | `NAME` | `DATA_KEY` | `EVENT_KEY` | Plugin jQuery facoltativo |
+| --- | --- | --- | --- | --- |
+| `SuperSelect` | `super-select` | `super-select` | `.super-select` | `superSelect` |
+
+`BaseComponent` ricava `DATA_KEY` da `NAME`, `EVENT_KEY` da `DATA_KEY` ed
+`eventName(name)` aggiungendo `EVENT_KEY`: `SuperSelect.eventName('show')` è
+`show.super-select`. Tick Tock Picker usa `tick-tock.<NAME>`; qui il prefisso della
+libreria e il `NAME` coincidono, quindi la chiave è il solo `NAME`. `VERSION` deriva da
+`package.json` tramite `js/src/version.js`.
+
+`getInstance(elementoOSelettore)` restituisce l'istanza registrata oppure `null`;
+`getOrCreateInstance(elementoOSelettore, config)` restituisce quella esistente (senza
+applicare la configurazione passata) o ne crea una. `dispose()` rimuove la registrazione
+e azzera l'istanza: si può chiamare più volte e una creazione successiva usa una nuova
+istanza. Il costruttore chiamato direttamente su un elemento che ha già un'istanza la
+sostituisce, distruggendo la precedente dopo aver preparato la nuova. Un selettore che non
+trova nessun elemento produce un oggetto senza elemento, come in Bootstrap e Tick Tock
+Picker.
+
+È ammesso un solo componente per elemento: se un'altra classe (per esempio una
+sottoclasse con un altro `NAME`) ha già registrato l'elemento, la costruzione solleva
+`TypeError` prima di modificare il DOM.
+
+Elementi ammessi: `<select>` (singola o `multiple`) e `<input>` dei tipi `text`,
+`search`, `email`, `url` e `tel`. Con altri elementi, o con una combinazione di opzioni
+non valida (vedi [Modalità](#modalità)), la costruzione solleva `TypeError` senza toccare
+il DOM e senza registrare l'istanza. Senza DOM (per esempio in Node) l'import funziona,
+mentre la costruzione e `init()` sollevano un errore esplicito.
+
+Gli entry point ESM e CommonJS esportano `SuperSelect`, `init` e `VERSION`, solo come
+export nominati; la build UMD espone lo stesso oggetto come `window.superSelect`. Il
+modulo dell'adapter jQuery esporta `registerJQuery`; il bundle UMD jQuery espone
+`window.superSelectJQuery` con l'API del nucleo e `registerJQuery`.
+
+## Attributi HTML e configurazione
+
+`data-super-select` attiva il componente; `data-super-select-*` e
+`data-super-select-config` (JSON) lo configurano. Non esistono alias degli attributi di
+bootstrap-select (`data-live-search`, `data-content`…).
+
+```html
+<select name="country"
+  data-super-select
+  data-super-select-config='{"locale":"it-IT","labels":{"noneSelected":"Scegli un paese"}}'
+  data-super-select-locale="en-US">…</select>
+```
+
+La precedenza, dalla più bassa alla più alta, è quella di Tick Tock Picker:
+
+1. default del componente;
+2. oggetto JSON in `data-super-select-config`;
+3. singoli attributi `data-super-select-*`;
+4. oggetto passato da JavaScript.
+
+`Manipulator` traduce i nomi in camelCase (`liveSearch` ↔ `data-super-select-live-search`)
+e normalizza i valori: `true`/`false`, numeri, JSON; la stringa `null` diventa `null`.
+
+**Attributo vuoto.** Come per gli attributi booleani di HTML, un attributo senza valore
+indica la presenza dell'opzione: `<input data-super-select data-super-select-tags>`
+accende `tags`. Il valore dipende dal tipo dichiarato dell'opzione: `true` se accetta un
+booleano o non è dichiarata; altrimenti `null` se accetta `null`, oppure la stringa vuota
+se accetta solo stringhe. Per le altre opzioni (per esempio `labels`) l'attributo vuoto
+non supera la verifica dei tipi. Nel JSON una stringa vuota resta una stringa vuota.
+
+**JSON non valido.** `data-super-select-config` deve contenere un oggetto JSON. Assente o
+vuoto vale `{}`; un testo che non è JSON (per esempio con apici singoli) o un JSON che non
+è un oggetto (array, stringa, numero, `null`) solleva `TypeError` con il nome
+dell'attributo e il motivo, senza creare l'istanza. Con `init` l'errore si aggiunge a
+quelli degli altri elementi.
+
+`data-super-select` (senza suffisso) e `data-super-select-config` non diventano opzioni.
+Le opzioni del sanitizer (`sanitize`, `allowList`, `sanitizeFn`) sono escluse da
+entrambe le forme HTML e si possono impostare solo da JavaScript.
+
+La verifica dei tipi e la validazione (modalità e testi) avvengono sull'oggetto finale:
+un valore HTML di tipo errato può essere sostituito da un'opzione JavaScript valida. Se
+il valore finale resta errato la costruzione fallisce senza registrare l'istanza.
+
+| Opzione | Tipo | Default | Descrizione |
+| --- | --- | --- | --- |
+| `locale` | `string` | `'default'` | Lingua dei testi: tag BCP 47 o `'default'` (lingua del runtime). Un tag non valido solleva `RangeError` |
+| `labels` | `object` | `{}` | Testi che sostituiscono quelli del dizionario, chiave per chiave |
+| `remote` | `null`, `boolean`, `object` | `null` | Ricerca remota su `<select>` (#7) |
+| `tags` | `null`, `boolean`, `object` | `null` | Tag su `<input>` o `<select multiple>` (#8) |
+| `autocomplete` | `null`, `boolean`, `object` | `null` | Suggerimenti su `<input>` o nei tag (#9) |
+
+Le opzioni delle modalità scelgono già la modalità; il loro contenuto lo definiscono i
+task che le implementano. Le opzioni non dichiarate vengono conservate ma non verificate.
+
+### Testi
+
+I dizionari inclusi sono inglese e italiano, scelti dalla lingua di `locale` (`it`,
+`it-IT`, `it-CH` → italiano; le altre → inglese). `labels` sostituisce singole chiavi;
+una chiave sconosciuta o un valore che non è una stringa non vuota solleva `RangeError`.
+Un'opzione esplicita con il nome dell'originale (per esempio `noneSelectedText`), quando
+il task che la introduce la dichiara, prevale sul dizionario. I segnaposto hanno un nome
+(`{query}`), non una posizione come in bootstrap-select (`{0}`). Le chiavi crescono con i
+task: oggi sono `noneSelected`, `noneResults`, `selectAll`, `deselectAll`, `done`, `close`.
+
+## Modalità
+
+La modalità si ricava dall'elemento e dalle opzioni, senza un'opzione `mode`
+(`resolveMode`, decisione del 2026-11-20). Un'opzione è accesa se vale `true` o un
+oggetto, spenta se vale `false`, `null` o manca. La proprietà in sola lettura `mode`
+dell'istanza restituisce la modalità (`null` dopo `dispose`).
+
+| Elemento | Opzioni | Modalità |
+| --- | --- | --- |
+| `<select>`, singola o multipla | nessuna | `dropdown` |
+| `<select>`, singola o multipla | `remote` | `remote` |
+| `<select multiple>` | `tags` (anche con `autocomplete`) | `tags` |
+| `<input>` di testo | `tags` (anche con `autocomplete`, che dà i suggerimenti dei tag) | `tags` |
+| `<input>` di testo | `autocomplete` | `autocomplete` |
+
+Combinazioni rifiutate con `TypeError`: `tags` su una `<select>` singola; `tags` insieme a
+`remote` (i suggerimenti remoti dei tag arrivano da `autocomplete`); `autocomplete` su una
+`<select>` senza `tags`; `remote` su un `<input>` (l'autocompletamento remoto si configura
+in `autocomplete`); un `<input>` senza `tags` né `autocomplete`.
+
+## Eventi
+
+Gli eventi della libreria si chiamano `<evento>.super-select`, partono dall'elemento su
+cui è creata l'istanza (`<select>` o `<input>`), risalgono il DOM e sono cancellabili;
+il payload è una proprietà dell'evento (`event.reason`), non `event.detail`. Si ascoltano
+con `addEventListener(SuperSelect.eventName('…'), …)`. Gli eventi del componente
+(`show`, `hide`, `changed`…) arrivano con i task che li introducono, a partire da #2.
+
+`EventHandler` gestisce i namespace per token separati da punti: la rimozione di
+`.super-select.base` preserva `.super-select.extra` e `.application`; lo stesso callback
+può avere registrazioni indipendenti in più namespace e un listener `one()` rimuove
+soltanto la propria. Il registro usa `WeakMap`. Ogni vista registra listener e timer in un
+`ResourceScope`, che al rilascio rimuove soltanto le proprie risorse.
+
+`EventHandler` offre un solo punto di estensione, `setEventBridge(bridge)`: il bridge
+riceve elemento, nome e payload di ogni evento con namespace prima dell'invio nativo e
+può restituire `propagationStopped`, `immediatePropagationStopped`, `defaultPrevented` e
+`preventDefault()` per allineare l'altro sistema di eventi. Il nucleo non sa a chi li
+inoltra; lo usa l'adapter jQuery.
+
+## Inizializzazione dall'HTML
+
+Sul modello di tick-tock-picker#24. L'import registra il componente senza toccare il DOM.
+Al `DOMContentLoaded`, oppure subito se il documento è già stato analizzato (script
+`module`, `defer` o caricati dopo), l'entry point inizializza gli elementi con
+`data-super-select`, senza aspettare immagini e altre risorse dell'evento `load`.
+`data-super-select-no-auto-init` su `<html>` o `<body>` disattiva questa inizializzazione.
+
+`init(root = document)` crea le istanze mancanti per gli elementi con `data-super-select`
+dentro `root` (documento, elemento o frammento) e per `root` stesso se ha l'attributo.
+Le istanze esistenti restano invariate: chiamarla di nuovo non crea duplicati e non
+modifica il DOM. Si usa per il contenuto aggiunto dopo (per esempio via ajax), perché non
+c'è un osservatore del DOM. Un elemento non valido non ferma gli altri: alla fine `init`
+solleva il suo errore, oppure un `AggregateError` con tutti gli errori. Con un argomento
+che non è un nodo solleva `TypeError`.
+
+Listener globali: all'import la libreria non registra listener su `document` o `window`,
+a parte quello una tantum del `DOMContentLoaded` quando il documento è ancora in
+caricamento. La prima istanza aggiunge al documento un listener `click` e uno `keyup`,
+condivisi da tutte le istanze, che chiuderanno i menu aperti al clic esterno o al Tab
+(#2); le istanze successive non ne aggiungono altri.
+
+## jQuery facoltativo
+
+Modello finale di tick-tock-picker#8. Il nucleo non contiene codice jQuery: un test cerca
+la stringa `jquery` nei sorgenti del nucleo e nei bundle compilati, chunk compresi. Senza
+l'adapter, la presenza di `window.jQuery` non cambia nulla: niente plugin né eventi jQuery.
+
+L'adapter è `@shellrent-library/super-select/jquery` (sorgente `js/jquery.js`) oppure il
+bundle `super-select.jquery.bundle.js`. Caricato in una pagina con `window.jQuery`,
+registra subito `$.fn.superSelect`; se jQuery arriva dopo, lo registra al
+`DOMContentLoaded`. `registerJQuery($)` lo registra su un'istanza non globale; la
+registrazione è idempotente e solleva `TypeError` se l'argomento non è jQuery.
+`data-super-select-no-jquery` sul `<body>` impedisce registrazione e inoltro degli eventi.
+
+Il plugin accetta `$(el).superSelect(config)` (crea le istanze mancanti con
+`getOrCreateInstance`) e `$(el).superSelect('metodo', ...argomenti)`, restituisce
+l'oggetto jQuery per il chaining, espone `Constructor` (la classe) e `noConflict()`, che
+ripristina il plugin precedente e restituisce l'interfaccia. Accetta solo i metodi
+pubblici elencati nell'adapter (oggi `dispose`; la lista cresce con i task, #10) e
+rifiuta con `TypeError` i metodi privati o sconosciuti. Gli oggetti jQuery nelle opzioni
+e negli argomenti diventano l'elemento DOM che contengono.
+
+Con l'adapter, ogni evento della libreria arriva una volta ai listener jQuery e una ai
+listener nativi, prima ai primi. `preventDefault()` funziona da entrambi i lati;
+`stopPropagation()` in un listener jQuery ferma la risalita nativa.
+
+## Codice di base
+
+`BaseComponent`, `EventHandler`, `Data`, `Manipulator`, `SelectorEngine`, `Config`,
+`ResourceScope`, `HostState`, il sanitizer e le utilità di `util/index.js` sono ripresi da
+Tick Tock Picker (in origine da Bootstrap, MIT, con le attribuzioni nei file) e adattati al
+namespace `super-select`, in attesa del pacchetto comune (tick-tock-picker#28). Le
+differenze di comportamento rispetto a Tick Tock Picker sono annotate nel
+[contesto](ai-project-context.md#codice-di-base-ripreso-da-tick-tock-picker).
+
+## Verifiche del contratto
+
+| Area | Regressioni di riferimento | Limite della verifica |
+| --- | --- | --- |
+| Modalità ed errori delle combinazioni | [mode.test.js](../tests/unit/mode.test.js) | Logica pura, su oggetti al posto degli elementi |
+| Precedenza, normalizzazione, attributo vuoto, tipi, JSON non valido, opzioni del sanitizer, registro delle istanze | [config.test.js](../tests/unit/config.test.js) | Elementi simulati; attributo vuoto e JSON non valido anche nel browser in data-api.spec.js |
+| Testi e lingue | [labels.test.js](../tests/unit/labels.test.js) | Solo le chiavi attuali |
+| Namespace, `one()`, eventi e bridge | [event-handler.test.js](../tests/unit/event-handler.test.js) | Su `EventTarget`, senza DOM |
+| Listener e timer di una vista | [resource-scope.test.js](../tests/unit/resource-scope.test.js) | |
+| Export, identità, assenza di jQuery nei sorgenti del nucleo, tipi delle opzioni | [public-api.test.js](../tests/unit/public-api.test.js) | Le dichiarazioni non sono compilate: i test dei tipi arrivano con #11 |
+| Istanze, `dispose`, sostituzione, un componente per elemento, errori senza modifiche al DOM, configurazione dall'HTML, codice di base nel browser | [identity.spec.js](../tests/browser/identity.spec.js) | |
+| `init(root)`, `DOMContentLoaded` prima di un'immagine lenta (ESM e UMD), opt-out su `<html>`/`<body>`, errori raccolti, listener globali solo dalla prima istanza | [data-api.spec.js](../tests/browser/data-api.spec.js) | Non osserva il DOM: il contenuto aggiunto dopo richiede `init` |
+| Adapter con jQuery 4 e 3, nucleo che ignora jQuery, `registerJQuery`, `noConflict`, opt-out, bridge, bundle con jQuery caricato dopo | [jquery.spec.js](../tests/browser/jquery.spec.js) | Solo il metodo `dispose`: gli altri con #10 |
+| Bundle UMD (anche minificati, con e senza Popper), CommonJS in Node, assenza di jQuery nei bundle del nucleo | [distribution.spec.js](../tests/browser/distribution.spec.js) | Popper non è ancora usato: il bundle lo include dal task della tendina (#2) |
+| Pagina di sviluppo e pagina di confronto senza originali | [smoke.spec.js](../tests/browser/smoke.spec.js) | Il confronto con gli originali è uno strumento manuale, fuori dalla CI |
