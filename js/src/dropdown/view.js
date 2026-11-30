@@ -90,6 +90,16 @@ export const createMenu = (ids, config, labels) => {
     }))
     menu.append(search)
   }
+  if (ids.multiple && config.actionsBox) {
+    // "Select all" and "Deselect all" of a multiple select (#4).
+    const actions = element('div', 'super-select-actions')
+    for (const [action, text] of [['select-all', config.selectAllText ?? labels.selectAll], ['deselect-all', config.deselectAllText ?? labels.deselectAll]]) {
+      const button = element('button', `super-select-action super-select-${action}`, { type: 'button', 'data-super-select-action': action })
+      button.textContent = text
+      actions.append(button)
+    }
+    menu.append(actions)
+  }
   menu.append(element('div', 'super-select-listbox', {
     id: ids.listbox,
     role: 'listbox',
@@ -99,7 +109,21 @@ export const createMenu = (ids, config, labels) => {
     'aria-multiselectable': ids.multiple ? 'true' : null
   }))
   if (config.liveSearch) menu.append(element('div', 'super-select-no-results', { hidden: true }))
+  if (ids.multiple && config.doneButton) {
+    const done = element('div', 'super-select-done')
+    const button = element('button', 'super-select-action super-select-done-button', { type: 'button', 'data-super-select-action': 'done' })
+    button.textContent = config.doneButtonText ?? labels.done
+    done.append(button)
+    menu.append(done)
+  }
   return menu
+}
+
+/** The message of a limit reached, shown at the bottom of the menu for a moment (#4). */
+export const createNotice = text => {
+  const notice = element('div', 'super-select-notice', { 'aria-hidden': 'true' })
+  notice.textContent = text
+  return notice
 }
 
 /** A polite live region, visually hidden, for the number of results of the search. */

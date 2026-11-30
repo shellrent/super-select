@@ -9,7 +9,7 @@ classi e token nel [contratto del tema](style-contract.md). I contratti del cicl
 e della distribuzione arrivano con #5 e #11.
 
 Oggi la modalità `dropdown` ha la sua interfaccia (#2): bottone e menu come
-bootstrap-select, con la tendina multipla di base (formati, limiti e azioni con #4). Le
+bootstrap-select, singola e multipla (#4), con ricerca interna e liste lunghe (#3). Le
 modalità `remote`, `tags` e `autocomplete` non hanno ancora un'interfaccia: l'elemento
 resta il controllo nativo fino ai loro task (#7, #8, #9).
 
@@ -127,6 +127,14 @@ Opzioni della tendina (#2), con i nomi di bootstrap-select; il comportamento è 
 | `mobile` | `boolean` | `false` | Menu nativo sui dispositivi touch |
 | `selectOnTab` | `boolean` | `false` | `Tab` sceglie l'option attiva prima di uscire |
 | `multipleSeparator` | `string` | `', '` | Separatore delle scelte della multipla sul bottone |
+| `selectedTextFormat` | `string` | `'values'` | Multipla: `'values'` (i testi), `'static'` (sempre il segnaposto), `'count'` (il conteggio da due scelte), `'count > N'` (il conteggio oltre N) |
+| `countSelectedText` | `null`, `string`, `function` | `null` | Testo del conteggio: `{0}` (o `{count}`) scelte, `{1}` (o `{total}`) option; una funzione `(scelte, totale)` solo da JavaScript; `null` usa `labels.countSelected`/`countSelectedOne` |
+| `maxOptions` | `false`, `number` | `false` | Massimo di scelte della multipla; sui gruppi `data-super-select-max-options` |
+| `maxOptionsText` | `null`, `string`, `array`, `function` | `null` | Messaggio del limite, `{n}` = limite: un testo, `[totale, gruppo]` o una funzione `(limite totale, limite del gruppo)` che restituisce i due testi |
+| `actionsBox` | `boolean` | `false` | "Seleziona tutto" e "Deseleziona tutto" nel menu della multipla |
+| `selectAllText`, `deselectAllText` | `null`, `string` | `null` | Testi delle azioni; `null` usa i `labels` |
+| `doneButton` | `boolean` | `false` | Pulsante di chiusura in fondo al menu della multipla |
+| `doneButtonText` | `null`, `string` | `null` | Testo del pulsante di chiusura; `null` usa `labels.done` |
 | `liveSearch` | `boolean` | `false` | Campo di ricerca in cima al menu (#3) |
 | `liveSearchPlaceholder` | `null`, `string` | `null` | Segnaposto del campo di ricerca |
 | `liveSearchNormalize` | `boolean` | `true` | Ricerca senza accenti; attiva di default, diversamente dall'originale |
@@ -138,7 +146,8 @@ Opzioni della tendina (#2), con i nomi di bootstrap-select; il comportamento è 
 | `allowList` | `object` | elementi e attributi di Bootstrap | Elementi e attributi ammessi; sostituisce la lista predefinita (solo da JavaScript) |
 
 Valori non ammessi di `size`, `display`, `dropdownAlignRight`, `width` (`true`),
-`windowPadding`, `liveSearchStyle` e `virtualScroll` sollevano `RangeError`, come un
+`windowPadding`, `liveSearchStyle`, `virtualScroll`, `selectedTextFormat` e `maxOptions`
+sollevano `RangeError`, come un
 `container` che non esiste.
 
 ### Attributi delle option e dei gruppi
@@ -150,6 +159,7 @@ Valori non ammessi di `size`, `display`, `dropdownAlignRight`, `width` (`true`),
 | `data-super-select-icon` | Classi di un'icona davanti al testo (con `iconBase`); anche sugli `optgroup` |
 | `data-super-select-divider` | L'option diventa un separatore (presente, o con qualsiasi valore tranne `false`) |
 | `data-super-select-tokens` | Parole chiave aggiuntive per la ricerca, separate da spazi |
+| `data-super-select-max-options` (sugli `optgroup`) | Massimo di scelte nel gruppo, su una multipla |
 | `title` | Testo dell'option sul bottone |
 | `class`, `style` | Copiati sull'option del menu; le classi dell'`optgroup` passano alle sue option |
 | `disabled`, `hidden` | Option disabilitate (anche da un `optgroup` disabilitato) o escluse dal menu |
@@ -175,7 +185,9 @@ Un'opzione esplicita con il nome dell'originale (per esempio `noneSelectedText`)
 il task che la introduce la dichiara, prevale sul dizionario. I segnaposto hanno un nome
 (`{query}`), non una posizione come in bootstrap-select (`{0}`). Le chiavi crescono con i
 task: oggi sono `noneSelected`, `noneResults`, `selectAll`, `deselectAll`, `done`, `close`,
-`search`, `resultsOne`, `results` (`{count}`).
+`search`, `resultsOne`, `results` (`{count}`), `countSelectedOne`, `countSelected`
+(`{count}`, `{total}`), `maxOptionsOne`, `maxOptions`, `maxOptionsGroupOne`,
+`maxOptionsGroup` (`{n}`).
 
 ## Modalità
 
@@ -210,13 +222,14 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | `hide`, `hidden` | Prima (cancellabile) e dopo la chiusura | `relatedTarget`, `reason` |
 | `loaded` | Dopo la creazione, alla fine dello script che l'ha creata, come in bootstrap-select | |
 | `rendered` | Dopo la creazione e dopo `render()` | |
-| `changed` | Dopo ogni `change` della `<select>`, dal menu o da uno script | `clickedIndex`, `isSelected`, `previousValue` (stringa o elenco), tutti `null` per un `change` lanciato da uno script |
+| `changed` | Dopo ogni `change` della `<select>`, dal menu o da uno script | `clickedIndex`, `isSelected`, `previousValue` (stringa o elenco), tutti `null` per un `change` lanciato da uno script; con `selectAll()`/`deselectAll()` solo `previousValue` |
+| `maxReached`, `maxReachedGrp` | Una scelta, o "Seleziona tutto", si ferma al limite totale o del gruppo | |
 
 `reason` vale:
 
 - `'api'` per una chiamata ai metodi;
 - `'click'` e `'keyboard'` per l'apertura;
-- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'toggle'` e `'other'` (si apre un altro menu) per la chiusura.
+- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'done'`, `'toggle'` e `'other'` (si apre un altro menu) per la chiusura.
 
 ### Metodi
 
@@ -224,6 +237,7 @@ con `addEventListener(SuperSelect.eventName('…'), …)`.
 | --- | --- |
 | `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Aprono e chiudono il **menu** e restituiscono `true` se hanno agito. Diversamente da bootstrap-select, dove `show()` e `hide()` mostrano e nascondono l'intero campo |
 | `render()` | Riscrive il bottone e lo stato delle option dalla `<select>`, poi emette `rendered` |
+| `selectAll()`, `deselectAll()` | Sulla multipla scelgono o tolgono le option visibili (i risultati di una ricerca attiva) e abilitate, entro i limiti, con un solo `change`; restituiscono `true` se la selezione è cambiata, `false` su una singola |
 | `dispose()` | Distrugge l'istanza e rimette la `<select>` com'era |
 | `SuperSelect.clearMenus(event)` | Chiude i menu aperti per un clic o un `Tab` fuori; lo usa il listener sul documento |
 
@@ -278,7 +292,7 @@ Il plugin accetta `$(el).superSelect(config)` (crea le istanze mancanti con
 `getOrCreateInstance`) e `$(el).superSelect('metodo', ...argomenti)`, restituisce
 l'oggetto jQuery per il chaining, espone `Constructor` (la classe) e `noConflict()`, che
 ripristina il plugin precedente e restituisce l'interfaccia. Accetta solo i metodi
-pubblici elencati nell'adapter (oggi `show`, `hide`, `toggle`, `render`, `dispose`; la lista cresce con i task, #10) e
+pubblici elencati nell'adapter (oggi `show`, `hide`, `toggle`, `render`, `selectAll`, `deselectAll`, `dispose`; la lista cresce con i task, #10) e
 rifiuta con `TypeError` i metodi privati o sconosciuti. Gli oggetti jQuery nelle opzioni
 e negli argomenti diventano l'elemento DOM che contengono.
 

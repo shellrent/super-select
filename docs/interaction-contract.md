@@ -1,10 +1,10 @@
 # Contratto di interazione
 
 Questo documento descrive tastiera, mouse, ARIA, apertura e posizionamento della tendina
-(#2), la ricerca interna e le liste lunghe (#3), come verificati dai test. Identità, configurazione ed eventi sono nel
+(#2), la ricerca interna e le liste lunghe (#3) e la tendina multipla (#4), come verificati
+dai test. Identità, configurazione ed eventi sono nel
 [contratto del componente](component-contract.md); classi e token nel
-[contratto del tema](style-contract.md). Tendina multipla completa e form arrivano con #4
-e #5.
+[contratto del tema](style-contract.md). Form e ciclo di vita arrivano con #5.
 
 ## Struttura
 
@@ -163,6 +163,44 @@ Le altre sono sostituite da due spaziatori `aria-hidden`.
 - **Prestazioni**, verificate con 5.000 option: apertura e filtro restano sotto i 100 ms
   su Chromium (250 ms su Firefox e WebKit, soglie fissate per la CI).
 
+## Tendina multipla
+
+- **Scelte.** Clic, `Invio` e `Spazio` aggiungono o tolgono l'option attiva e il menu resta
+  aperto. Con `maxOptions: 1` la nuova scelta sostituisce la precedente e il menu si chiude,
+  come nell'originale. La spunta è sempre visibile sulle option scelte. Il form invia più
+  valori con lo stesso `name`.
+- **Nome del bottone.** È l'etichetta seguita dal conteggio (`labels.countSelected`, per
+  esempio "Servizi Selezionati 2 di 6"), da un elemento nascosto letto da
+  `aria-labelledby`. Il conteggio delle option esclude le nascoste e, con `hideDisabled`,
+  le disabilitate.
+- **Testo del bottone** (`selectedTextFormat`):
+  - `values`: i testi separati da `multipleSeparator`, al massimo 50;
+  - `static`: il segnaposto (`title` o `noneSelectedText`);
+  - `count`: il conteggio quando le scelte sono almeno due;
+  - `count > N`: il conteggio quando le scelte sono più di N.
+
+  Senza scelte compare il segnaposto, con la classe `super-select-placeholder`.
+- **Limiti.** `maxOptions` vale per tutta la `<select>`, `data-super-select-max-options`
+  per un `optgroup`.
+  - Raggiunto il limite, l'option non si sceglie: compare per 1,5 secondi il messaggio di
+    `maxOptionsText` in fondo al menu e viene annunciato con la regione `aria-live`. Poi
+    arriva `maxReached` o `maxReachedGrp`, senza eventi di modifica.
+  - Un gruppo con limite 1 si comporta come una scelta unica nel gruppo: la nuova option
+    sostituisce la precedente, anche con il limite totale raggiunto, perché il totale non
+    cambia.
+- **Azioni.** Con `actionsBox`, "Seleziona tutto" e "Deseleziona tutto" agiscono:
+  - sulle option visibili, cioè sui risultati se c'è una ricerca attiva, e abilitate;
+  - con un solo `change`.
+
+  Dopo il clic il focus resta nel campo di ricerca o sul bottone. Diversamente
+  dall'originale, "Seleziona tutto" rispetta `maxOptions` e i limiti dei gruppi: sceglie le
+  option nell'ordine finché c'è posto, poi emette una volta `maxReached`/`maxReachedGrp`.
+- **`Ctrl`+`A`** (`Cmd`+`A` su Mac), come nel pattern listbox, sceglie tutte le option visibili
+  o, se lo sono già tutte, le toglie. Nel campo di ricerca vale solo quando il campo è vuoto:
+  altrimenti seleziona il testo.
+- **Chiusura.** Con `doneButton`, un pulsante in fondo al menu lo chiude
+  (`reason: 'done'`).
+
 ## Scelta ed eventi nativi
 
 La scelta da mouse o tastiera aggiorna `option.selected` della `<select>`, poi lancia
@@ -212,5 +250,6 @@ la `<select>`; l'aggiornamento del bottone dopo il reset arriva con #5.
 | Opzioni di Popper (posizioni di ripiego, margini, dimensioni) | [dropdown-position.test.js](../tests/unit/dropdown-position.test.js) | Il risultato a schermo è verificato in dropdown.spec.js |
 | Lettura della `<select>`, nodi, validazione delle opzioni, scelta e `dispose` in jsdom | [dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js) | Senza layout |
 | Ricerca: filtro, campi cercati, accenti, `startsWith`, token, nessun risultato, tastiera nel campo, annuncio, multipla | [search.spec.js](../tests/browser/search.spec.js) | |
+| Multipla: scelte e menu aperto, `FormData`, formati del testo, nome con il conteggio, limiti con messaggi ed eventi, azioni con e senza ricerca, un solo `change`, `Ctrl`+`A` | [multiple.spec.js](../tests/browser/multiple.spec.js), [dropdown-multiple-dom.test.js](../tests/unit/dropdown-multiple-dom.test.js) | |
 | Confronto del testo, campi cercati, filtro di gruppi e separatori | [dropdown-keyboard.test.js](../tests/unit/dropdown-keyboard.test.js) | Logica pura |
 | Liste lunghe: righe disegnate, `aria-setsize`/`aria-posinset`, ultima option da tastiera e con lo scorrimento, prestazioni con 5.000 option | [search.spec.js](../tests/browser/search.spec.js), [dropdown-list-dom.test.js](../tests/unit/dropdown-list-dom.test.js) | Le soglie di tempo sono larghe per la stabilità della CI |

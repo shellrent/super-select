@@ -12,7 +12,12 @@ describe('standalone styles', () => {
       const result = sass.compile(fileURLToPath(new URL(entry, directory)), { sourceMap: true })
       const root = postcss.parse(result.css)
       const properties = new Set()
+      root.walkAtRules('keyframes', atRule => {
+        expect(atRule.params).toMatch(/^super-select-/)
+      })
       root.walkRules(rule => {
+        // The steps of an animation (0%, 100%) belong to keyframes with a namespaced name.
+        if (rule.parent?.type === 'atrule' && rule.parent.name === 'keyframes') return
         expect(rule.selector).toMatch(/super-select/)
         expect(rule.selector).not.toMatch(/\.(?:btn|dropdown|dropdown-menu|form-control|show|disabled|active|selected)(?![\w-])/)
       })

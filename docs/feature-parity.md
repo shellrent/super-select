@@ -29,15 +29,15 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | --- | --- | --- | --- | --- |
 | `noneSelectedText` | Testo del bottone senza selezione | ✓ (`data-none-selected-text`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `noneResultsText` | Messaggio senza risultati, con `{0}` = testo cercato | ✓ | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Accetta anche `{query}`; il testo cercato è sempre inserito come testo |
-| `countSelectedText` | Testo "N elementi selezionati" (funzione di numero scelto e totale) | | Da fare | |
-| `maxOptionsText` | Messaggi del limite raggiunto, totale e per gruppo | | Da fare | |
-| `selectAllText`, `deselectAllText` | Testi delle azioni | ✓ | Da fare | |
-| `doneButton`, `doneButtonText` | Pulsante di chiusura in fondo al menu | | Da fare | |
+| `countSelectedText` | Testo "N elementi selezionati" (funzione di numero scelto e totale) | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `maxOptionsText` | Messaggi del limite raggiunto, totale e per gruppo | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `selectAllText`, `deselectAllText` | Testi delle azioni | ✓ | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `doneButton`, `doneButtonText` | Pulsante di chiusura in fondo al menu | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
 | `multipleSeparator` | Separatore dei valori sul bottone (default `, `) | | Fatto ([dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js)) | |
 | `styleBase`, `style` | Classi del bottone | ✓ (`btn-select`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Classi `super-select-*` del tema al posto di `styleBase`; `style` aggiunge classi |
 | `size` | Altezza del menu: `auto`, numero di option visibili, `false` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | La taglia del campo è `fieldSize` |
 | `title` | Testo del bottone al posto del placeholder | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Anche attributo `title` della select |
-| `selectedTextFormat` | `values`, `static`, `count`, `count > N` | | Da fare | |
+| `selectedTextFormat` | `values`, `static`, `count`, `count > N` | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
 | `width` | `auto`, `fit`, valore CSS, `false` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `container` | Elemento in cui appendere il menu | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Come l'opzione `container` di Tick Tock Picker |
 | `hideDisabled` | Nasconde le option disabilitate | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
@@ -50,10 +50,10 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `liveSearchPlaceholder` | Placeholder del campo di ricerca | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | |
 | `liveSearchNormalize` | Ricerca senza accenti | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Attiva di default (decisione del 2026-11-20) |
 | `liveSearchStyle` | `contains` o `startsWith` | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Con `startsWith` ogni parola chiave di `data-tokens` vale da sola; nell'originale conta solo l'inizio dell'intero attributo |
-| `actionsBox` | "Seleziona tutto" e "Deseleziona tutto" nelle multiple | ✓ | Da fare | |
+| `actionsBox` | "Seleziona tutto" e "Deseleziona tutto" nelle multiple | ✓ | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | Rispettano `maxOptions` e i limiti dei gruppi, diversamente dall'originale; c'è anche `Ctrl`+`A` |
 | `iconBase`, `tickIcon`, `showTick` | Icona di spunta, anche nelle singole | ✓ (`icon`, `wb-check`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Spunta come SVG del tema, icona sostituibile |
 | `template.caret` | Freccia del bottone | | Fatto ([styles.test.js](../tests/unit/styles.test.js)) | SVG del tema |
-| `maxOptions` | Massimo di option scelte, anche per gruppo (`data-max-options` su `optgroup`) | | Da fare | |
+| `maxOptions` | Massimo di option scelte, anche per gruppo (`data-max-options` su `optgroup`) | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
 | `mobile` | Usa il menu nativo del dispositivo | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Solo sui dispositivi touch (`pointer: coarse`) |
 | `selectOnTab` | Tab sceglie l'option evidenziata | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `dropdownAlignRight` | Allineamento a destra, o `auto` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
@@ -75,7 +75,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `class`, `style` | Stile della singola option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `disabled` (option e `optgroup`) | Option e gruppi non selezionabili | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `optgroup` `label` | Intestazione del gruppo | ✓ (`addOptionGroup()`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `optgroup` `data-max-options` | Limite per gruppo | | Da fare |
+| `optgroup` `data-max-options` | Limite per gruppo | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) |
 | `optgroup` `data-subtext`, `data-icon` | Testo e icona del gruppo | | Fatto ([dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js)) |
 | Attributi `data-*` della select | Ogni opzione si può impostare dall'HTML | ✓ | Fatto ([identity.spec.js](../tests/browser/identity.spec.js), [dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 
@@ -84,7 +84,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | Metodo originale | Comportamento | Manager | Stato | Note |
 | --- | --- | --- | --- | --- |
 | `val()` / `val(valore)` | Legge o imposta il valore (anche array) | ✓ (`FormManager`, script di pagina) | Da fare | |
-| `selectAll()`, `deselectAll()` | Seleziona o deseleziona le option visibili | ✓ | Da fare | |
+| `selectAll()`, `deselectAll()` | Seleziona o deseleziona le option visibili | ✓ | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
 | `render()` | Ridisegna il bottone dopo modifiche alla select | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
 | `refresh()` | Rilegge option e stato della select | ✓ | Da fare | |
 | `setStyle(classi, add/remove)` | Cambia le classi del bottone | | Da fare | |
@@ -103,7 +103,7 @@ form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
 | `rendered` | Dopo `render()` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 | `refreshed` | Dopo `refresh()` | | Da fare |
 | `changed` | Cambio di selezione, con `clickedIndex`, `isSelected`, `previousValue` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `maxReached`, `maxReachedGrp` | Limite raggiunto, totale o per gruppo | | Da fare |
+| `maxReached`, `maxReachedGrp` | Limite raggiunto, totale o per gruppo | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) |
 | `change` nativo | Sulla select a ogni modifica | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 
 ### Interazione
@@ -242,3 +242,8 @@ Oltre alle note nelle tabelle:
   - il numero di risultati è annunciato ai lettori di schermo;
   - nella lista virtuale i gruppi non hanno `role="group"`, ma l'etichetta e le option
     rientrate.
+- Tendina multipla (#4), rispetto a bootstrap-select:
+  - "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi;
+  - `Ctrl`+`A` sceglie o toglie tutte le option visibili;
+  - il nome del bottone include il numero di scelte e il limite raggiunto viene annunciato;
+  - il testo predefinito del pulsante di chiusura è "Done"/"Fatto" (nell'originale "Close").

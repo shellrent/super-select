@@ -56,6 +56,15 @@
   --#{$prefix}search-padding-y: #{$dropdown-search-padding-y};
   --#{$prefix}search-padding-x: #{$dropdown-search-padding-x};
   --#{$prefix}no-results-color: #{$dropdown-no-results-color};
+  --#{$prefix}action-padding-y: #{$dropdown-action-padding-y};
+  --#{$prefix}action-padding-x: #{$dropdown-action-padding-x};
+  --#{$prefix}action-font-size: #{$dropdown-action-font-size};
+  --#{$prefix}action-color: #{$dropdown-action-color};
+  --#{$prefix}action-bg: #{$dropdown-action-bg};
+  --#{$prefix}action-hover-bg: #{$dropdown-action-hover-bg};
+  --#{$prefix}notice-color: #{$dropdown-notice-color};
+  --#{$prefix}notice-bg: #{$dropdown-notice-bg};
+  --#{$prefix}notice-border-color: #{$dropdown-notice-border-color};
   // scss-docs-end dropdown-css-vars
 }
 
@@ -391,4 +400,82 @@ span.super-select-tick {
   margin: var(--#{$prefix}divider-margin-y) 0;
   overflow: hidden;
   border-block-start: 1px solid var(--#{$prefix}divider-color);
+}
+
+// Multiple select (#4): actions, close button and the message of a limit reached.
+.super-select-actions,
+.super-select-done {
+  display: flex;
+  gap: 0;
+  padding: var(--#{$prefix}search-padding-y) var(--#{$prefix}search-padding-x);
+}
+
+.super-select-actions {
+  margin-block-end: var(--#{$prefix}search-padding-y);
+}
+
+.super-select-action {
+  flex: 1 1 0;
+  padding: var(--#{$prefix}action-padding-y) var(--#{$prefix}action-padding-x);
+  margin: 0;
+  font: inherit;
+  font-size: var(--#{$prefix}action-font-size);
+  color: var(--#{$prefix}action-color);
+  cursor: pointer;
+  background-color: var(--#{$prefix}action-bg);
+  border: var(--#{$prefix}toggle-border-width) solid var(--#{$prefix}toggle-border-color);
+  border-radius: 0;
+
+  &:first-child {
+    border-start-start-radius: var(--#{$prefix}toggle-border-radius);
+    border-end-start-radius: var(--#{$prefix}toggle-border-radius);
+  }
+
+  &:last-child {
+    border-start-end-radius: var(--#{$prefix}toggle-border-radius);
+    border-end-end-radius: var(--#{$prefix}toggle-border-radius);
+  }
+
+  & + & {
+    margin-inline-start: calc(var(--#{$prefix}toggle-border-width) * -1);
+  }
+
+  &:hover {
+    background-color: var(--#{$prefix}action-hover-bg);
+  }
+
+  &:focus-visible {
+    position: relative;
+    outline: 0;
+    box-shadow: var(--#{$prefix}toggle-focus-box-shadow);
+  }
+}
+
+.super-select-notice {
+  position: absolute;
+  inset-block-end: .3rem;
+  inset-inline: .5rem;
+  padding: .2rem .4rem;
+  font-size: var(--#{$prefix}action-font-size);
+  color: var(--#{$prefix}notice-color);
+  pointer-events: none;
+  background-color: var(--#{$prefix}notice-bg);
+  border: 1px solid var(--#{$prefix}notice-border-color);
+  opacity: .95;
+  animation: super-select-notice 1.5s linear forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes super-select-notice {
+  0%,
+  80% {
+    opacity: .95;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }

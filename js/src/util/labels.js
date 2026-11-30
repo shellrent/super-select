@@ -10,7 +10,13 @@ const en = {
   close: 'Close',
   search: 'Search',
   resultsOne: '1 result',
-  results: '{count} results'
+  results: '{count} results',
+  countSelectedOne: '{count} item selected',
+  countSelected: '{count} items selected',
+  maxOptionsOne: 'Limit reached ({n} item max)',
+  maxOptions: 'Limit reached ({n} items max)',
+  maxOptionsGroupOne: 'Group limit reached ({n} item max)',
+  maxOptionsGroup: 'Group limit reached ({n} items max)'
 }
 const it = {
   noneSelected: 'Nessuna selezione',
@@ -21,7 +27,13 @@ const it = {
   close: 'Chiudi',
   search: 'Cerca',
   resultsOne: '1 risultato',
-  results: '{count} risultati'
+  results: '{count} risultati',
+  countSelectedOne: 'Selezionato {count} di {total}',
+  countSelected: 'Selezionati {count} di {total}',
+  maxOptionsOne: 'Limite raggiunto ({n} elemento max)',
+  maxOptions: 'Limite raggiunto ({n} elementi max)',
+  maxOptionsGroupOne: 'Limite del gruppo raggiunto ({n} elemento max)',
+  maxOptionsGroup: 'Limite del gruppo raggiunto ({n} elementi max)'
 }
 
 // `locale` accepts every BCP 47 tag known to Intl and 'default', the runtime language.
