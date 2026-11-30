@@ -103,6 +103,17 @@ Proposte nelle merge request !7, !8 e !9 e confermate dal manutentore il 2026-11
 | Comportamento dell'autocompletamento | `Invio` a menu aperto non invia mai il form; la scelta e l'hint accettato lanciano `input` e `change` nativi; `display` al posto di `displayKey`, con `{ label, value }` che mostra `label` e scrive `value`; `classNames` aggiunge classi senza sostituire le `super-select-*`; il menu si apre solo con contenuto e con il focus nel campo; il prefetch parte alla creazione |
 | Eventi dell'autocompletamento | `highlight` per `cursorchange`, `rendered` con `query` e `suggestions`, `focus`/`blur` nativi per `active`/`idle`, `select`/`selected` con `suggestion` e `dataset`, `autocomplete`, gli eventi delle richieste con `dataset` |
 
+### Decisioni prese con la M3
+
+Proposte nella merge request !10 e confermate dal manutentore il 2026-11-30.
+
+| Tema | Decisione |
+| --- | --- |
+| Getter del plugin jQuery (#10) | `val()` senza argomenti, `data`, `items` e `input` restituiscono il valore del primo elemento; `input` restituisce l'elemento DOM, non un oggetto jQuery come bootstrap-tagsinput. Un getter su un elemento senza istanza la crea, come gli altri metodi |
+| `dispose` con jQuery | Toglie i gestori del componente; quelli della pagina, jQuery e nativi, restano e ricevono gli eventi di una nuova istanza (bootstrap-select e select2 toglievano anche quelli del loro namespace) |
+| Payload ai gestori jQuery | Sull'evento e anche come secondo argomento, `(event, payload)`: jQuery sovrascrive `event.data`, e Cathedral legge i dati dall'ultimo argomento |
+| `$.event.special.select` | L'adapter aggiunge gli agganci `handle` e `_default` al jQuery della pagina: un gestore di `select.super-select` non riceve il `select` nativo della selezione di testo, e l'evento della libreria non chiama `input.select()`. Agiscono solo sul namespace `super-select` e chiamano gli agganci già presenti |
+
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
 controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
