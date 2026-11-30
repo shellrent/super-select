@@ -16,8 +16,8 @@ export default defineConfig({
       // Unit coverage only, Playwright does not contribute here. The DOM logic is also
       // covered by unit tests in jsdom (`// @vitest-environment jsdom` in the file);
       // layout, positioning and real input stay in the browser suites. The thresholds sit
-      // just below the values measured with #4 and are only ever raised (see AGENTS.md).
-      thresholds: { statements: 87, branches: 79, functions: 85, lines: 87 }
+      // just below the values measured with #5 and are only ever raised (see AGENTS.md).
+      thresholds: { statements: 88, branches: 80, functions: 86, lines: 88 }
     }
   }
 })

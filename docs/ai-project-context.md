@@ -72,6 +72,7 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 | `allowList` | Nome di Bootstrap 5 al posto di `whiteList`; sostituisce la lista predefinita, come in Bootstrap |
 | Liste lunghe (#3) | Il listbox è in `dropdown/list.js`: rendering normale o virtuale con righe di altezza uniforme misurate alla prima apertura, finestra mai più alta della finestra del browser. Nessuna lista virtuale con `size: false`. Nella lista virtuale i gruppi diventano etichette seguite dalle option, senza `role="group"` |
 | Limiti della multipla (#4) | "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi (l'originale li ignora); un gruppo con limite 1 sostituisce la scelta anche con il limite totale raggiunto. Da confermare con la MR della #4 |
+| Osservazione del DOM (#5) | Nessun osservatore del valore: uno script che cambia la `<select>` lancia `change` o chiama `render`/`refresh`/`val`, come nell'originale. Solo a menu aperto un `MutationObserver` chiude il menu se il campo esce dalla pagina o viene disabilitato, altrimenti Popper lascerebbe il menu senza riferimento |
 | Test della logica DOM | jsdom come ambiente Vitest per i soli file che lo dichiarano (`// @vitest-environment jsdom`): la coverage unitaria comprende così anche la logica DOM, mentre layout e input reali restano nelle prove Playwright |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
@@ -148,6 +149,9 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 - #4 (tendina multipla): `selectedTextFormat`, `countSelectedText`, `maxOptions` anche per
   gruppo con messaggi ed eventi, "Seleziona tutto"/"Deseleziona tutto", `doneButton`,
   `selectAll()`/`deselectAll()`, `Ctrl`+`A`, nome del bottone con il conteggio.
+- #5 (form e ciclo di vita): `val`, `refresh`, `update`, `setStyle`, `enable`/`disable`,
+  validazione nativa e classi di stato, reset, `tabindex`/`autofocus`, chiusura del menu
+  per campo rimosso o disabilitato; [contratto del ciclo di vita](lifecycle-contract.md).
 - CI verificata su GitLab con la prima pipeline della MR !1 (2026-11-30): `build`, con
   l'accesso al registry, e `test:browser` sui tre motori passano.
 

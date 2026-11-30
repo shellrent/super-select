@@ -261,11 +261,95 @@ class SuperSelect extends BaseComponent {
     }
     this._renderToggle()
     this._syncOptions()
+    this._syncState()
     this._trigger('rendered')
+  }
+
+  /**
+   * Without arguments the value of the <select>: a string, or the list of values of a
+   * multiple select. With a value (a list for a multiple select) chooses it, updates the
+   * button and emits `input`, `change` and `changed`, as a choice from the menu.
+   */
+  val(value) {
+    const select = this._source
+    if (!this._element) {
+      return undefined
+    }
+    if (value === undefined) {
+      return this._values()
+    }
+    const previousValue = this._values()
+    if (select.multiple) {
+      const values = new Set((Array.isArray(value) ? value : [value]).map(String))
+      for (const option of select.options) option.selected = values.has(option.value)
+    } else {
+      select.value = Array.isArray(value) ? String(value[0] ?? '') : String(value)
+    }
+    this._dispatchChange({ clickedIndex: null, isSelected: null, previousValue })
+    return this._values()
+  }
+
+  /**
+   * Reads again options, groups and state of the <select> after changes made by a script
+   * (options added or removed, `disabled`), then emits `refreshed`.
+   */
+  refresh() {
+    if (!this._toggle || this._rendering) {
+      return false
+    }
+    this._renderView(this._config, null)
+    this._trigger('refreshed')
+    return true
+  }
+
+  /**
+   * Changes part of the configuration, as in Tick Tock Picker. An invalid configuration
+   * throws and leaves the instance as it was. The mode cannot change.
+   */
+  update(config = {}) {
+    if (!this._element || this._rendering) {
+      return false
+    }
+    const candidate = this._getUpdatedConfig(config)
+    if (resolveMode(this._source, candidate) !== this.mode) {
+      throw new TypeError('SUPER-SELECT: update() cannot change the mode; dispose the instance and create a new one.')
+    }
+    this._renderView(candidate, null)
+    return true
+  }
+
+  /**
+   * Classes of the button, as bootstrap-select's setStyle(): 'add' and 'remove' change
+   * them, without the second argument they replace those of `style`.
+   */
+  setStyle(classes = this._config.style, action) {
+    if (!this._toggle) {
+      return
+    }
+    const list = String(classes ?? '').split(/\s+/).filter(Boolean)
+    const current = this._config.style.split(/\s+/).filter(Boolean)
+    let next
+    if (action === 'add') next = [...new Set([...current, ...list])]
+    else if (action === 'remove') next = current.filter(name => !list.includes(name))
+    else next = list
+    this._toggle.classList.remove(...current)
+    this._toggle.classList.add(...next)
+    this._config = { ...this._config, style: next.join(' ') }
+  }
+
+  /** Enables the <select> and its button. */
+  enable() {
+    return this._setDisabled(false)
+  }
+
+  /** Disables the <select> and its button; an open menu closes. */
+  disable() {
+    return this._setDisabled(true)
   }
 
   dispose() {
     openInstances.delete(this)
+    this._watcher?.disconnect()
     clearTimeout(this._typeaheadTimer)
     clearTimeout(this._announceTimer)
     clearTimeout(this._noticeTimer)
@@ -309,8 +393,39 @@ class SuperSelect extends BaseComponent {
     return Boolean(this._toggle && this._element?.classList.contains(CLASS_SHOW))
   }
 
+  // A disabled <select>, also inside a disabled <fieldset>.
   _isDisabled() {
-    return this._source.disabled
+    return this._source.matches(':disabled')
+  }
+
+  _setDisabled(disabled) {
+    if (!this._element) {
+      return false
+    }
+    this._source.disabled = disabled
+    this._syncState()
+    return true
+  }
+
+  // The state of the <select> on the button: disabled (also by a <fieldset>), the
+  // validation classes of the application and the validity of the form.
+  _syncState() {
+    if (!this._toggle) {
+      return
+    }
+    const select = this._source
+    const disabled = this._isDisabled()
+    if (disabled && this._isShown()) this.hide('disabled')
+    this._toggle.disabled = disabled
+    this._hostState.className(CLASS_DISABLED, disabled)
+    const invalid = select.classList.contains('is-invalid') || (this._reportedInvalid && !select.validity.valid)
+    this._hostState.className('super-select-is-invalid', invalid)
+    this._hostState.className('super-select-is-valid', !invalid && select.classList.contains('is-valid'))
+    if (invalid) this._toggle.setAttribute('aria-invalid', 'true')
+    else this._toggle.removeAttribute('aria-invalid')
+    if (!invalid || !this._reportedInvalid) this._reportedInvalid = false
+    this._feedback.hidden = !this._reportedInvalid
+    this._feedback.textContent = this._reportedInvalid ? select.validationMessage : ''
   }
 
   _trigger(name, payload) {
@@ -381,7 +496,6 @@ class SuperSelect extends BaseComponent {
     this._count = this._source.multiple ? Object.assign(document.createElement('span'), { id: this._ids.count, className: 'super-select-count', hidden: true }) : null
     if (this._ids.labelledBy) this._toggle.setAttribute('aria-labelledby', [this._ids.labelledBy, this._count?.id].filter(Boolean).join(' '))
     else if (this._ids.label) this._toggle.setAttribute('aria-label', this._ids.label)
-    if (this._source.hasAttribute('aria-describedby')) this._toggle.setAttribute('aria-describedby', this._source.getAttribute('aria-describedby'))
     this._menu = createMenu(this._ids, this._config, labels)
     // With `size: 'auto'` the menu fits the room left in the window (position.js).
     this._menu.classList.toggle('super-select-size-auto', this._config.size === 'auto')
@@ -394,7 +508,10 @@ class SuperSelect extends BaseComponent {
     this._list = new ListView(this._listbox, { config: this._config, ids: this._ids, total: this._options.length })
     this._list.render(this._entries)
     this._live = this._config.liveSearch || this._source.multiple ? createLiveRegion() : null
-    this._element.append(...[this._toggle, this._count, this._menu, this._live].filter(Boolean))
+    // The message of the browser for a <select> that is not valid (`required`), linked to the button.
+    this._feedback = Object.assign(document.createElement('div'), { id: `${this._uid}-feedback`, className: 'super-select-feedback', hidden: true })
+    this._toggle.setAttribute('aria-describedby', [this._source.getAttribute('aria-describedby'), this._feedback.id].filter(Boolean).join(' '))
+    this._element.append(...[this._toggle, this._count, this._menu, this._live, this._feedback].filter(Boolean))
   }
 
   // The host takes the place of the <select> the first time and keeps it inside,
@@ -449,7 +566,6 @@ class SuperSelect extends BaseComponent {
     state.className('super-select-show-tick', select.multiple || this._config.showTick)
     state.className('super-select-static', this._config.display === 'static')
     state.className('super-select-mobile', this._mobileActive)
-    state.className(CLASS_DISABLED, this._isDisabled())
     for (const name of select.classList) {
       if (!FIELD_CLASSES.has(name) && name !== 'super-select-native') state.className(name, true)
     }
@@ -458,10 +574,14 @@ class SuperSelect extends BaseComponent {
       this._toggle.tabIndex = -1
       this._toggle.setAttribute('aria-hidden', 'true')
     } else {
+      // `tabindex` and `autofocus` of the <select> pass to the button.
+      const tabindex = this._sourceAttributes?.find(([name]) => name === 'tabindex')?.[1]
+      if (tabindex !== null && tabindex !== undefined) this._toggle.setAttribute('tabindex', tabindex)
+      this._toggle.autofocus = select.hasAttribute('autofocus')
       select.tabIndex = -1
       select.setAttribute('aria-hidden', 'true')
     }
-    this._toggle.disabled = this._isDisabled()
+    this._syncState()
     if (this._config.container) {
       this._menu.dir = this._direction
     }
@@ -514,6 +634,24 @@ class SuperSelect extends BaseComponent {
       this._listen(this._search, `keydown${EVENT_KEY}`, event => this._handleSearchKeydown(event))
     }
     this._scope.listenNative(this._source, 'change', () => this._handleChange())
+    // Native validation: the browser blocks the submit and reports on the <select>;
+    // the button shows the error and gets the focus.
+    this._scope.listenNative(this._source, 'invalid', () => {
+      this._reportedInvalid = true
+      this._syncState()
+    })
+    // The reset of the form changes the <select> without `change`: the button follows
+    // after the browser has restored the options.
+    if (this._source.form) {
+      this._scope.listenNative(this._source.form, 'reset', event => {
+        this._scope.timeout(() => {
+          if (event.defaultPrevented || !this._element) return
+          this.hide('reset')
+          this._reportedInvalid = false
+          this.render()
+        }, 0)
+      })
+    }
     this._scope.listenNative(this._source, 'focus', () => {
       if (!this._mobileActive) this._toggle.focus()
     })
@@ -880,6 +1018,7 @@ class SuperSelect extends BaseComponent {
     const payload = this._pendingChange ?? { clickedIndex: null, isSelected: null, previousValue: null }
     this._renderToggle()
     this._syncOptions()
+    this._syncState()
     this._trigger('changed', payload)
   }
 
@@ -943,8 +1082,19 @@ class SuperSelect extends BaseComponent {
     this._menu.classList.toggle(CLASS_SHOW, shown)
     this._toggle.setAttribute('aria-expanded', String(shown))
     this._search?.setAttribute('aria-expanded', String(shown))
+    this._watcher?.disconnect()
+    this._watcher = null
     if (shown) {
       openInstances.add(this)
+      // Only while the menu is open: a field removed from the page or disabled (also by a
+      // <fieldset>) closes it, otherwise the menu would stay without its field.
+      if (typeof MutationObserver === 'function') {
+        this._watcher = new MutationObserver(() => {
+          if (!this._element?.isConnected) this.hide('removed')
+          else if (this._isDisabled()) this._syncState()
+        })
+        this._watcher.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] })
+      }
       if (this._usesTopLayer()) this._menu.showPopover()
     } else {
       openInstances.delete(this)
@@ -997,6 +1147,11 @@ class SuperSelect extends BaseComponent {
     this._popper.forceUpdate()
   }
 
+  // After a re-render with the menu open (refresh, update).
+  _syncVisibleView() {
+    this._setActive(this._initialActive(), { scroll: 'center' })
+  }
+
   _captureFocus() {
     return captureFocus(this._element, this._menu)
   }
@@ -1018,7 +1173,8 @@ class SuperSelect extends BaseComponent {
     }
     for (const instance of [...openInstances]) {
       const path = event.composedPath()
-      if (path.includes(instance._element) || path.includes(instance._menu)) {
+      // A field removed from the page closes its menu, also in an external `container`.
+      if (instance._element.isConnected && (path.includes(instance._element) || path.includes(instance._menu))) {
         continue
       }
       instance.hide(event.type === 'keyup' ? 'tab' : 'outside')

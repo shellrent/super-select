@@ -2,7 +2,7 @@
 import type { SuperSelect, SuperSelectOptions } from './index.js'
 
 export interface JQuerySuperSelectPlugin {
-  (this: JQuery, ...args: [options?: SuperSelectOptions] | [method: 'show' | 'hide' | 'toggle', reason?: string] | [method: 'render' | 'selectAll' | 'deselectAll' | 'dispose']): JQuery
+  (this: JQuery, ...args: [options?: SuperSelectOptions] | [method: 'show' | 'hide' | 'toggle', reason?: string] | [method: 'render' | 'refresh' | 'selectAll' | 'deselectAll' | 'enable' | 'disable' | 'dispose'] | [method: 'update', options?: SuperSelectOptions] | [method: 'setStyle', classes?: string, action?: 'add' | 'remove']): JQuery
   Constructor: typeof SuperSelect
   noConflict(): JQuerySuperSelectPlugin
 }

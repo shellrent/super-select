@@ -141,6 +141,7 @@ export interface SuperSelectEventMap {
   'hidden.super-select': SuperSelectToggleEvent
   'loaded.super-select': Event
   'rendered.super-select': Event
+  'refreshed.super-select': Event
   'changed.super-select': SuperSelectChangedEvent
   'maxReached.super-select': Event
   'maxReachedGrp.super-select': Event
@@ -171,6 +172,19 @@ export class SuperSelect {
   selectAll(): boolean
   /** Deselects the visible, enabled options of a multiple select; one `change`. */
   deselectAll(): boolean
+  /** The value: a string, or the values of a multiple select. */
+  val(): string | string[] | undefined
+  /** Chooses a value (a list for a multiple select); emits input, change and changed. */
+  val(value: string | number | Array<string | number>): string | string[] | undefined
+  /** Reads again options, groups and state of the <select>; emits `refreshed`. */
+  refresh(): boolean
+  /** Changes part of the configuration; an invalid one throws and changes nothing. */
+  update(options?: SuperSelectOptions): boolean
+  /** Classes of the button: 'add', 'remove', or replaces those of `style`. */
+  setStyle(classes?: string, action?: 'add' | 'remove'): void
+  enable(): boolean
+  /** Disables the field and closes the menu. */
+  disable(): boolean
   /** Writes again the button from the <select> and emits `rendered`. */
   render(): void
   dispose(): void

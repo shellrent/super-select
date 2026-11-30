@@ -113,3 +113,7 @@ $dropdown-action-hover-bg: var(--#{$prefix}action-hover-bg, light-dark(#e2e6ea, 
 $dropdown-notice-color: $body-color !default;
 $dropdown-notice-bg: $tertiary-bg !default;
 $dropdown-notice-border-color: $border-color !default;
+$dropdown-invalid-border-color: var(--#{$prefix}danger, #{$danger}) !default;
+$dropdown-valid-border-color: var(--#{$prefix}success, #{$success}) !default;
+$dropdown-feedback-color: var(--#{$prefix}danger, #{$danger}) !default;
+$dropdown-feedback-font-size: $font-size-sm !default;
