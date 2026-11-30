@@ -13,30 +13,58 @@
         <p class="eyebrow">@shellrent-library/super-select <span data-version></span></p>
         <h1>Super Select</h1>
         <p>Pagina di sviluppo per tendina, ricerca remota, tag e autocompletamento.</p>
-        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni, ma l'interfaccia arriva con i task delle modalità: per ora restano controlli nativi. Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
+        <p class="notice">I campi hanno già un'istanza di Super Select, con la modalità scelta dall'elemento e dalle opzioni, la tendina ha la sua interfaccia (#2); ricerca remota, tag e autocompletamento restano controlli nativi fino ai loro task. Il <a href="./compare/">confronto con i plugin originali</a> li mostra accanto a bootstrap-select, select2, tagsinput e typeahead.</p>
       </header>
       <section aria-labelledby="dropdown-heading" data-example="dropdown">
         <h2 id="dropdown-heading">Tendina</h2>
         <label for="dropdown-single">Paese</label>
-        <select id="dropdown-single" name="country" data-super-select>
-          <option value="">Nessuna selezione</option>
-          <optgroup label="Europa">
-            <option value="it" selected>Italia</option>
-            <option value="fr">Francia</option>
-            <option value="de">Germania</option>
+        <select id="dropdown-single" name="country" data-super-select title="Scegli un paese">
+          <optgroup label="Europa" data-super-select-subtext="UE">
+            <option value="it" data-super-select-subtext="IT" data-super-select-icon="demo-icon demo-icon-star">Italia</option>
+            <option value="fr" data-super-select-content="&lt;strong&gt;Francia&lt;/strong&gt; &lt;small&gt;FR&lt;/small&gt;&lt;img src=x onerror=alert(1)&gt;lt;em onmouseover=&lt;img src=x onerror=alert(1)&gt;quot;alert(1)&lt;img src=x onerror=alert(1)&gt;quot;&lt;img src=x onerror=alert(1)&gt;gt; Europa&lt;img src=x onerror=alert(1)&gt;lt;/em&lt;img src=x onerror=alert(1)&gt;gt;">Francia</option>
+            <option value="de" disabled>Germania</option>
           </optgroup>
+          <option data-super-select-divider></option>
           <optgroup label="America">
             <option value="us">Stati Uniti</option>
-            <option value="br">Brasile</option>
+            <option value="br" title="BR">Brasile</option>
+          </optgroup>
+          <optgroup label="Oceania" disabled>
+            <option value="au">Australia</option>
           </optgroup>
         </select>
-        <label for="dropdown-multiple">Servizi</label>
+        <label for="dropdown-options">Servizio, con spunta, intestazione e 4 righe visibili</label>
+        <select id="dropdown-options" name="service" data-super-select data-super-select-show-tick data-super-select-header="Servizi" data-super-select-size="4">
+          <option value="">Nessun servizio</option>
+          <option value="hosting">Hosting</option>
+          <option value="domain">Dominio</option>
+          <option value="mail">Posta</option>
+          <option value="vps">VPS</option>
+          <option value="cloud">Cloud</option>
+        </select>
+        <div class="demo-clip">
+          <label for="dropdown-clipped">Dentro un contenitore con <code>overflow: hidden</code></label>
+          <select id="dropdown-clipped" name="clipped" data-super-select data-super-select-dropdown-align-right="auto">
+            <option>Uno</option><option>Due</option><option>Tre</option><option>Quattro</option><option>Cinque</option>
+          </select>
+        </div>
+        <label for="dropdown-multiple">Servizi (multipla: formati e azioni con la #4)</label>
         <select id="dropdown-multiple" name="services[]" multiple data-super-select>
           <option value="hosting" selected>Hosting</option>
           <option value="domain">Dominio</option>
           <option value="mail">Posta</option>
           <option value="vps">VPS</option>
         </select>
+        <p><button type="button" data-open-dialog>Apri una finestra modale</button></p>
+        <dialog data-dialog aria-labelledby="dialog-heading">
+          <h3 id="dialog-heading">Finestra modale</h3>
+          <label for="dropdown-dialog">Paese</label>
+          <select id="dropdown-dialog" name="dialog-country" data-super-select>
+            <option>Italia</option><option>Francia</option><option>Germania</option><option>Spagna</option>
+            <option>Portogallo</option><option>Grecia</option><option>Austria</option><option>Belgio</option>
+          </select>
+          <form method="dialog"><button>Chiudi</button></form>
+        </dialog>
       </section>
       <section aria-labelledby="remote-heading" data-example="remote">
         <h2 id="remote-heading">Ricerca remota</h2>

@@ -37,12 +37,12 @@ predefinita, Bootstrap e RTL, output ESM, CommonJS e UMD.
 
 ## Stato
 
-Fondamenta pronte (#1): la classe `SuperSelect` con identità, configurazione, modalità,
-testi, registro delle istanze, eventi, `init(root)` e l'adapter jQuery facoltativo. Il
-componente non ha ancora un'interfaccia: la `<select>` o l'`<input>` resta il controllo
-nativo finché i task delle modalità non la costruiscono (dalla #2). Nessuna versione è
-stata pubblicata. Il comportamento verificato è nel
-[contratto del componente](docs/component-contract.md).
+Fondamenta pronte (#1) e tendina singola (#2): una `<select>` con `data-super-select`
+diventa una tendina come bootstrap-select, con tastiera, ARIA e menu nel top layer. Ricerca
+interna, tendina multipla completa, form, ricerca remota, tag e autocompletamento arrivano
+con i task successivi. Nessuna versione è stata pubblicata. Il comportamento verificato è
+nei contratti del [componente](docs/component-contract.md), dell'[interazione](docs/interaction-contract.md)
+e del [tema](docs/style-contract.md).
 
 ## Modalità previste
 
@@ -111,7 +111,7 @@ sudo env "PATH=$PATH" npx playwright install-deps chromium firefox webkit
   (`registerJQuery`), con i chunk in comune con il nucleo in `dist/js/chunks/`.
 - `dist/js/super-select.js`: UMD, espone `window.superSelect` e richiede il globale `Popper`;
   `super-select.bundle.js` include Popper; `super-select.jquery.bundle.js` include Popper e
-  l'adapter ed espone `window.superSelectJQuery`. Popper si usa dal task della tendina (#2).
+  l'adapter ed espone `window.superSelectJQuery`.
 - `dist/types/`: dichiarazioni ESM e CommonJS del nucleo e dell'adapter, scelte dagli export condizionali.
 - `dist/css/super-select.css` e `.rtl.css`: tema autonomo nelle due direzioni.
 - `dist/css/themes/bootstrap/`: variante con palette ispirata a Bootstrap, che non richiede Bootstrap.

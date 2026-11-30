@@ -7,7 +7,7 @@ import { setEventBridge } from './src/dom/event-handler.js'
 const PLUGIN = 'superSelect'
 const OPT_OUT_ATTRIBUTE = 'data-super-select-no-jquery'
 // The public methods reachable through the plugin; they grow with the tasks (#10).
-const METHODS = new Set(['dispose'])
+const METHODS = new Set(['dispose', 'hide', 'render', 'show', 'toggle'])
 const registrations = new WeakMap()
 let bridgedjQuery = null
 

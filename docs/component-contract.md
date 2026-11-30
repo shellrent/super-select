@@ -4,13 +4,14 @@ Questo documento descrive il contratto runtime di `SuperSelect` verificato dai t
 identità, istanze, attributi HTML, configurazione, modalità, eventi, inizializzazione
 e jQuery facoltativo. Le funzioni da replicare sono nel [documento dei requisiti](feature-parity.md);
 decisioni, stato e problemi aperti nel [contesto del progetto](ai-project-context.md).
-I contratti di interazione, tema, ciclo di vita e distribuzione arrivano con i task che
-li introducono (#2, #5, #6, #11).
+Tastiera, ARIA, mouse e posizionamento sono nel [contratto di interazione](interaction-contract.md);
+classi e token nel [contratto del tema](style-contract.md). I contratti del ciclo di vita
+e della distribuzione arrivano con #5 e #11.
 
-Oggi (#1) il componente ha identità, configurazione, registro delle istanze, eventi,
-inizializzazione dall'HTML e adapter jQuery, ma **nessuna interfaccia**: la `<select>`
-o l'`<input>` resta il controllo nativo. Ogni modalità costruisce la propria vista nel
-task che la implementa.
+Oggi la modalità `dropdown` ha la sua interfaccia (#2): bottone e menu come
+bootstrap-select, con la tendina multipla di base (formati, limiti e azioni con #4). Le
+modalità `remote`, `tags` e `autocomplete` non hanno ancora un'interfaccia: l'elemento
+resta il controllo nativo fino ai loro task (#7, #8, #9).
 
 ## Identità, istanze ed export
 
@@ -100,6 +101,60 @@ il valore finale resta errato la costruzione fallisce senza registrare l'istanza
 | `tags` | `null`, `boolean`, `object` | `null` | Tag su `<input>` o `<select multiple>` (#8) |
 | `autocomplete` | `null`, `boolean`, `object` | `null` | Suggerimenti su `<input>` o nei tag (#9) |
 
+Opzioni della tendina (#2), con i nomi di bootstrap-select; il comportamento è nel
+[contratto di interazione](interaction-contract.md).
+
+| Opzione | Tipo | Default | Descrizione |
+| --- | --- | --- | --- |
+| `noneSelectedText` | `null`, `string` | `null` | Testo del bottone senza scelta; `null` usa `labels.noneSelected` |
+| `title` | `null`, `string` | attributo `title` della `<select>` | Segnaposto del bottone; su una singola senza `selected` nel markup aggiunge un'option vuota nascosta (vedi sotto) |
+| `style` | `string` | `''` | Classi aggiuntive del bottone |
+| `width` | `false`, `string` | `false` | `false` (tema, 100%), `'auto'` (option più larga), `'fit'` (testo del bottone) o una larghezza CSS |
+| `size` | `'auto'`, `number`, `false` | `'auto'` | Righe visibili: spazio rimasto nella finestra, un numero intero positivo o nessun limite |
+| `header` | `false`, `string` | `false` | Intestazione del menu con pulsante di chiusura |
+| `dropdownAlignRight` | `boolean`, `'auto'` | `false` | Menu allineato alla fine del campo, o al lato con spazio |
+| `dropupAuto` | `boolean` | `true` | Apre verso l'alto quando sotto non c'è spazio |
+| `windowPadding` | `number`, `number[]` | `0` | Margini della finestra da non coprire, fino a quattro lati |
+| `display` | `false`, `'static'`, `'dynamic'` | `false` | `'static'` posiziona il menu senza Popper né top layer |
+| `container` | `false`, `true`, selettore, elemento | `false` | Elemento che riceve il menu; `true` = `<body>` |
+| `showContent` | `boolean` | `true` | HTML di `data-super-select-content` anche sul bottone |
+| `showIcon` | `boolean` | `true` | Icone di `data-super-select-icon` |
+| `showSubtext` | `boolean` | `false` | Sottotesto dell'option scelta anche sul bottone (solo singola) |
+| `showTick` | `boolean` | `false` | Spunta sull'option scelta della singola (sempre sulla multipla) |
+| `hideDisabled` | `boolean` | `false` | Nasconde option e gruppi disabilitati |
+| `iconBase` | `string` | `''` | Classi davanti alle icone |
+| `tickIcon` | `null`, `string` | `null` | Classi della spunta al posto dell'SVG del tema |
+| `mobile` | `boolean` | `false` | Menu nativo sui dispositivi touch |
+| `selectOnTab` | `boolean` | `false` | `Tab` sceglie l'option attiva prima di uscire |
+| `multipleSeparator` | `string` | `', '` | Separatore delle scelte della multipla sul bottone |
+| `sanitize` | `boolean` | `true` | Pulizia dell'HTML delle option (solo da JavaScript) |
+| `sanitizeFn` | `null`, `function` | `null` | Funzione di pulizia al posto di quella inclusa (solo da JavaScript) |
+| `allowList` | `object` | elementi e attributi di Bootstrap | Elementi e attributi ammessi; sostituisce la lista predefinita (solo da JavaScript) |
+
+Valori non ammessi di `size`, `display`, `dropdownAlignRight`, `width` (`true`) e
+`windowPadding` sollevano `RangeError`, come un `container` che non esiste.
+
+### Attributi delle option e dei gruppi
+
+| Attributo | Effetto |
+| --- | --- |
+| `data-super-select-content` | HTML dell'option nel menu, e sul bottone con `showContent`; sempre passato dal sanitizer |
+| `data-super-select-subtext` | Testo secondario, nel menu e con `showSubtext` sul bottone; anche sugli `optgroup` |
+| `data-super-select-icon` | Classi di un'icona davanti al testo (con `iconBase`); anche sugli `optgroup` |
+| `data-super-select-divider` | L'option diventa un separatore (presente, o con qualsiasi valore tranne `false`) |
+| `title` | Testo dell'option sul bottone |
+| `class`, `style` | Copiati sull'option del menu; le classi dell'`optgroup` passano alle sue option |
+| `disabled`, `hidden` | Option disabilitate (anche da un `optgroup` disabilitato) o escluse dal menu |
+
+I separatori dividono anche un gruppo dalle voci vicine, mai due di fila, come in
+bootstrap-select. Il testo, i sottotesti, le etichette dei gruppi e i `title` sono sempre
+inseriti come testo.
+
+**Segnaposto `title`.** Su una `<select>` singola con `title` (opzione o attributo) il
+componente aggiunge in testa un'`<option value="" hidden data-super-select-placeholder>`, come
+l'option del titolo di bootstrap-select. Se nel markup nessuna option è `selected`, la sceglie:
+il bottone mostra il titolo, il form invia un valore vuoto e il reset ci torna. `dispose()`
+la toglie e, se era scelta, torna alla scelta predefinita della `<select>`.
 Le opzioni delle modalità scelgono già la modalità; il loro contenuto lo definiscono i
 task che le implementano. Le opzioni non dichiarate vengono conservate ma non verificate.
 
@@ -138,8 +193,30 @@ in `autocomplete`); un `<input>` senza `tags` né `autocomplete`.
 Gli eventi della libreria si chiamano `<evento>.super-select`, partono dall'elemento su
 cui è creata l'istanza (`<select>` o `<input>`), risalgono il DOM e sono cancellabili;
 il payload è una proprietà dell'evento (`event.reason`), non `event.detail`. Si ascoltano
-con `addEventListener(SuperSelect.eventName('…'), …)`. Gli eventi del componente
-(`show`, `hide`, `changed`…) arrivano con i task che li introducono, a partire da #2.
+con `addEventListener(SuperSelect.eventName('…'), …)`.
+
+| Evento | Quando | Payload |
+| --- | --- | --- |
+| `show`, `shown` | Prima (cancellabile) e dopo l'apertura del menu | `relatedTarget` (il bottone), `reason` |
+| `hide`, `hidden` | Prima (cancellabile) e dopo la chiusura | `relatedTarget`, `reason` |
+| `loaded` | Dopo la creazione, alla fine dello script che l'ha creata, come in bootstrap-select | |
+| `rendered` | Dopo la creazione e dopo `render()` | |
+| `changed` | Dopo ogni `change` della `<select>`, dal menu o da uno script | `clickedIndex`, `isSelected`, `previousValue` (stringa o elenco), tutti `null` per un `change` lanciato da uno script |
+
+`reason` vale:
+
+- `'api'` per una chiamata ai metodi;
+- `'click'` e `'keyboard'` per l'apertura;
+- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'toggle'` e `'other'` (si apre un altro menu) per la chiusura.
+
+### Metodi
+
+| Metodo | Effetto |
+| --- | --- |
+| `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Aprono e chiudono il **menu** e restituiscono `true` se hanno agito. Diversamente da bootstrap-select, dove `show()` e `hide()` mostrano e nascondono l'intero campo |
+| `render()` | Riscrive il bottone e lo stato delle option dalla `<select>`, poi emette `rendered` |
+| `dispose()` | Distrugge l'istanza e rimette la `<select>` com'era |
+| `SuperSelect.clearMenus(event)` | Chiude i menu aperti per un clic o un `Tab` fuori; lo usa il listener sul documento |
 
 `EventHandler` gestisce i namespace per token separati da punti: la rimozione di
 `.super-select.base` preserva `.super-select.extra` e `.application`; lo stesso callback
@@ -192,7 +269,7 @@ Il plugin accetta `$(el).superSelect(config)` (crea le istanze mancanti con
 `getOrCreateInstance`) e `$(el).superSelect('metodo', ...argomenti)`, restituisce
 l'oggetto jQuery per il chaining, espone `Constructor` (la classe) e `noConflict()`, che
 ripristina il plugin precedente e restituisce l'interfaccia. Accetta solo i metodi
-pubblici elencati nell'adapter (oggi `dispose`; la lista cresce con i task, #10) e
+pubblici elencati nell'adapter (oggi `show`, `hide`, `toggle`, `render`, `dispose`; la lista cresce con i task, #10) e
 rifiuta con `TypeError` i metodi privati o sconosciuti. Gli oggetti jQuery nelle opzioni
 e negli argomenti diventano l'elemento DOM che contengono.
 
@@ -221,6 +298,7 @@ differenze di comportamento rispetto a Tick Tock Picker sono annotate nel
 | Export, identità, assenza di jQuery nei sorgenti del nucleo, tipi delle opzioni | [public-api.test.js](../tests/unit/public-api.test.js) | Le dichiarazioni non sono compilate: i test dei tipi arrivano con #11 |
 | Istanze, `dispose`, sostituzione, un componente per elemento, errori senza modifiche al DOM, configurazione dall'HTML, codice di base nel browser | [identity.spec.js](../tests/browser/identity.spec.js) | |
 | `init(root)`, `DOMContentLoaded` prima di un'immagine lenta (ESM e UMD), opt-out su `<html>`/`<body>`, errori raccolti, listener globali solo dalla prima istanza | [data-api.spec.js](../tests/browser/data-api.spec.js) | Non osserva il DOM: il contenuto aggiunto dopo richiede `init` |
-| Adapter con jQuery 4 e 3, nucleo che ignora jQuery, `registerJQuery`, `noConflict`, opt-out, bridge, bundle con jQuery caricato dopo | [jquery.spec.js](../tests/browser/jquery.spec.js) | Solo il metodo `dispose`: gli altri con #10 |
-| Bundle UMD (anche minificati, con e senza Popper), CommonJS in Node, assenza di jQuery nei bundle del nucleo | [distribution.spec.js](../tests/browser/distribution.spec.js) | Popper non è ancora usato: il bundle lo include dal task della tendina (#2) |
+| Adapter con jQuery 4 e 3, nucleo che ignora jQuery, `registerJQuery`, `noConflict`, opt-out, bridge, bundle con jQuery caricato dopo | [jquery.spec.js](../tests/browser/jquery.spec.js) | I metodi della tendina passano dal plugin, ma sono provati attraverso jQuery solo con #10 |
+| Bundle UMD (anche minificati, con e senza Popper), Popper esterno nei moduli e incluso nei `.bundle`, CommonJS in Node, assenza di jQuery nei bundle del nucleo | [distribution.spec.js](../tests/browser/distribution.spec.js) | |
+| Opzioni, attributi delle option, eventi e metodi della tendina | [dropdown.spec.js](../tests/browser/dropdown.spec.js), [dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js) | Vedi il contratto di interazione |
 | Pagina di sviluppo e pagina di confronto senza originali | [smoke.spec.js](../tests/browser/smoke.spec.js) | Il confronto con gli originali è uno strumento manuale, fuori dalla CI |

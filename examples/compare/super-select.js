@@ -4,7 +4,7 @@ import { scenarioFromLocation, scenarios } from './scenarios.js'
 
 const root = document.querySelector('[data-frame]')
 root.innerHTML = `<form class="frame-fields">${scenarios[scenarioFromLocation()].superSelect}</form>
-  <p class="frame-note">L'interfaccia arriva con i task delle modalità (dalla #2); per ora ogni campo mostra l'istanza e la modalità scelta.</p>
+  <p class="frame-note">La tendina ha la sua interfaccia (#2); ricerca remota, tag e autocompletamento arrivano con i loro task. Sotto, la modalità di ogni campo.</p>
   <dl class="frame-modes" data-modes></dl>`
 
 // The fields are added after the automatic initialization of the document: init() does it.

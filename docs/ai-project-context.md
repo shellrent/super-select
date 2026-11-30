@@ -62,6 +62,16 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 | Ricerca senza accenti | Attiva di default (`liveSearchNormalize: true`), diversamente dall'originale |
 | Taglia del campo | Opzione `fieldSize` (`'sm'`, `'lg'`), oltre alle classi di taglia di Bootstrap lette come l'originale; `size` resta il numero di option visibili nel menu, come in bootstrap-select |
 
+### Decisioni prese con #2
+
+| Tema | Decisione |
+| --- | --- |
+| Top layer | Il menu usa la strategia `fixed` di Popper e, dove c'è la Popover API, diventa un popover `manual` nel top layer. Serve per le `<dialog>` modali, le modali con `transform` (Bootstrap 4 durante l'animazione), le tabelle e i contenitori con `overflow`: la sola strategia `fixed` non esce da un antenato con `transform`. Senza Popover API si usa solo `fixed`. `display: 'static'` non usa né Popper né top layer. `container` resta disponibile ma non serve più per uscire dai ritagli |
+| Focus | Pattern combobox "select-only": il focus resta sul bottone, l'option attiva è indicata da `aria-activedescendant`. Con la ricerca (#3) il focus andrà nel campo di ricerca, combobox modificabile |
+| Struttura | La `<select>` viene spostata dentro un contenitore che ne prende il posto; le sue classi di layout passano al contenitore, quelle di un campo nativo no (elenco nel [contratto di interazione](interaction-contract.md#struttura)) |
+| `allowList` | Nome di Bootstrap 5 al posto di `whiteList`; sostituisce la lista predefinita, come in Bootstrap |
+| Test della logica DOM | jsdom come ambiente Vitest per i soli file che lo dichiarano (`// @vitest-environment jsdom`): la coverage unitaria comprende così anche la logica DOM, mentre layout e input reali restano nelle prove Playwright |
+
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
 controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
@@ -74,8 +84,9 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 
 - `DATA_KEY` è il solo `NAME` (`super-select`), non `<prefisso>.<NAME>`: prefisso e nome
   coincidono, così gli eventi sono `<evento>.super-select`.
-- `BaseComponent#_renderView` chiama `_focustrap?.activate()`: Super Select tiene il focus
-  sul proprio controllo (combobox ARIA) e non usa una focus trap.
+- `BaseComponent#_renderView` chiama `_focustrap?.activate()` e `_popper?.update()`:
+  Super Select tiene il focus sul proprio controllo (combobox ARIA), senza focus trap, e
+  con `display: 'static'` non ha un'istanza di Popper.
 - `util/focus-state.js` è generico (id, `data-super-select-focus-key` o posizione tra i
   controlli), al posto della versione con celle del calendario e rulli degli orari.
 - `util/labels.js` ha i testi di Super Select e non ha `formatDuration`; `validateLabels`
@@ -123,8 +134,13 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   modalità, testi, `init(root)`, adapter jQuery, build con Popper e bundle, pagina di
   confronto con gli originali, [contratto del componente](component-contract.md).
   Nessuna versione pubblicata. Piano completo nelle issue #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (sospesa finché i browser non supportano la select personalizzabile).
-- La CI non è ancora stata eseguita su GitLab: alla prima pipeline verificare il job
-  `build` (accesso al registry) e la matrice `test:browser`.
+- #2 (tendina singola): bottone e menu come bootstrap-select, option, gruppi, separatori,
+  sottotesti, icone, HTML ripulito, segnaposto, tastiera e ARIA combobox, Popper con top
+  layer, opzioni di aspetto e posizionamento, eventi e metodi; multipla di base.
+  Contratti di [interazione](interaction-contract.md) e del [tema](style-contract.md).
+  I test unitari della logica DOM girano in jsdom (devDependency).
+- CI verificata su GitLab con la prima pipeline della MR !1 (2026-11-30): `build`, con
+  l'accesso al registry, e `test:browser` sui tre motori passano.
 
 ## Piano di lavoro
 

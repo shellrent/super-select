@@ -15,6 +15,9 @@ export interface SuperSelectLabels {
   close: string
 }
 
+/** Elements and attributes allowed in the HTML of the options, as in Bootstrap. */
+export type SuperSelectAllowList = Record<string, Array<string | RegExp>>
+
 /**
  * Options. The groups of the later modes (`remote`, `tags`, `autocomplete`) choose the
  * mode; their content is defined by the tasks that implement them.
@@ -29,6 +32,78 @@ export interface SuperSelectOptions {
   tags?: boolean | Record<string, unknown> | null
   /** Suggestions on an <input>, or for the tags (typeahead.js and Bloodhound). */
   autocomplete?: boolean | Record<string, unknown> | null
+  /** Text of the button without a choice; default from `labels.noneSelected`. */
+  noneSelectedText?: string | null
+  /** Placeholder of the button; default from the `title` attribute of the <select>. */
+  title?: string | null
+  /** Additional classes of the button. */
+  style?: string
+  /** false (theme), 'auto' (widest option), 'fit' (text of the button) or a CSS width. */
+  width?: false | 'auto' | 'fit' | string
+  /** Visible rows of the menu: 'auto' (room left in the window), a number, or false. */
+  size?: 'auto' | number | false
+  /** Header of the menu, with a close button. */
+  header?: string | boolean
+  /** Aligns the menu to the end of the field; 'auto' to the side with room. */
+  dropdownAlignRight?: boolean | 'auto'
+  /** Opens upward when there is more room above. */
+  dropupAuto?: boolean
+  /** Margins of the window that the menu does not cover: one number or [top, right, bottom, left]. */
+  windowPadding?: number | number[]
+  /** 'static' places the menu below the field without Popper; false or 'dynamic' uses Popper. */
+  display?: false | 'static' | 'dynamic'
+  /** Element (or selector, or true for <body>) that receives the menu. */
+  container?: string | Element | boolean
+  /** HTML of `data-super-select-content` also on the button. */
+  showContent?: boolean
+  /** Icons of `data-super-select-icon`. */
+  showIcon?: boolean
+  /** Subtext of the chosen option also on the button. */
+  showSubtext?: boolean
+  /** Tick on the selected option of a single select (always on a multiple one). */
+  showTick?: boolean
+  /** Hides the disabled options. */
+  hideDisabled?: boolean
+  /** Classes prepended to the icons. */
+  iconBase?: string
+  /** Icon classes of the tick in place of the SVG of the theme. */
+  tickIcon?: string | null
+  /** Native menu of the device on touch screens. */
+  mobile?: boolean
+  /** Tab chooses the active option before leaving the field. */
+  selectOnTab?: boolean
+  /** Separator of the chosen options of a multiple select on the button. */
+  multipleSeparator?: string
+  /** Sanitizes the HTML of the options (only from JavaScript). */
+  sanitize?: boolean
+  /** Sanitizer in place of the built-in one (only from JavaScript). */
+  sanitizeFn?: ((html: string) => string) | null
+  /** Allowed elements and attributes (only from JavaScript). */
+  allowList?: SuperSelectAllowList
+}
+
+/** Payload of the events, as properties of the event. */
+export interface SuperSelectToggleEvent extends Event {
+  readonly relatedTarget: HTMLButtonElement
+  /** 'api', 'click', 'keyboard', 'select', 'escape', 'tab', 'outside', 'close', 'toggle' or 'other'. */
+  readonly reason: string
+}
+
+export interface SuperSelectChangedEvent extends Event {
+  /** Index of the chosen option in the <select>, or null for a change made by a script. */
+  readonly clickedIndex: number | null
+  readonly isSelected: boolean | null
+  readonly previousValue: string | string[] | null
+}
+
+export interface SuperSelectEventMap {
+  'show.super-select': SuperSelectToggleEvent
+  'shown.super-select': SuperSelectToggleEvent
+  'hide.super-select': SuperSelectToggleEvent
+  'hidden.super-select': SuperSelectToggleEvent
+  'loaded.super-select': Event
+  'rendered.super-select': Event
+  'changed.super-select': SuperSelectChangedEvent
 }
 
 export type SuperSelectElement = HTMLSelectElement | HTMLInputElement | string
@@ -40,12 +115,20 @@ export class SuperSelect {
   static readonly EVENT_KEY: '.super-select'
   static readonly VERSION: string
   static readonly Default: Readonly<Required<SuperSelectOptions>>
+  static clearMenus(event: Event): void
   static readonly DefaultType: Readonly<Record<keyof SuperSelectOptions, string>>
   static getInstance(element: SuperSelectElement): SuperSelect | null
   static getOrCreateInstance(element: SuperSelectElement, options?: SuperSelectOptions): SuperSelect
   static eventName<Name extends string>(name: Name): `${Name}.super-select`
   /** 'dropdown', 'remote', 'tags' or 'autocomplete'; null after dispose(). */
   readonly mode: SuperSelectMode | null
+  /** Opens the menu; false when already open, disabled or canceled. */
+  show(reason?: string): boolean
+  /** Closes the menu; false when already closed or canceled. */
+  hide(reason?: string): boolean
+  toggle(reason?: string): boolean
+  /** Writes again the button from the <select> and emits `rendered`. */
+  render(): void
   dispose(): void
 }
 
