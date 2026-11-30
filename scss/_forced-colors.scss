@@ -1,0 +1,54 @@
+// Windows high contrast and the other forced color modes (#6), as in Tick Tock Picker
+// #23. The browser replaces backgrounds and shadows with system colors: the states drawn
+// with them (active option, focus, selection) get system colors, borders or outlines, and
+// the icons painted with an SVG mask get a system color instead of the background.
+
+@media (forced-colors: active) {
+  .super-select-caret,
+  span.super-select-tick,
+  .super-select-close-icon {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  .super-select-toggle:disabled .super-select-caret {
+    background-color: GrayText;
+  }
+
+  // Focus: the shadows disappear, a system outline stays.
+  .super-select-toggle:focus-visible,
+  .super-select-show > .super-select-toggle,
+  .super-select-search-input:focus,
+  .super-select-action:focus-visible,
+  .super-select-close:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+
+  .super-select-menu {
+    border-color: CanvasText;
+  }
+
+  // The active option keeps the system highlight; the selected ones a mark at the start.
+  .super-select-option.super-select-active {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background-color: Highlight;
+
+    span.super-select-tick {
+      background-color: HighlightText;
+    }
+  }
+
+  .super-select-option.super-select-selected {
+    border-inline-start: 4px solid CanvasText;
+  }
+
+  .super-select-option.super-select-disabled {
+    color: GrayText;
+  }
+
+  .super-select-is-invalid > .super-select-toggle {
+    border-width: 2px;
+  }
+}

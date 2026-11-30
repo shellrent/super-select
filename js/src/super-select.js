@@ -54,6 +54,7 @@ const Default = {
   doneButtonText: null,
   dropdownAlignRight: false,
   dropupAuto: true,
+  fieldSize: null,
   header: false,
   hideDisabled: false,
   iconBase: '',
@@ -101,6 +102,7 @@ const DefaultType = {
   doneButtonText: '(null|string)',
   dropdownAlignRight: '(boolean|string)',
   dropupAuto: 'boolean',
+  fieldSize: '(null|string)',
   header: '(boolean|string)',
   hideDisabled: 'boolean',
   iconBase: 'string',
@@ -286,7 +288,7 @@ class SuperSelect extends BaseComponent {
       select.value = Array.isArray(value) ? String(value[0] ?? '') : String(value)
     }
     this._dispatchChange({ clickedIndex: null, isSelected: null, previousValue })
-    return this._values()
+    return this._element ? this._values() : undefined
   }
 
   /**
@@ -297,8 +299,9 @@ class SuperSelect extends BaseComponent {
     if (!this._toggle || this._rendering) {
       return false
     }
+    this._closeIfDisabled()
     this._renderView(this._config, null)
-    this._trigger('refreshed')
+    if (this._element) this._trigger('refreshed')
     return true
   }
 
@@ -314,6 +317,7 @@ class SuperSelect extends BaseComponent {
     if (resolveMode(this._source, candidate) !== this.mode) {
       throw new TypeError('SUPER-SELECT: update() cannot change the mode; dispose the instance and create a new one.')
     }
+    this._closeIfDisabled()
     this._renderView(candidate, null)
     return true
   }
@@ -335,6 +339,14 @@ class SuperSelect extends BaseComponent {
     this._toggle.classList.remove(...current)
     this._toggle.classList.add(...next)
     this._config = { ...this._config, style: next.join(' ') }
+  }
+
+  /**
+   * Switches to the native menu of the device, as bootstrap-select's mobile(): the same as
+   * the `mobile` option, which applies on touch screens (`pointer: coarse`).
+   */
+  mobile() {
+    return this._toggle ? this.update({ mobile: true }) : false
   }
 
   /** Enables the <select> and its button. */
@@ -364,6 +376,7 @@ class SuperSelect extends BaseComponent {
     if (![false, 'static', 'dynamic'].includes(display)) invalid('display', 'false, "static" or "dynamic"')
     if (![true, false, 'auto'].includes(dropdownAlignRight)) invalid('dropdownAlignRight', 'true, false or "auto"')
     if (width === true) invalid('width', 'false, "auto", "fit" or a CSS width')
+    if (![null, 'sm', 'lg'].includes(config.fieldSize)) invalid('fieldSize', 'null, "sm" or "lg"')
     if (!['contains', 'startsWith'].includes(config.liveSearchStyle)) invalid('liveSearchStyle', '"contains" or "startsWith"')
     if (!['values', 'static', 'count'].includes(config.selectedTextFormat) && !COUNT_FORMAT.test(config.selectedTextFormat)) {
       invalid('selectedTextFormat', '"values", "static", "count" or "count > N"')
@@ -391,6 +404,12 @@ class SuperSelect extends BaseComponent {
 
   _isShown() {
     return Boolean(this._toggle && this._element?.classList.contains(CLASS_SHOW))
+  }
+
+  // Before a new view: the re-render keeps an open menu open, so a field disabled in the
+  // meantime closes it first.
+  _closeIfDisabled() {
+    if (this._isShown() && this._isDisabled()) this.hide('disabled')
   }
 
   // A disabled <select>, also inside a disabled <fieldset>.
@@ -440,24 +459,34 @@ class SuperSelect extends BaseComponent {
   // undone by dispose(): the placeholder option of `title` and the ids of the labels.
   _prepareSource() {
     const select = this._source
-    this._ownedIds = []
+    // An instance that replaces another one on the same element takes over the label ids
+    // and the placeholder option it created, which the dispose of the old one would remove.
+    const previous = this._previousInstance
+    this._ownedIds = previous?._ownedIds ?? []
+    if (previous) previous._ownedIds = []
     for (const [index, node] of [...select.labels].entries()) {
       if (!node.id) {
         node.id = `${this._uid}-label-${index}`
         this._ownedIds.push(node)
       }
     }
-    // With `title`, a single select without a choice written in the markup starts on an
-    // empty option, as the title option of bootstrap-select: the form sends an empty
-    // value and the reset goes back to it.
+    if (previous?._placeholderOption && this._config.title !== null && !select.multiple) {
+      this._placeholderOption = previous._placeholderOption
+      previous._placeholderOption = null
+      return
+    }
+    // With `title`, a single select without a choice starts on an empty option, as the
+    // title option of bootstrap-select: the form sends an empty value and the reset goes
+    // back to it. A choice written in the markup (`selected`) or made by a script before
+    // the creation (not the first option) is kept.
     if (this._config.title !== null && !select.multiple) {
-      const hasDefault = [...select.options].some(option => option.defaultSelected)
+      const keep = [...select.options].some(option => option.defaultSelected) || select.selectedIndex > 0
       const option = document.createElement('option')
       option.value = ''
       option.hidden = true
       option.setAttribute(PLACEHOLDER_ATTRIBUTE, '')
       select.prepend(option)
-      if (!hasDefault) select.selectedIndex = 0
+      if (!keep) select.selectedIndex = 0
       this._placeholderOption = option
     }
   }
@@ -497,8 +526,9 @@ class SuperSelect extends BaseComponent {
     if (this._ids.labelledBy) this._toggle.setAttribute('aria-labelledby', [this._ids.labelledBy, this._count?.id].filter(Boolean).join(' '))
     else if (this._ids.label) this._toggle.setAttribute('aria-label', this._ids.label)
     this._menu = createMenu(this._ids, this._config, labels)
-    // With `size: 'auto'` the menu fits the room left in the window (position.js).
-    this._menu.classList.toggle('super-select-size-auto', this._config.size === 'auto')
+    // Without a number of rows (`size: 'auto'` or false) the menu fits the room left in
+    // the window (position.js) and scrolls inside.
+    this._menu.classList.toggle('super-select-fit-window', !Number.isInteger(this._config.size))
     this._menu.classList.toggle('super-select-show-tick', this._source.multiple || this._config.showTick)
     this._listbox = this._menu.querySelector('[role="listbox"]')
     this._search = this._menu.querySelector('.super-select-search-input')
@@ -569,10 +599,18 @@ class SuperSelect extends BaseComponent {
     for (const name of select.classList) {
       if (!FIELD_CLASSES.has(name) && name !== 'super-select-native') state.className(name, true)
     }
+    const size = this._fieldSize()
+    state.className('super-select-sm', size === 'sm')
+    state.className('super-select-lg', size === 'lg')
     if (this._mobileActive) {
-      // The native menu of the device: the <select> covers the button and gets the taps.
+      // The native menu of the device: the <select> covers the button and gets the taps,
+      // with its own tabindex and accessibility, also after update() or mobile().
       this._toggle.tabIndex = -1
       this._toggle.setAttribute('aria-hidden', 'true')
+      for (const [name, value] of this._sourceAttributes ?? []) {
+        if (value === null) select.removeAttribute(name)
+        else select.setAttribute(name, value)
+      }
     } else {
       // `tabindex` and `autofocus` of the <select> pass to the button.
       const tabindex = this._sourceAttributes?.find(([name]) => name === 'tabindex')?.[1]
@@ -588,6 +626,19 @@ class SuperSelect extends BaseComponent {
     this._applyWidth()
     this._renderToggle()
     this._syncOptions()
+  }
+
+  // `fieldSize`, otherwise the size classes of Bootstrap 4 and 5 on the <select> or on a
+  // parent input group, as bootstrap-select reads them.
+  _fieldSize() {
+    if (this._config.fieldSize) return this._config.fieldSize
+    const select = this._source
+    for (const size of ['sm', 'lg']) {
+      if (['form-control', 'form-select', 'custom-select'].some(name => select.classList.contains(`${name}-${size}`)) || select.closest(`.input-group-${size}`)) {
+        return size
+      }
+    }
+    return null
   }
 
   // `width`: false leaves it to the theme, 'fit' fits the text of the button, 'auto' the
@@ -628,7 +679,12 @@ class SuperSelect extends BaseComponent {
       const position = this._positionOf(event.target)
       if (position !== -1 && position !== this._active && !this._options[position].disabled) this._setActive(position, { scroll: false })
     })
-    this._scope.listenNative(this._listbox, 'scroll', () => this._list.update(), { passive: true })
+    this._scope.listenNative(this._listbox, 'scroll', () => {
+      this._list.update()
+      // In a virtual list the active option may leave the drawn rows: aria-activedescendant
+      // never points to a missing element.
+      this._setActive(this._active, { scroll: false })
+    }, { passive: true })
     if (this._search) {
       this._listen(this._search, `input${EVENT_KEY}`, () => this._filter())
       this._listen(this._search, `keydown${EVENT_KEY}`, event => this._handleSearchKeydown(event))
@@ -670,7 +726,7 @@ class SuperSelect extends BaseComponent {
     if (action) {
       if (action === 'select-all') this.selectAll()
       else this.deselectAll()
-      this._focusOwner().focus()
+      if (this._element) this._focusOwner().focus()
       return
     }
     if (event.target === this._search) {
@@ -729,8 +785,7 @@ class SuperSelect extends BaseComponent {
       this.hide('tab')
     } else if (key === 'ArrowUp' && event.altKey) {
       event.preventDefault()
-      if (this._active !== -1) this._choose(this._active, 'select')
-      else this.hide('select')
+      this._chooseAndClose()
     } else if (this._isSelectAllKey(event)) {
       event.preventDefault()
       this._toggleAll()
@@ -767,13 +822,20 @@ class SuperSelect extends BaseComponent {
       if (position !== null) this._setActive(position)
     } else if (key === 'ArrowUp' && event.altKey) {
       event.preventDefault()
-      if (this._active !== -1) this._choose(this._active, 'select')
-      else this.hide('select')
+      this._chooseAndClose()
     } else if (this._isSelectAllKey(event) && !this._search.value) {
       // With text in the field Ctrl+A selects the text, as usual.
       event.preventDefault()
       this._toggleAll()
     }
+  }
+
+  // Alt+ArrowUp: chooses the active option (on a multiple select it adds it, never removes
+  // it) and closes, as in the combobox pattern of ARIA.
+  _chooseAndClose() {
+    const entry = this._options[this._active]
+    if (entry && !(this._source.multiple && entry.option.selected)) this._choose(this._active, 'select', { close: false })
+    if (this._element) this.hide('select')
   }
 
   // Ctrl+A (Cmd+A) on a multiple select, as in the listbox pattern of ARIA.
@@ -884,6 +946,10 @@ class SuperSelect extends BaseComponent {
       return
     }
     const { option } = entry
+    // An option removed by a script while the menu is open: nothing to choose until refresh().
+    if (!select.contains(option)) {
+      return
+    }
     const previousValue = this._values()
     this._setActive(position)
     if (select.multiple && !option.selected && !this._makeRoom(option)) {
@@ -894,8 +960,12 @@ class SuperSelect extends BaseComponent {
     if (changed) {
       this._dispatchChange({ clickedIndex: option.index, isSelected: option.selected, previousValue })
     }
+    // A listener of the change may have disposed the instance.
+    if (!this._element) {
+      return
+    }
     // A multiple select stays open, unless `maxOptions` is 1, as in bootstrap-select.
-    if (close && (!select.multiple || this._config.maxOptions === 1) && this._element) {
+    if (close && (!select.multiple || this._config.maxOptions === 1)) {
       this.hide(reason)
     }
   }
@@ -996,7 +1066,8 @@ class SuperSelect extends BaseComponent {
         const fullTotal = max !== false && select.selectedOptions.length >= max
         const fullGroup = group !== null && group.selected.length >= group.max
         if (fullTotal || fullGroup) {
-          stopped ??= { total: fullTotal, group: fullGroup ? group.max : null }
+          // Both limits can stop options: each one is reported once.
+          stopped = { total: Boolean(stopped?.total || fullTotal), group: stopped?.group ?? (fullGroup ? group.max : null) }
           continue
         }
       }
@@ -1006,7 +1077,7 @@ class SuperSelect extends BaseComponent {
     if (changed) {
       this._dispatchChange({ clickedIndex: null, isSelected: null, previousValue })
     }
-    if (stopped) {
+    if (stopped && this._element) {
       this._limitReached(stopped.total, stopped.group)
     }
     return changed
@@ -1149,6 +1220,9 @@ class SuperSelect extends BaseComponent {
 
   // After a re-render with the menu open (refresh, update).
   _syncVisibleView() {
+    // Popper was prepared on the new nodes before they entered the page: its scroll
+    // listeners are attached again to the scrollable ancestors of the field.
+    this._popper?.setOptions(options => options)
     this._setActive(this._initialActive(), { scroll: 'center' })
   }
 

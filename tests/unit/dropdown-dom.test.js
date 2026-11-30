@@ -88,12 +88,12 @@ describe('building the nodes', () => {
     const nodes = renderList(listbox, readEntries(field), { ...config, tickIcon: 'ok', iconBase: 'x' }, ids)
     expect(nodes.map(node => [node.id, node.getAttribute('aria-label'), node.getAttribute('aria-disabled'), node.lastChild.className])).toEqual([
       ['o-0', null, 'true', 'x ok super-select-tick'],
-      ['o-1', 'B', 'true', 'x ok super-select-tick'],
+      ['o-1', null, 'true', 'x ok super-select-tick'],
       // The ids follow the index of the option in the <select>, dividers included.
       ['o-3', null, 'true', 'x ok super-select-tick']
     ])
     const group = listbox.querySelector('[role="group"]')
-    expect([group.getAttribute('aria-labelledby'), group.getAttribute('aria-disabled'), group.querySelectorAll('[role="separator"]').length, listbox.querySelector('#g-1').textContent])
+    expect([group.getAttribute('aria-labelledby'), group.getAttribute('aria-disabled'), group.querySelectorAll('.super-select-divider[aria-hidden="true"]').length, listbox.querySelector('#g-1').textContent])
       .toEqual(['g-1', 'true', 1, ' G'])
   })
 })

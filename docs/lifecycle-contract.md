@@ -23,10 +23,14 @@ legge `option.selected` quando disegna il bottone e le option, e scrive solo
 | `refresh()` | Ricostruisce bottone e menu leggendo di nuovo option, gruppi, separatori e stato; il menu aperto resta aperto, con l'option scelta attiva; emette `refreshed` |
 | `update(opzioni)` | Unisce le opzioni a quelle attuali e ricostruisce la vista. Una configurazione non valida solleva `TypeError` o `RangeError` e lascia l'istanza com'era; un cambio di modalità è rifiutato (`TypeError`) |
 | `setStyle(classi, 'add' \| 'remove')` | Aggiunge o toglie classi del bottone; senza secondo argomento sostituisce quelle di `style`. Il cambio entra nella configurazione e resta dopo `refresh()` e `update()` |
+| `mobile()` | Come `update({ mobile: true })`: menu nativo del dispositivo sugli schermi touch, come il metodo di bootstrap-select |
 | `enable()`, `disable()` | Cambiano `disabled` della `<select>` e aggiornano il bottone; `disable()` chiude il menu aperto |
 | `dispose()` | Chiude, rimuove contenitore, bottone, menu (anche da un `container` esterno), regioni `aria-live`, messaggi, listener, timer, osservatore e istanza di Popper; rimette la `<select>` dov'era con attributi e classi originali. È ripetibile; dopo, `getOrCreateInstance` crea una nuova istanza |
 
-`refresh()` non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione
+Con il menu aperto `refresh()` e `update()` lo lasciano aperto, ricollegano Popper agli
+antenati che scorrono e lo chiudono se intanto la `<select>` è stata disabilitata. Un
+listener di `input`, `change` o `changed` può chiamare `dispose()`: il componente si ferma
+senza errori. `refresh()` non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione
 si usa `update()`. Il segnaposto `title` (l'option vuota aggiunta alla creazione) resta
 quello creato all'inizio.
 
@@ -96,4 +100,5 @@ di partenza.
 | Area | Regressioni |
 | --- | --- |
 | `val`, `refresh` con il menu aperto, `update` valido e rifiutato, `setStyle`, `enable`/`disable` e `fieldset`, `FormData`, reset (anche con `title`), `required`, classi di stato, `tabindex` e `autofocus`, contenuto ricaricato con `init`, campo tolto a menu aperto, listener rimasti, `dispose` con menu aperto e `container`, ricreazione | [forms.spec.js](../tests/browser/forms.spec.js) |
-| Gli stessi casi senza layout, osservatore a menu aperto, reset annullato | [dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js) |
+| Gli stessi casi senza layout, osservatore a menu aperto, reset annullato, `mobile()` | [dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js) |
+| Regressioni della review della M1: `refresh`/`update` con campo disabilitato, `dispose` dentro un listener, segnaposto `title` con un valore già scelto, istanza sostituita, Popper dopo un nuovo rendering, entrambi i limiti in "Seleziona tutto", `Alt`+`↑` sulla multipla, option rimossa, `aria-activedescendant` nella lista virtuale | [dropdown-regressions-dom.test.js](../tests/unit/dropdown-regressions-dom.test.js) |

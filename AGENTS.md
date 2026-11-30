@@ -35,6 +35,10 @@ per qualsiasi funzionalità, il [documento dei requisiti](docs/feature-parity.md
 - Un branch per issue (`<tipo>/<numero>-<descrizione>`, per esempio
   `feat/3-live-search`) e una merge request verso `main`. Chiudere un'issue solo dopo
   aver verificato tutti i criteri di accettazione, con un commento che riporta commit e prove.
+- Merge request: "closes #n" nel titolo e nella descrizione, così l'issue si chiude al merge;
+  nessuna label; il manutentore come assegnatario e revisore. La descrizione riporta cosa
+  cambia, le verifiche eseguite e le **scelte da confermare**, che entrano nel contesto del
+  progetto dopo la conferma.
 
 ## Metodo di lavoro
 
@@ -164,7 +168,8 @@ replicarlo fedelmente:
 
 - Ambiente consigliato: Node.js 24 LTS (`.nvmrc`); installazione riproducibile con `npm ci`.
 - `npm run lint`: ESLint e Stylelint.
-- `npm test`: test unitari Vitest in `tests/unit/`. `npm run test:coverage` aggiunge la
+- `npm test`: test unitari Vitest in `tests/unit/`; i file `*-dom.test.js` girano in jsdom
+  (`// @vitest-environment jsdom`) e provano la logica DOM senza layout. `npm run test:coverage` aggiunge la
   coverage di `js/src`. Le soglie si introducono con il primo componente, appena sotto i
   valori misurati, e si alzano quando la coverage cresce: mai abbassarle per far passare
   una modifica.

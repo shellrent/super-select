@@ -75,7 +75,7 @@ $dropdown-menu-zindex: 1000 !default;
 $dropdown-menu-color: $body-color !default;
 $dropdown-menu-bg: $body-bg !default;
 $dropdown-menu-border-width: $border-width !default;
-$dropdown-menu-border-color: var(--#{$prefix}menu-border-color, light-dark(rgb(0 0 0 / 15%), rgb(255 255 255 / 15%))) !default;
+$dropdown-menu-border-color: light-dark(rgb(0 0 0 / 15%), rgb(255 255 255 / 15%)) !default;
 $dropdown-menu-border-radius: $border-radius !default;
 $dropdown-menu-box-shadow: 0 .5rem 1rem rgb(0 0 0 / 15%) !default;
 $dropdown-menu-padding-y: .5rem !default;
@@ -88,7 +88,7 @@ $dropdown-option-active-bg: var(--#{$prefix}primary, #{$primary}) !default;
 $dropdown-option-selected-font-weight: inherit !default;
 $dropdown-option-disabled-color: $tertiary-color !default;
 $dropdown-subtext-color: $secondary-color !default;
-$dropdown-subtext-active-color: color-mix(in srgb, #{$dropdown-option-active-color} 75%, transparent) !default;
+$dropdown-subtext-active-color: color-mix(in srgb, #{$dropdown-option-active-color} 90%, transparent) !default;
 $dropdown-subtext-font-size: 80% !default;
 $dropdown-group-label-color: $secondary-color !default;
 $dropdown-group-label-font-size: $font-size-sm !default;
@@ -109,11 +109,37 @@ $dropdown-action-padding-x: .5rem !default;
 $dropdown-action-font-size: $font-size-sm !default;
 $dropdown-action-color: $body-color !default;
 $dropdown-action-bg: $tertiary-bg !default;
-$dropdown-action-hover-bg: var(--#{$prefix}action-hover-bg, light-dark(#e2e6ea, #3b4456)) !default;
+$dropdown-action-hover-bg: light-dark(#e2e6ea, #3b4456) !default;
 $dropdown-notice-color: $body-color !default;
 $dropdown-notice-bg: $tertiary-bg !default;
 $dropdown-notice-border-color: $border-color !default;
 $dropdown-invalid-border-color: var(--#{$prefix}danger, #{$danger}) !default;
 $dropdown-valid-border-color: var(--#{$prefix}success, #{$success}) !default;
-$dropdown-feedback-color: var(--#{$prefix}danger, #{$danger}) !default;
+// The text of the message is darker (lighter in dark mode) than the border, for contrast.
+$dropdown-feedback-color: light-dark(color-mix(in srgb, var(--#{$prefix}danger, #{$danger}) 75%, #000), color-mix(in srgb, var(--#{$prefix}danger, #{$danger}) 70%, #fff)) !default;
 $dropdown-feedback-font-size: $font-size-sm !default;
+$dropdown-menu-offset: 2px !default;
+$dropdown-menu-viewport-margin: .5rem !default;
+$dropdown-option-gap: .5rem !default;
+$dropdown-divider-width: 1px !default;
+$dropdown-close-padding: .375rem !default;
+$dropdown-close-icon-size: .75rem !default;
+$dropdown-close-border-radius: $border-radius-sm !default;
+$dropdown-notice-padding-y: .2rem !default;
+$dropdown-notice-padding-x: .4rem !default;
+$dropdown-notice-inset: .5rem !default;
+$dropdown-feedback-margin-y: .25rem !default;
+$dropdown-invalid-focus-box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--#{$prefix}danger, #{$danger}) 25%, transparent) !default;
+
+// Sizes of the field (#6): `fieldSize`, or the size classes of Bootstrap on the <select>.
+$dropdown-toggle-padding-y-sm: .25rem !default;
+$dropdown-toggle-padding-x-sm: .5rem !default;
+$dropdown-toggle-font-size-sm: $font-size-sm !default;
+$dropdown-toggle-border-radius-sm: $border-radius-sm !default;
+$dropdown-toggle-padding-y-lg: .5rem !default;
+$dropdown-toggle-padding-x-lg: 1rem !default;
+$dropdown-toggle-font-size-lg: $font-size-lg !default;
+$dropdown-toggle-border-radius-lg: $border-radius-lg !default;
+
+// Touch screens (pointer: coarse): the smallest height of options and buttons.
+$dropdown-touch-target-size: 44px !default;

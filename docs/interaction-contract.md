@@ -44,7 +44,7 @@ il focus resta sempre sul bottone, l'option attiva è indicata da `aria-activede
 | Listbox | `role="listbox"`, stesso nome del bottone, `aria-multiselectable="true"` sulle multiple |
 | Option | `role="option"`, `aria-selected`, `aria-disabled` sulle disabilitate; per le option con HTML (`data-super-select-content`) il nome è il testo dell'option (`aria-label`), mai l'HTML |
 | Gruppo | `role="group"` con `aria-labelledby` verso l'etichetta, `aria-disabled` se l'`optgroup` è disabilitato |
-| Separatore | `role="separator"` |
+| Separatore | Solo grafico (`aria-hidden="true"`): un listbox contiene option e gruppi, non separatori |
 | Intestazione | Pulsante di chiusura con nome da `labels.close` |
 
 ## Mouse
@@ -80,7 +80,7 @@ Tasti a menu aperto:
 | `Home`, `Fine` | Prima o ultima option abilitata |
 | `PagGiù`, `PagSu` | Dieci option abilitate avanti o indietro, fermandosi agli estremi |
 | `Invio`, `Spazio` | Sceglie l'option attiva; la singola si chiude, la multipla resta aperta |
-| `Alt`+`↑` | Sceglie l'option attiva e chiude |
+| `Alt`+`↑` | Sceglie l'option attiva e chiude; sulla multipla la aggiunge, senza toglierla se è già scelta |
 | `Esc` | Chiude senza scegliere e rimette il focus sul bottone. L'evento non si propaga: una finestra modale intorno al campo resta aperta |
 | `Tab` | Chiude senza scegliere e lascia proseguire il focus; con `selectOnTab` prima sceglie l'option attiva |
 | Lettere e cifre | Ricerca per iniziale (vedi sotto) |
@@ -158,9 +158,10 @@ Le altre sono sostituite da due spaziatori `aria-hidden`.
 - **ARIA.** Le option hanno `aria-setsize` (le option visibili) e `aria-posinset`. I gruppi
   diventano etichette seguite dalle loro option rientrate, senza `role="group"`.
 - **Tastiera e scorrimento.** Tastiera, `aria-activedescendant` e scorrimento portano
-  qualsiasi option in vista, anche l'ultima.
-- **Quando non si usa.** Con `virtualScroll: false`, oppure con `size: false` (il listbox
-  non scorre), il rendering è quello normale.
+  qualsiasi option in vista, anche l'ultima. Se lo scorrimento porta l'option attiva fuori
+  dalle righe disegnate, `aria-activedescendant` si toglie e torna quando la riga
+  ricompare: non punta mai a un elemento che non esiste.
+- **Quando non si usa.** Con `virtualScroll: false` il rendering è quello normale.
 - **Prestazioni**, verificate con 5.000 option: apertura e filtro restano sotto i 100 ms
   su Chromium (250 ms su Firefox e WebKit, soglie fissate per la CI).
 
@@ -209,6 +210,9 @@ La scelta da mouse o tastiera aggiorna `option.selected` della `<select>`, poi l
 aggiorna il bottone e le option ed emette `changed.super-select`. Scegliere di nuovo
 l'option già scelta di una singola non lancia eventi di modifica.
 
+Un clic su un'option che uno script ha tolto dalla `<select>` a menu aperto non sceglie
+niente e non lancia eventi, finché non si chiama `refresh()`.
+
 Uno script che cambia il valore e lancia `change` ottiene lo stesso aggiornamento, con
 `clickedIndex`, `isSelected` e `previousValue` a `null`. Senza `change` il bottone resta
 com'era finché non si chiama `render()`, come nell'originale.
@@ -243,7 +247,9 @@ Il dettaglio è nel [contratto del ciclo di vita](lifecycle-contract.md#form).
     della finestra da non coprire, per esempio una barra fissa.
 - **Altezza del menu (`size`).** Con `'auto'` il menu occupa al massimo lo spazio rimasto
   nella finestra, con almeno tre righe, e il listbox scorre. Con un numero mostra quel
-  numero di righe. Con `false` non ha limite.
+  numero di righe. Con `false` non ha un limite di righe, ma resta comunque nello spazio
+  della finestra e scorre. In ogni caso il menu non supera l'altezza della
+  finestra.
 - **`display: 'static'`.** Niente Popper né top layer: il menu sta sotto il campo, in
   posizione assoluta dentro il contenitore.
 - **`container`.** Sposta il menu nell'elemento indicato (`true` = `<body>`). Gli
@@ -256,7 +262,8 @@ Il dettaglio è nel [contratto del ciclo di vita](lifecycle-contract.md#form).
 
 | Area | Regressioni | Limite |
 | --- | --- | --- |
-| Struttura, ARIA, testo del bottone, segnaposto, mouse, tastiera, eventi, opzioni, ritagli e modali, multipla di base, `dispose` | [dropdown.spec.js](../tests/browser/dropdown.spec.js) | Non sostituisce le prove con tecnologie assistive; axe arriva con #6 |
+| Struttura, ARIA, testo del bottone, segnaposto, mouse, tastiera, eventi, opzioni, ritagli e modali, multipla di base, `dispose` | [dropdown.spec.js](../tests/browser/dropdown.spec.js) | Non sostituisce le prove con tecnologie assistive |
+| WCAG 2.2 AA con axe, chiaro e scuro, nelle due varianti | [accessibility.spec.js](../tests/browser/accessibility.spec.js) | |
 | Navigazione e ricerca per iniziale come funzioni pure | [dropdown-keyboard.test.js](../tests/unit/dropdown-keyboard.test.js) | |
 | Opzioni di Popper (posizioni di ripiego, margini, dimensioni) | [dropdown-position.test.js](../tests/unit/dropdown-position.test.js) | Il risultato a schermo è verificato in dropdown.spec.js |
 | Lettura della `<select>`, nodi, validazione delle opzioni, scelta e `dispose` in jsdom | [dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js) | Senza layout |

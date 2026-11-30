@@ -59,10 +59,10 @@ describe('normal listbox', () => {
 })
 
 describe('virtual listbox', () => {
-  it('is used from virtualScroll options, always with true, never with false or without a height limit', () => {
+  it('is used from virtualScroll options, always with true, never with false', () => {
     const virtual = (count, options) => build(many(count), options).list.virtual
     expect([virtual(599), virtual(600), virtual(2, { virtualScroll: true }), virtual(900, { virtualScroll: false }), virtual(900, { size: false }), virtual(10, { virtualScroll: 10 })])
-      .toEqual([false, true, true, false, false, true])
+      .toEqual([false, true, true, false, true, true])
   })
 
   it('draws a first page before the measure, then only the rows in view plus a margin', () => {

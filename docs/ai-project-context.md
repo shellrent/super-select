@@ -62,17 +62,23 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 | Ricerca senza accenti | Attiva di default (`liveSearchNormalize: true`), diversamente dall'originale |
 | Taglia del campo | Opzione `fieldSize` (`'sm'`, `'lg'`), oltre alle classi di taglia di Bootstrap lette come l'originale; `size` resta il numero di option visibili nel menu, come in bootstrap-select |
 
-### Decisioni prese con #2
+### Decisioni prese con la M1
+
+Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
 | Top layer | Il menu usa la strategia `fixed` di Popper e, dove c'è la Popover API, diventa un popover `manual` nel top layer. Serve per le `<dialog>` modali, le modali con `transform` (Bootstrap 4 durante l'animazione), le tabelle e i contenitori con `overflow`: la sola strategia `fixed` non esce da un antenato con `transform`. Senza Popover API si usa solo `fixed`. `display: 'static'` non usa né Popper né top layer. `container` resta disponibile ma non serve più per uscire dai ritagli |
-| Focus | Pattern combobox "select-only": il focus resta sul bottone, l'option attiva è indicata da `aria-activedescendant`. Con la ricerca (#3) il focus andrà nel campo di ricerca, combobox modificabile |
+| Focus | Pattern combobox "select-only": il focus resta sul bottone, l'option attiva è indicata da `aria-activedescendant`. Con la ricerca (#3) il focus va nel campo di ricerca, combobox modificabile |
+| Aspetto e tastiera (#2) | Il bottone ha l'aspetto di un campo del form, non di `btn-light`. A menu chiuso le frecce aprono senza spostare l'option attiva, come nel pattern ARIA |
 | Struttura | La `<select>` viene spostata dentro un contenitore che ne prende il posto; le sue classi di layout passano al contenitore, quelle di un campo nativo no (elenco nel [contratto di interazione](interaction-contract.md#struttura)) |
 | `allowList` | Nome di Bootstrap 5 al posto di `whiteList`; sostituisce la lista predefinita, come in Bootstrap |
-| Liste lunghe (#3) | Il listbox è in `dropdown/list.js`: rendering normale o virtuale con righe di altezza uniforme misurate alla prima apertura, finestra mai più alta della finestra del browser. Nessuna lista virtuale con `size: false`. Nella lista virtuale i gruppi diventano etichette seguite dalle option, senza `role="group"` |
-| Limiti della multipla (#4) | "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi (l'originale li ignora); un gruppo con limite 1 sostituisce la scelta anche con il limite totale raggiunto. Da confermare con la MR della #4 |
+| Liste lunghe (#3) | Il listbox è in `dropdown/list.js`: rendering normale o virtuale con righe di altezza uniforme misurate alla prima apertura, finestra mai più alta della finestra del browser. Dalla #6 la lista virtuale vale con ogni `size`. Nella lista virtuale i gruppi diventano etichette seguite dalle option, senza `role="group"`. Con `liveSearchStyle: 'startsWith'` ogni parola di `data-super-select-tokens` vale da sola. Soglie di tempo delle prove larghe per la CI (100 ms su Chromium) |
+| Limiti della multipla (#4) | "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi (l'originale li ignora); un gruppo con limite 1 sostituisce la scelta anche con il limite totale raggiunto. `Ctrl`+`A` sceglie o toglie tutte le option visibili, perché i pulsanti delle azioni non si raggiungono con `Tab`. Il pulsante di chiusura dice "Done"/"Fatto" (nell'originale "Close") |
+| Valore da script (#5) | `refresh()` non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione c'è `update()`. `val` passa dal plugin jQuery con #10, insieme agli altri metodi che restituiscono un valore |
 | Osservazione del DOM (#5) | Nessun osservatore del valore: uno script che cambia la `<select>` lancia `change` o chiama `render`/`refresh`/`val`, come nell'originale. Solo a menu aperto un `MutationObserver` chiude il menu se il campo esce dalla pagina o viene disabilitato, altrimenti Popper lascerebbe il menu senza riferimento |
+| Tema (#6) | La variante Bootstrap riprende i valori di Bootstrap 4.6 (il Manager), con l'option attiva `#0069d9` per il contrasto AA. I token di componente si cambiano sull'host o sul menu esterno, i token semantici su qualsiasi antenato. Il menu non supera mai la finestra, anche con `size: false`, e la lista virtuale vale con ogni `size`. Niente screenshot di riferimento nella suite: font e antialiasing cambiano tra la CI e le macchine locali, e il confronto d'aspetto si fa nella pagina di confronto. Bootstrap 4 non è una devDependency (le sue dipendenze peer chiedono jQuery 3): la prova di convivenza con la 4.6 usa la copia di `npm run originals` e in CI viene saltata |
+| Correzioni trovate con #6 | Token di componente che rimandavano a se stessi (bordo del menu, sfondo delle azioni), ora vietati da un test; separatori con `role="separator"` dentro il listbox, ora solo grafici; nome delle option con HTML diverso dal testo visibile, ora uguale |
 | Test della logica DOM | jsdom come ambiente Vitest per i soli file che lo dichiarano (`// @vitest-environment jsdom`): la coverage unitaria comprende così anche la logica DOM, mentre layout e input reali restano nelle prove Playwright |
 
 Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
@@ -117,18 +123,20 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 | `js/index.esm.js` | Entry point ESM/CommonJS: `SuperSelect`, `init`, `VERSION`; avvia l'inizializzazione automatica |
 | `js/index.umd.js` | Entry point UMD, oggetto `window.superSelect` |
 | `js/jquery.js`, `js/index.jquery.umd.js` | Adapter jQuery facoltativo (`registerJQuery`) e bundle `window.superSelectJQuery` |
-| `js/src/super-select.js` | Classe `SuperSelect`: default, tipi, validazione, modalità; la vista arriva con #2 |
+| `js/src/super-select.js` | Classe `SuperSelect`: configurazione, modalità, ciclo di vita, eventi, metodi, tastiera e scelta |
+| `js/src/dropdown/` | Tendina: `model.js` (lettura della `<select>`), `view.js` (nodi), `list.js` (listbox normale e virtuale), `keyboard.js` (navigazione pura), `position.js` (configurazione di Popper) |
 | `js/src/data-api.js` | `init(root)`, inizializzazione automatica, listener globali alla prima istanza |
-| `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`) e `util/labels.js` (testi) |
+| `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`), `util/labels.js` (testi) e `util/search.js` (confronto e filtro della ricerca) |
 | `js/src/version.js` | Versione da `package.json` |
 | `types/` | Dichiarazioni TypeScript scritte a mano, copiate in `dist/types/` dalla build |
 | `scss/super-select.scss`, `.rtl.scss` | Entry point del tema |
 | `scss/_variables.scss` | Default Sass e fallback dei token |
 | `scss/_base.scss` | Normalizzazione dei soli elementi con namespace e attributo del tema |
-| `scss/themes/bootstrap/` | Variante con palette ispirata a Bootstrap |
+| `scss/_dropdown.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina con i suoi token, colori forzati, codifica degli SVG |
+| `scss/themes/bootstrap/` | Variante con i valori di Bootstrap 4.6 |
 | `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
 | `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI) |
-| `tests/unit/`, `tests/browser/` | Test Vitest e Playwright |
+| `tests/unit/`, `tests/browser/` | Test Vitest (i file `*-dom.test.js` in jsdom) e Playwright (`support/` con la pagina di prova e axe) |
 
 ## Stato corrente
 
@@ -139,7 +147,8 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
   Nessuna versione pubblicata. Piano completo nelle issue #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (sospesa finché i browser non supportano la select personalizzabile).
 - #2 (tendina singola): bottone e menu come bootstrap-select, option, gruppi, separatori,
   sottotesti, icone, HTML ripulito, segnaposto, tastiera e ARIA combobox, Popper con top
-  layer, opzioni di aspetto e posizionamento, eventi e metodi; multipla di base.
+  layer, opzioni di aspetto e posizionamento, eventi e metodi; multipla di base, completata
+  con #4.
   Contratti di [interazione](interaction-contract.md) e del [tema](style-contract.md).
   I test unitari della logica DOM girano in jsdom (devDependency).
 - #3 (ricerca interna e liste lunghe): `liveSearch` con le opzioni dell'originale,
@@ -152,8 +161,26 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 - #5 (form e ciclo di vita): `val`, `refresh`, `update`, `setStyle`, `enable`/`disable`,
   validazione nativa e classi di stato, reset, `tabindex`/`autofocus`, chiusura del menu
   per campo rimosso o disabilitato; [contratto del ciclo di vita](lifecycle-contract.md).
+- #6 (tema):
+  - variabili e token per ogni parte, documentati e verificati;
+  - variante Bootstrap con i valori di Bootstrap 4.6;
+  - chiaro, scuro e auto; taglie da `fieldSize` e dalle classi di Bootstrap;
+  - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
+  - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
+  - [contratto del tema](style-contract.md) completo.
 - CI verificata su GitLab con la prima pipeline della MR !1 (2026-11-30): `build`, con
   l'accesso al registry, e `test:browser` sui tre motori passano.
+- Review della M1 (2026-11-30): confronto delle issue #1–#6 con codice, prove e documenti e
+  review indipendente del codice. Correzioni nella MR della #6:
+  - metodo `mobile()`, che mancava;
+  - `<select>` raggiungibile dopo il passaggio a `mobile`;
+  - 9 difetti con una prova ciascuno in `dropdown-regressions-dom.test.js`: menu riaperto
+    su un campo disabilitato, `dispose` dentro un listener, valore scelto prima della
+    creazione perso con `title`, istanza sostituita senza nome, Popper non ricollegato
+    agli antenati che scorrono, un solo limite segnalato da "Seleziona tutto", `Alt`+`↑`
+    sulla multipla, option rimossa a menu aperto, `aria-activedescendant` verso una riga
+    non disegnata;
+  - documenti allineati.
 
 ## Piano di lavoro
 

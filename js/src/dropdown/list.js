@@ -22,9 +22,9 @@ export default class ListView {
     this._listbox = listbox
     this._config = config
     this._ids = ids
-    // Without a limit of height (`size: false`) the listbox does not scroll: no virtual list.
+    // The menu never grows beyond the window (#6), so the listbox scrolls with any `size`.
     const { virtualScroll } = config
-    this.virtual = config.size !== false && (virtualScroll === true || (virtualScroll !== false && total >= virtualScroll))
+    this.virtual = virtualScroll === true || (virtualScroll !== false && total >= virtualScroll)
     this._nodes = new Map()
     this._heights = null
     this._active = -1

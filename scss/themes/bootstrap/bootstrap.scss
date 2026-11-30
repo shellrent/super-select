@@ -1,6 +1,28 @@
-// Standalone visual variant: it does not import or require Bootstrap CSS.
+// Standalone visual variant: it does not import or require Bootstrap CSS. Values of
+// Bootstrap 4.6 (form-control, dropdown-menu), as bootstrap-select 1.13 in the Manager;
+// the dark colors come from the default theme, Bootstrap 4 has none.
 @forward "../../super-select" with (
-  $primary: #0d6efd !default,
+  $primary: #007bff !default,
   $danger: #dc3545 !default,
-  $success: #198754 !default
+  $success: #28a745 !default,
+  $body-color: var(--super-select-body-color, light-dark(#212529, #dbdfe6)) !default,
+  $body-bg: var(--super-select-body-bg, light-dark(#fff, #212631)) !default,
+  $secondary-color: var(--super-select-secondary-color, light-dark(#6c757d, #aab3c5)) !default,
+  $border-color: var(--super-select-border-color, light-dark(#ced4da, #323a49)) !default,
+  $border-radius: .25rem !default,
+  $border-radius-sm: .2rem !default,
+  $border-radius-lg: .3rem !default,
+  $focus-ring-box-shadow: 0 0 0 .2rem var(--super-select-focus-ring-color, rgb(0 123 255 / 25%)) !default,
+  $input-color: light-dark(#495057, #dbdfe6) !default,
+  $input-focus-border-color: light-dark(#80bdff, #5c9df5) !default,
+  $input-disabled-bg: var(--super-select-disabled-bg, light-dark(#e9ecef, #323a49)) !default,
+  $dropdown-menu-box-shadow: none !default,
+  $dropdown-menu-border-color: light-dark(rgb(0 0 0 / 15%), rgb(255 255 255 / 15%)) !default,
+  // White on #007bff is 3.98:1, below WCAG AA: the active option uses the hover shade
+  // of the primary buttons of Bootstrap 4 (4.99:1).
+  $dropdown-option-active-bg: light-dark(#0069d9, #0062cc) !default,
+  $dropdown-option-disabled-color: light-dark(#6c757d, #6d7d9c) !default,
+  $dropdown-divider-color: light-dark(#e9ecef, #323a49) !default,
+  $dropdown-action-bg: light-dark(#f8f9fa, #323a49) !default,
+  $dropdown-action-hover-bg: light-dark(#e2e6ea, #3b4456) !default
 );

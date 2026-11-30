@@ -1,24 +1,210 @@
 # Contratto del tema
 
-Questo documento descrive classi, token e variabili Sass del tema, come verificati dai
-test. Il comportamento è nel [contratto di interazione](interaction-contract.md). Varianti
-complete, taglie, chiaro e scuro con axe e contrasto elevato arrivano con #6: qui c'è quello
-che serve alla tendina (#2).
+Questo documento descrive il tema autonomo di Super Select, come verificato dai test:
+entry point, namespace, varianti, tema chiaro e scuro, taglie, token, variabili Sass,
+accessibilità e convivenza con il CSS dell'applicazione. Il comportamento è nel
+[contratto di interazione](interaction-contract.md); valore e risorse nel
+[contratto del ciclo di vita](lifecycle-contract.md). Le modalità `remote`, `tags` e
+`autocomplete` aggiungeranno qui le loro parti con le stesse regole.
+
+## Entry point
+
+Caricare **una sola** variante CSS, oltre al JavaScript:
+
+```js
+import '@shellrent-library/super-select/css'            // tema predefinito
+import '@shellrent-library/super-select/css/bootstrap'  // variante Bootstrap
+```
+
+| CSS sotto `dist/css/` | Export | Scopo |
+| --- | --- | --- |
+| `super-select.css` | `./css` | Tema predefinito, con proprietà logiche |
+| `super-select.rtl.css` | `./css/rtl` | Tema predefinito con direzione RTL sul componente |
+| `themes/bootstrap/super-select.css` | `./css/bootstrap` | Variante con i valori di Bootstrap 4.6, senza richiedere Bootstrap |
+| `themes/bootstrap/super-select.rtl.css` | `./css/bootstrap/rtl` | Variante Bootstrap con direzione RTL |
+
+Ogni variante ha la versione `.min.css` e la source map. Nessuna richiede Bootstrap, un
+reset globale, un font di icone o font remoti: freccia, spunta e chiusura sono SVG
+incorporati e usati come maschere, colorati con il colore del testo.
+
+L'entry point Sass è `scss/super-select.scss` (export `sass` della root):
+
+```scss
+@use "pkg:@shellrent-library/super-select" with (
+  $primary: #12654a,
+  $dropdown-option-padding-x: 1rem
+);
+```
+
+Senza il `NodePackageImporter` di Sass si usa il percorso
+`node_modules/@shellrent-library/super-select/scss/super-select`. La variante Bootstrap è
+`scss/themes/bootstrap/bootstrap.scss`, configurabile allo stesso modo.
 
 ## Principi
 
-- **Tema autonomo.** Niente reset globali, niente utility o variabili di un framework,
-  nessuna dipendenza dal CSS di Bootstrap. Il CSS normalizza solo gli elementi generati.
-- **Classi.** Tutte le classi generate usano il prefisso `super-select-`, compresi gli
-  stati. Le custom property usano `--super-select-`. Un test sul CSS compilato verifica
-  che ogni selettore contenga `super-select` e non usi classi generiche (`btn`, `dropdown`,
-  `dropdown-menu`, `form-control`, `show`, `disabled`, `active`, `selected`).
-- **Personalizzazione.** Ogni valore configurabile è una variabile Sass con `!default` in
-  `scss/_variables.scss` e un token `--super-select-*` dichiarato sulla radice del
-  componente; i colori usano `light-dark()` e i token di base (`--super-select-primary`,
-  `--super-select-body-color`…) con un valore di ripiego.
-- **Varianti.** La predefinita, la Bootstrap e le versioni RTL compilano da sole e
-  condividono le stesse classi; la variante Bootstrap cambia solo la palette.
+- **Tema autonomo.** Nessuna regola globale (`body`, `button`, `input`, reset), nessuna
+  utility o variabile di un framework. Si normalizzano solo gli elementi generati
+  (`box-sizing`, font, margini).
+- **Namespace.** Tutte le classi generate usano il prefisso `super-select-`, compresi gli
+  stati, e i nomi dei `@keyframes` iniziano con `super-select-`. Le custom property usano
+  `--super-select-`. Un test sul CSS compilato verifica:
+  - che ogni selettore contenga `super-select` e non usi classi generiche (`btn`,
+    `dropdown`, `dropdown-menu`, `form-control`, `show`, `disabled`, `active`, `selected`);
+  - che ogni `var()` senza ripiego si riferisca a un token dichiarato;
+  - che nessun token rimandi a se stesso.
+- **Un token non documentato qui non è un'opzione supportata.** Un test verifica che ogni
+  token del CSS compilato compaia in questo documento.
+
+## Varianti
+
+- **Predefinita.** Palette di Tick Tock Picker: primario `#5856d6`, menu con ombra, raggio
+  `.375rem`.
+- **Bootstrap.** I valori di Bootstrap 4.6, come bootstrap-select 1.13 nel Manager:
+  - campo come `.form-control`: bordo `#ced4da`, testo `#495057`, focus `#80bdff` con
+    anello azzurro, raggio `.25rem`;
+  - menu come `.dropdown-menu`, senza ombra;
+  - etichette dei gruppi `#6c757d` e separatori `#e9ecef`.
+
+  Differenze volute:
+  - il bottone ha l'aspetto di un campo e non di `btn-light`;
+  - l'option attiva usa `#0069d9` e non `#007bff`, perché il testo bianco su `#007bff` ha
+    un contrasto di 3,98:1, sotto WCAG AA;
+  - i colori scuri sono quelli del tema predefinito, perché Bootstrap 4 non ha un tema scuro.
+- **RTL.** Il CSS usa proprietà logiche: le entry `.rtl` impostano solo
+  `direction: rtl` sul componente. Le icone sono simmetriche e non serve girarle. Il menu
+  segue la direzione del campo, anche fuori dall'host (`container`).
+
+## Tema chiaro e scuro
+
+Il tema è chiaro di default. `data-super-select-theme="light" | "dark" | "auto"` su un
+antenato imposta `--super-select-color-scheme`. I colori usano `light-dark()`, quindi
+`auto` segue `prefers-color-scheme`. Un menu spostato in un `container` esterno è fuori
+dall'host: il tema va su un antenato comune ai due, per esempio `<html>`.
+
+## Taglie
+
+`fieldSize: 'sm' | 'lg'` aggiunge `super-select-sm` o `super-select-lg` al contenitore.
+Senza l'opzione valgono le classi di taglia di Bootstrap sulla `<select>`
+(`form-control-sm/-lg`, `form-select-sm/-lg`, `custom-select-sm/-lg`) o un genitore
+`input-group-sm/-lg`, come in bootstrap-select. La taglia cambia padding, raggio e
+dimensione del testo del bottone (`$dropdown-toggle-*-sm`, `$dropdown-toggle-*-lg`); il
+menu resta uguale. `size` resta il numero di righe del menu.
+
+## Token
+
+### Token semantici
+
+Si leggono con un valore di ripiego e si possono impostare su qualsiasi antenato, anche
+comune a un menu esterno: valgono per tutto il componente.
+
+| Token | Uso |
+| --- | --- |
+| `--super-select-primary` | Colore primario: option attiva, focus, bordo del campo aperto |
+| `--super-select-danger`, `--super-select-success` | Stati di validità |
+| `--super-select-body-color`, `--super-select-body-bg` | Testo e sfondo di campo e menu |
+| `--super-select-secondary-color`, `--super-select-tertiary-color`, `--super-select-tertiary-bg` | Testi secondari, disabilitati, sfondi delle azioni e dei messaggi |
+| `--super-select-border-color`, `--super-select-border-width` | Bordi |
+| `--super-select-disabled-bg` | Sfondo del campo disabilitato |
+| `--super-select-focus-ring-width`, `--super-select-focus-ring-color` | Anello di focus |
+| `--super-select-font-family`, `--super-select-font-size` | Testo del componente |
+| `--super-select-color-scheme` | Schema di colori, impostato da `data-super-select-theme` |
+
+### Token di componente
+
+Dichiarati su `.super-select` e su un menu spostato in un `container`
+(`*:not(.super-select) > .super-select-menu`), con il valore della variabile Sass. Si
+cambiano a runtime sull'host o sul menu esterno, per esempio con una classe della
+`<select>` (che passa al contenitore) o con un selettore del `container`. Su un antenato
+non hanno effetto, perché il componente li dichiara di nuovo: lì si usano i token
+semantici.
+
+| Token | Variabile Sass | Uso |
+| --- | --- | --- |
+| `--super-select-width` | `$dropdown-width` | Larghezza del campo |
+| `--super-select-toggle-padding-y` | `$dropdown-toggle-padding-y` | Padding verticale del bottone |
+| `--super-select-toggle-padding-x` | `$dropdown-toggle-padding-x` | Padding orizzontale del bottone |
+| `--super-select-toggle-gap` | `$dropdown-toggle-gap` | Spazio tra testo e freccia |
+| `--super-select-toggle-color` | `$dropdown-toggle-color` | Testo del bottone |
+| `--super-select-toggle-bg` | `$dropdown-toggle-bg` | Sfondo del bottone |
+| `--super-select-toggle-border-width` | `$dropdown-toggle-border-width` | Spessore del bordo |
+| `--super-select-toggle-border-color` | `$dropdown-toggle-border-color` | Colore del bordo |
+| `--super-select-toggle-border-radius` | `$dropdown-toggle-border-radius` | Raggio del bottone |
+| `--super-select-toggle-placeholder-color` | `$dropdown-toggle-placeholder-color` | Testo del segnaposto |
+| `--super-select-toggle-focus-border-color` | `$dropdown-toggle-focus-border-color` | Bordo con focus o menu aperto |
+| `--super-select-toggle-focus-box-shadow` | `$dropdown-toggle-focus-box-shadow` | Anello di focus |
+| `--super-select-toggle-disabled-color` | `$dropdown-toggle-disabled-color` | Testo disabilitato |
+| `--super-select-toggle-disabled-bg` | `$dropdown-toggle-disabled-bg` | Sfondo disabilitato |
+| `--super-select-caret-size` | `$dropdown-caret-size` | Dimensione della freccia |
+| `--super-select-caret-color` | `$dropdown-caret-color` | Colore della freccia |
+| `--super-select-caret-icon` | `$dropdown-caret-icon` | SVG della freccia (maschera) |
+| `--super-select-menu-zindex` | `$dropdown-menu-zindex` | z-index del menu senza top layer |
+| `--super-select-menu-color` | `$dropdown-menu-color` | Testo del menu |
+| `--super-select-menu-bg` | `$dropdown-menu-bg` | Sfondo del menu |
+| `--super-select-menu-border-width` | `$dropdown-menu-border-width` | Spessore del bordo del menu |
+| `--super-select-menu-border-color` | `$dropdown-menu-border-color` | Bordo del menu |
+| `--super-select-menu-border-radius` | `$dropdown-menu-border-radius` | Raggio del menu |
+| `--super-select-menu-box-shadow` | `$dropdown-menu-box-shadow` | Ombra del menu |
+| `--super-select-menu-padding-y` | `$dropdown-menu-padding-y` | Padding verticale del menu |
+| `--super-select-option-padding-y` | `$dropdown-option-padding-y` | Padding verticale delle option |
+| `--super-select-option-padding-x` | `$dropdown-option-padding-x` | Padding orizzontale delle option |
+| `--super-select-option-group-indent` | `$dropdown-option-group-indent` | Rientro delle option di un gruppo |
+| `--super-select-option-color` | `$dropdown-option-color` | Testo delle option |
+| `--super-select-option-active-color` | `$dropdown-option-active-color` | Testo dell'option attiva |
+| `--super-select-option-active-bg` | `$dropdown-option-active-bg` | Sfondo dell'option attiva |
+| `--super-select-option-selected-font-weight` | `$dropdown-option-selected-font-weight` | Peso del testo delle option scelte |
+| `--super-select-option-disabled-color` | `$dropdown-option-disabled-color` | Testo delle option disabilitate |
+| `--super-select-subtext-color` | `$dropdown-subtext-color` | Sottotesto |
+| `--super-select-subtext-active-color` | `$dropdown-subtext-active-color` | Sottotesto dell'option attiva |
+| `--super-select-subtext-font-size` | `$dropdown-subtext-font-size` | Dimensione del sottotesto |
+| `--super-select-group-label-color` | `$dropdown-group-label-color` | Etichetta dei gruppi |
+| `--super-select-group-label-font-size` | `$dropdown-group-label-font-size` | Dimensione dell'etichetta dei gruppi |
+| `--super-select-group-label-padding-y` | `$dropdown-group-label-padding-y` | Padding verticale dell'etichetta |
+| `--super-select-divider-margin-y` | `$dropdown-divider-margin-y` | Margine dei separatori |
+| `--super-select-divider-color` | `$dropdown-divider-color` | Colore dei separatori e delle linee |
+| `--super-select-tick-size` | `$dropdown-tick-size` | Dimensione della spunta |
+| `--super-select-tick-icon` | `$dropdown-tick-icon` | SVG della spunta (maschera) |
+| `--super-select-header-padding-y` | `$dropdown-header-padding-y` | Padding verticale dell'intestazione |
+| `--super-select-header-padding-x` | `$dropdown-header-padding-x` | Padding orizzontale dell'intestazione |
+| `--super-select-header-color` | `$dropdown-header-color` | Testo dell'intestazione |
+| `--super-select-close-icon` | `$dropdown-close-icon` | SVG della chiusura (maschera) |
+| `--super-select-search-padding-y` | `$dropdown-search-padding-y` | Padding verticale di ricerca e azioni |
+| `--super-select-search-padding-x` | `$dropdown-search-padding-x` | Padding orizzontale di ricerca e azioni |
+| `--super-select-no-results-color` | `$dropdown-no-results-color` | Messaggio senza risultati |
+| `--super-select-action-padding-y` | `$dropdown-action-padding-y` | Padding verticale delle azioni |
+| `--super-select-action-padding-x` | `$dropdown-action-padding-x` | Padding orizzontale delle azioni |
+| `--super-select-action-font-size` | `$dropdown-action-font-size` | Dimensione del testo delle azioni |
+| `--super-select-action-color` | `$dropdown-action-color` | Testo delle azioni |
+| `--super-select-action-bg` | `$dropdown-action-bg` | Sfondo delle azioni |
+| `--super-select-action-hover-bg` | `$dropdown-action-hover-bg` | Sfondo delle azioni al passaggio |
+| `--super-select-notice-color` | `$dropdown-notice-color` | Testo del messaggio del limite |
+| `--super-select-notice-bg` | `$dropdown-notice-bg` | Sfondo del messaggio |
+| `--super-select-notice-border-color` | `$dropdown-notice-border-color` | Bordo del messaggio |
+| `--super-select-invalid-border-color` | `$dropdown-invalid-border-color` | Bordo del campo non valido |
+| `--super-select-valid-border-color` | `$dropdown-valid-border-color` | Bordo del campo valido |
+| `--super-select-feedback-color` | `$dropdown-feedback-color` | Testo del messaggio di validità |
+| `--super-select-feedback-font-size` | `$dropdown-feedback-font-size` | Dimensione del messaggio di validità |
+| `--super-select-feedback-margin-y` | `$dropdown-feedback-margin-y` | Distanza del messaggio dal campo |
+| `--super-select-invalid-focus-box-shadow` | `$dropdown-invalid-focus-box-shadow` | Anello di focus del campo non valido |
+| `--super-select-menu-offset` | `$dropdown-menu-offset` | Distanza del menu dal campo |
+| `--super-select-menu-viewport-margin` | `$dropdown-menu-viewport-margin` | Margine del menu dai bordi della finestra |
+| `--super-select-option-gap` | `$dropdown-option-gap` | Spazio tra etichetta e spunta |
+| `--super-select-divider-width` | `$dropdown-divider-width` | Spessore delle linee |
+| `--super-select-close-padding` | `$dropdown-close-padding` | Padding del pulsante di chiusura |
+| `--super-select-close-icon-size` | `$dropdown-close-icon-size` | Dimensione dell'icona di chiusura |
+| `--super-select-close-border-radius` | `$dropdown-close-border-radius` | Raggio del pulsante di chiusura |
+| `--super-select-notice-padding-y` | `$dropdown-notice-padding-y` | Padding verticale del messaggio |
+| `--super-select-notice-padding-x` | `$dropdown-notice-padding-x` | Padding orizzontale del messaggio |
+| `--super-select-notice-inset` | `$dropdown-notice-inset` | Distanza del messaggio dai bordi del menu |
+| `--super-select-touch-target-size` | `$dropdown-touch-target-size` | Altezza minima di option e pulsanti su touch |
+
+### Token scritti dal componente
+
+Non vanno impostati a mano:
+
+- `--super-select-menu-min-width` e `--super-select-menu-available-height`: larghezza
+  del campo e spazio rimasto nella finestra, da Popper;
+- `--super-select-listbox-max-height` e `--super-select-listbox-min-height`: righe di
+  `size` e minimo di tre righe.
 
 ## Classi della tendina
 
@@ -27,79 +213,72 @@ che serve alla tendina (#2).
 | `super-select`, `super-select-dropdown` | Contenitore |
 | `super-select-show` | Contenitore e menu, a menu aperto |
 | `super-select-disabled` | Contenitore con la `<select>` disabilitata; option disabilitate |
-| `super-select-show-tick` | Menu (e contenitore) con la spunta: multipla o `showTick` |
+| `super-select-show-tick` | Menu e contenitore con la spunta: multipla o `showTick` |
 | `super-select-static`, `super-select-mobile` | Contenitore con `display: 'static'` o il menu nativo di `mobile` |
 | `super-select-width-fit`, `super-select-width-auto` | Contenitore con `width: 'fit'` o `'auto'` |
+| `super-select-sm`, `super-select-lg` | Contenitore con una taglia |
+| `super-select-is-invalid`, `super-select-is-valid` | Contenitore con la validità nativa in errore o con le classi `is-invalid`/`is-valid` dell'applicazione |
 | `super-select-native` | La `<select>` nascosta |
 | `super-select-toggle`, `super-select-value`, `super-select-value-item`, `super-select-caret` | Bottone, testo, singola scelta, freccia |
 | `super-select-placeholder` | Bottone senza scelta (o con valore vuoto sulla singola) |
-| `super-select-menu`, `super-select-size-auto`, `super-select-measure` | Menu; menu con `size: 'auto'`; misura temporanea di `width: 'auto'` |
+| `super-select-count`, `super-select-feedback` | Conteggio nascosto per il nome della multipla; messaggio di validità |
+| `super-select-menu`, `super-select-fit-window`, `super-select-measure` | Menu; menu limitato allo spazio della finestra (`size` `'auto'` o `false`); misura temporanea di `width: 'auto'` |
 | `super-select-header`, `super-select-header-text`, `super-select-close`, `super-select-close-icon` | Intestazione |
-| `super-select-listbox` | Listbox |
-| `super-select-option`, `super-select-option-label`, `super-select-active`, `super-select-selected` | Option, etichetta, attiva, scelta |
-| `super-select-group`, `super-select-group-label`, `super-select-divider` | Gruppo, etichetta del gruppo, separatore |
+| `super-select-search`, `super-select-search-input`, `super-select-no-results`, `super-select-live` | Ricerca, messaggio senza risultati, regione dell'annuncio |
+| `super-select-listbox`, `super-select-spacer` | Listbox; spaziatori della lista virtuale |
+| `super-select-option`, `super-select-option-label`, `super-select-option-in-group`, `super-select-active`, `super-select-selected` | Option, etichetta, option di un gruppo nella lista virtuale, attiva, scelta |
+| `super-select-group`, `super-select-group-label`, `super-select-divider` | Gruppo, etichetta, separatore |
 | `super-select-text`, `super-select-subtext`, `super-select-icon`, `super-select-tick` | Testo, sottotesto, icona, spunta |
-| `super-select-search`, `super-select-search-input` | Ricerca interna (#3) |
-| `super-select-no-results`, `super-select-live` | Messaggio senza risultati; regione dell'annuncio, nascosta alla vista |
-| `super-select-spacer`, `super-select-option-in-group` | Spaziatori e option di un gruppo nella lista virtuale |
-| `super-select-actions`, `super-select-action`, `super-select-select-all`, `super-select-deselect-all` | Azioni della multipla (#4) |
-| `super-select-done`, `super-select-done-button` | Pulsante di chiusura della multipla |
-| `super-select-notice` | Messaggio del limite raggiunto, con l'animazione `super-select-notice` (spenta con `prefers-reduced-motion`) |
-| `super-select-count` | Conteggio delle scelte per il nome del bottone, nascosto |
-| `super-select-is-invalid`, `super-select-is-valid` | Contenitore con la validità nativa in errore o con le classi `is-invalid`/`is-valid` dell'applicazione (#5) |
-| `super-select-feedback` | Messaggio di validità del browser, sotto il campo |
+| `super-select-actions`, `super-select-action`, `super-select-select-all`, `super-select-deselect-all`, `super-select-done`, `super-select-done-button` | Azioni e chiusura della multipla |
+| `super-select-notice` | Messaggio del limite raggiunto, con l'animazione `super-select-notice` |
 
-Con `style` si aggiungono classi al bottone; con `iconBase` e `tickIcon` le icone usano
-classi di un font di icone, al posto della spunta SVG del tema.
+Con `style` si aggiungono classi al bottone; con `iconBase` e `tickIcon` le icone usano un
+font di icone al posto degli SVG.
 
-## Token della tendina
+## Accessibilità
 
-I token stanno su `.super-select` e su un menu spostato in un `container`
-(`*:not(.super-select) > .super-select-menu`). Si possono cambiare a runtime su un
-antenato.
+- **Contrasto.** WCAG 2.2 AA verificato con axe nelle due varianti, chiare e scure, con
+  menu aperto, option scelte, disabilitate e raggruppate, ricerca, azioni, messaggio del
+  limite, messaggio senza risultati e messaggio di validità.
+  - Il testo del messaggio di validità è più scuro del colore di errore in chiaro, più
+    chiaro in scuro.
+  - Il sottotesto dell'option attiva è bianco al 90%.
+- **Contrasto elevato** (`forced-colors: active`), come tick-tock-picker#23:
+  - icone dipinte con `ButtonText` e `GrayText`;
+  - focus con un contorno `Highlight`;
+  - option attiva con `Highlight`/`HighlightText`;
+  - option scelte con un segno all'inizio, disabilitate con `GrayText`;
+  - bordo del menu `CanvasText`.
+- **Movimento ridotto.** Con `prefers-reduced-motion: reduce` nessuna transizione né
+  animazione.
+- **Touch.** Con `pointer: coarse` bottone, option, azioni, chiusura e campo di ricerca
+  hanno almeno `--super-select-touch-target-size` (44px) di altezza. Anche senza touch il
+  pulsante di chiusura misura 24px.
+- **Finestra piccola.** Il menu è largo al massimo quanto la finestra meno i margini, e alto
+  al massimo lo spazio rimasto (con `size` numerico, la finestra intera). A 320px resta
+  dentro la finestra e scorre senza scorrimento orizzontale della pagina.
 
-- **Campo:**
-  - `--super-select-width`;
-  - `--super-select-toggle-*`: `padding-y`, `padding-x`, `gap`, `color`, `bg`, `border-width`, `border-color`, `border-radius`, `placeholder-color`, `focus-border-color`, `focus-box-shadow`, `disabled-color`, `disabled-bg`;
-  - `--super-select-caret-size`, `-caret-color`, `-caret-icon`.
-- **Menu:** `--super-select-menu-*`: `zindex`, `color`, `bg`, `border-width`, `border-color`, `border-radius`, `box-shadow`, `padding-y`.
-- **Option:** `--super-select-option-*`: `padding-y`, `padding-x`, `group-indent`, `color`, `active-color`, `active-bg`, `selected-font-weight`, `disabled-color`.
-- **Testi secondari:** `--super-select-subtext-color`, `-subtext-active-color`, `-subtext-font-size`.
-- **Gruppi e separatori:** `--super-select-group-label-color`, `-group-label-font-size`, `-group-label-padding-y`, `--super-select-divider-margin-y`, `-divider-color`.
-- **Spunta e intestazione:** `--super-select-tick-size`, `-tick-icon`, `--super-select-header-padding-y`, `-header-padding-x`, `-header-color`, `--super-select-close-icon`.
-- **Ricerca:** `--super-select-search-padding-y`, `-search-padding-x`, `--super-select-no-results-color`. Il campo usa i colori, il bordo e l'anello di focus del bottone.
-- **Validazione:** `--super-select-invalid-border-color`, `-valid-border-color`, `--super-select-feedback-color`, `-feedback-font-size`.
-- **Multipla:** `--super-select-action-padding-y`, `-action-padding-x`, `-action-font-size`, `-action-color`, `-action-bg`, `-action-hover-bg`; `--super-select-notice-color`, `-notice-bg`, `-notice-border-color`.
+## Convivenza con l'applicazione
 
-Token scritti dal componente, da non impostare a mano:
-
-- `--super-select-menu-available-height` e `--super-select-menu-min-width` (Popper);
-- `--super-select-listbox-max-height` e `--super-select-listbox-min-height` (`size`).
-
-Le variabili Sass hanno gli stessi nomi con il prefisso `$dropdown-` (per esempio
-`$dropdown-option-active-bg`), più quelle del campo (`$input-*`) e
-`$escaped-characters` per le icone SVG.
-
-## Aspetto
-
-L'aspetto è quello di bootstrap-select nel tema Bootstrap:
-
-- **Bottone:** sembra un campo del form, con la freccia a destra; a menu aperto o con il
-  focus da tastiera ha bordo e anello del colore primario.
-- **Menu:** come quello di Bootstrap.
-- **Option attiva:** sfondo primario e testo bianco.
-- **Gruppi:** etichette piccole e grigie, option rientrate.
-- **Separatori:** linee orizzontali.
-- **Spunta:** a destra.
-
-L'option scelta non ha uno stile proprio oltre alla spunta (`--super-select-option-selected-font-weight`
-permette di evidenziarla). Con `prefers-reduced-motion` la transizione del bottone è
-disattivata. Il top layer del browser (Popover API) è neutralizzato: posizione e box del
-menu sono quelli del tema e di Popper.
+Con il CSS di Bootstrap 5.3 (o 4.6) caricato prima, bottone, menu e option hanno le stesse
+misure e gli stessi colori. Il font segue quello della pagina. Le regole
+dell'applicazione sulle classi `super-select-*` prevalgono a parità di specificità se
+vengono dopo il tema.
 
 ## Verifiche
 
 | Area | Regressioni |
 | --- | --- |
-| Selettori con prefisso (anche i nomi dei `@keyframes`), assenza di classi generiche, custom property con prefisso e ripiego, varianti e RTL | [styles.test.js](../tests/unit/styles.test.js) |
-| Larghezze, righe visibili, posizione, `display: 'static'`, `container` con i token, menu non tagliato | [dropdown.spec.js](../tests/browser/dropdown.spec.js) |
+| Namespace, ripieghi e cicli dei token, configurazione Sass e `pkg:`, SVG codificati, RTL, movimento ridotto, `forced-colors`, `pointer: coarse`, token documentati | [styles.test.js](../tests/unit/styles.test.js) |
+| Le otto CSS distribuite, temi chiaro/scuro/auto anche per il menu esterno, taglie, convivenza con Bootstrap 5.3 e 4.6, token a runtime, viewport di 320px, touch, movimento ridotto, colori forzati | [styles.spec.js](../tests/browser/styles.spec.js) |
+| axe WCAG 2.2 AA nelle varianti chiare e scure | [accessibility.spec.js](../tests/browser/accessibility.spec.js) |
+| Larghezze, righe visibili, posizione, `display: 'static'`, menu non tagliato | [dropdown.spec.js](../tests/browser/dropdown.spec.js) |
+
+Limiti della verifica:
+
+- la convivenza con Bootstrap 4.6 si prova solo dove c'è la copia di `npm run originals`,
+  quindi non in CI;
+- il touch si emula solo su Chromium;
+- WebKit emula `forced-colors` ma non ha la modalità da cui uscire con `forced-color-adjust`;
+- gli screenshot di riferimento non sono nella suite: i confronti di aspetto si fanno nella
+  pagina di confronto con bootstrap-select (vedi il contesto).

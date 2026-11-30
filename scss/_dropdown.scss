@@ -69,6 +69,19 @@
   --#{$prefix}valid-border-color: #{$dropdown-valid-border-color};
   --#{$prefix}feedback-color: #{$dropdown-feedback-color};
   --#{$prefix}feedback-font-size: #{$dropdown-feedback-font-size};
+  --#{$prefix}feedback-margin-y: #{$dropdown-feedback-margin-y};
+  --#{$prefix}invalid-focus-box-shadow: #{$dropdown-invalid-focus-box-shadow};
+  --#{$prefix}menu-offset: #{$dropdown-menu-offset};
+  --#{$prefix}menu-viewport-margin: #{$dropdown-menu-viewport-margin};
+  --#{$prefix}option-gap: #{$dropdown-option-gap};
+  --#{$prefix}divider-width: #{$dropdown-divider-width};
+  --#{$prefix}close-padding: #{$dropdown-close-padding};
+  --#{$prefix}close-icon-size: #{$dropdown-close-icon-size};
+  --#{$prefix}close-border-radius: #{$dropdown-close-border-radius};
+  --#{$prefix}notice-padding-y: #{$dropdown-notice-padding-y};
+  --#{$prefix}notice-padding-x: #{$dropdown-notice-padding-x};
+  --#{$prefix}notice-inset: #{$dropdown-notice-inset};
+  --#{$prefix}touch-target-size: #{$dropdown-touch-target-size};
   // scss-docs-end dropdown-css-vars
 }
 
@@ -172,7 +185,9 @@
   display: none;
   flex-direction: column;
   min-width: var(--#{$prefix}menu-min-width, 100%);
-  max-width: calc(100vw - 1rem);
+  max-width: calc(100vw - (2 * var(--#{$prefix}menu-viewport-margin)));
+  // Never taller than the window, also with `size` as a number or false.
+  max-height: calc(100dvh - (2 * var(--#{$prefix}menu-viewport-margin)));
   padding: var(--#{$prefix}menu-padding-y) 0;
   margin: 0;
   overflow: hidden;
@@ -199,8 +214,8 @@
     display: flex;
   }
 
-  &.super-select-size-auto {
-    max-height: var(--#{$prefix}menu-available-height, none);
+  &.super-select-fit-window {
+    max-height: var(--#{$prefix}menu-available-height, calc(100dvh - (2 * var(--#{$prefix}menu-viewport-margin))));
   }
 
   // Width measured with `width: 'auto'`: the menu is laid out without being visible.
@@ -219,7 +234,7 @@
   position: absolute;
   inset-block-start: 100%;
   inset-inline-start: 0;
-  margin-block-start: 2px;
+  margin-block-start: var(--#{$prefix}menu-offset);
 }
 
 .super-select-header {
@@ -230,18 +245,20 @@
   padding: 0 var(--#{$prefix}header-padding-x) var(--#{$prefix}header-padding-y);
   margin-block-end: var(--#{$prefix}divider-margin-y);
   color: var(--#{$prefix}header-color);
-  border-block-end: 1px solid var(--#{$prefix}divider-color);
+  border-block-end: var(--#{$prefix}divider-width) solid var(--#{$prefix}divider-color);
 }
 
 .super-select-close {
   display: inline-flex;
-  padding: .25rem;
+  align-items: center;
+  justify-content: center;
+  padding: var(--#{$prefix}close-padding);
   margin: 0;
   color: inherit;
   cursor: pointer;
   background: none;
   border: 0;
-  border-radius: .25rem;
+  border-radius: var(--#{$prefix}close-border-radius);
 
   &:focus-visible {
     outline: 0;
@@ -250,8 +267,8 @@
 }
 
 .super-select-close-icon {
-  width: .75rem;
-  height: .75rem;
+  width: var(--#{$prefix}close-icon-size);
+  height: var(--#{$prefix}close-icon-size);
   background-color: currentcolor;
   mask: var(--#{$prefix}close-icon) center / contain no-repeat;
 }
@@ -269,7 +286,7 @@
 .super-select-option {
   position: relative;
   display: flex;
-  gap: .5rem;
+  gap: var(--#{$prefix}option-gap);
   align-items: center;
   padding: var(--#{$prefix}option-padding-y) var(--#{$prefix}option-padding-x);
   color: var(--#{$prefix}option-color);
@@ -403,7 +420,7 @@ span.super-select-tick {
   height: 0;
   margin: var(--#{$prefix}divider-margin-y) 0;
   overflow: hidden;
-  border-block-start: 1px solid var(--#{$prefix}divider-color);
+  border-block-start: var(--#{$prefix}divider-width) solid var(--#{$prefix}divider-color);
 }
 
 // Multiple select (#4): actions, close button and the message of a limit reached.
@@ -457,15 +474,14 @@ span.super-select-tick {
 
 .super-select-notice {
   position: absolute;
-  inset-block-end: .3rem;
-  inset-inline: .5rem;
-  padding: .2rem .4rem;
+  inset-block-end: var(--#{$prefix}notice-inset);
+  inset-inline: var(--#{$prefix}notice-inset);
+  padding: var(--#{$prefix}notice-padding-y) var(--#{$prefix}notice-padding-x);
   font-size: var(--#{$prefix}action-font-size);
   color: var(--#{$prefix}notice-color);
   pointer-events: none;
   background-color: var(--#{$prefix}notice-bg);
-  border: 1px solid var(--#{$prefix}notice-border-color);
-  opacity: .95;
+  border: var(--#{$prefix}divider-width) solid var(--#{$prefix}notice-border-color);
   animation: super-select-notice 1.5s linear forwards;
 
   @media (prefers-reduced-motion: reduce) {
@@ -476,7 +492,7 @@ span.super-select-tick {
 @keyframes super-select-notice {
   0%,
   80% {
-    opacity: .95;
+    opacity: 1;
   }
 
   100% {
@@ -490,7 +506,7 @@ span.super-select-tick {
   border-color: var(--#{$prefix}invalid-border-color);
 
   &:focus-visible {
-    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--#{$prefix}invalid-border-color) 25%, transparent);
+    box-shadow: var(--#{$prefix}invalid-focus-box-shadow);
   }
 }
 
@@ -499,11 +515,47 @@ span.super-select-tick {
 }
 
 .super-select-feedback {
-  margin-block-start: .25rem;
+  margin-block-start: var(--#{$prefix}feedback-margin-y);
   font-size: var(--#{$prefix}feedback-font-size);
   color: var(--#{$prefix}feedback-color);
 
   &[hidden] {
     display: none;
+  }
+}
+
+// Sizes (#6): `fieldSize: 'sm' | 'lg'` or the size classes of Bootstrap on the <select>.
+.super-select-sm {
+  --#{$prefix}toggle-padding-y: #{$dropdown-toggle-padding-y-sm};
+  --#{$prefix}toggle-padding-x: #{$dropdown-toggle-padding-x-sm};
+  --#{$prefix}toggle-border-radius: #{$dropdown-toggle-border-radius-sm};
+
+  > .super-select-toggle {
+    font-size: #{$dropdown-toggle-font-size-sm};
+  }
+}
+
+.super-select-lg {
+  --#{$prefix}toggle-padding-y: #{$dropdown-toggle-padding-y-lg};
+  --#{$prefix}toggle-padding-x: #{$dropdown-toggle-padding-x-lg};
+  --#{$prefix}toggle-border-radius: #{$dropdown-toggle-border-radius-lg};
+
+  > .super-select-toggle {
+    font-size: #{$dropdown-toggle-font-size-lg};
+  }
+}
+
+// Touch screens: options and buttons large enough for a finger (WCAG 2.5.5).
+@media (pointer: coarse) {
+  .super-select-toggle,
+  .super-select-option,
+  .super-select-action,
+  .super-select-close,
+  .super-select-search-input {
+    min-height: var(--#{$prefix}touch-target-size);
+  }
+
+  .super-select-close {
+    min-width: var(--#{$prefix}touch-target-size);
   }
 }

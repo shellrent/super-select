@@ -105,6 +105,23 @@ describe('form and state', () => {
     expect(instance._toggle.querySelector('.super-select-value').textContent).toBe('A')
   })
 
+  it('mobile() switches to the native menu on touch screens, as the option', () => {
+    const select = setup('<option>A</option>')
+    const native = window.matchMedia
+    window.matchMedia = query => ({ matches: query === '(pointer: coarse)', media: query })
+    try {
+      const instance = new SuperSelect(select)
+      expect(instance._element.classList.contains('super-select-mobile')).toBe(false)
+      expect(instance.mobile()).toBe(true)
+      expect([instance._config.mobile, instance._element.classList.contains('super-select-mobile'), instance._toggle.tabIndex, instance.show()]).toEqual([true, true, -1, false])
+      expect([select.hasAttribute('tabindex'), select.hasAttribute('aria-hidden')]).toEqual([false, false])
+      const remote = new SuperSelect(document.createElement('select'), { remote: {} })
+      expect(remote.mobile()).toBe(false)
+    } finally {
+      window.matchMedia = native
+    }
+  })
+
   it('passes tabindex and autofocus to the button and gives them back', () => {
     const select = setup('<option>A</option>')
     select.tabIndex = 4
