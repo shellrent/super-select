@@ -45,5 +45,7 @@ describe('release tag checks', () => {
       .toEqual(['stage', 'publish', 'a.tgz', '--tag', 'next', '--access', 'public', '--ignore-scripts'])
     expect(publishArguments({ archive: 'a.tgz', distTag: 'latest', direct: true, dryRun: true }))
       .toEqual(['publish', 'a.tgz', '--tag', 'latest', '--access', 'public', '--ignore-scripts', '--dry-run'])
+    expect(publishArguments({ archive: 'a.tgz', distTag: 'next', direct: true, otp: '123456' }))
+      .toEqual(['publish', 'a.tgz', '--tag', 'next', '--access', 'public', '--ignore-scripts', '--otp=123456'])
   })
 })

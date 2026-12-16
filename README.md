@@ -271,12 +271,18 @@ package that already exists, so an owner publishes the first version by hand, wi
 from the archive verified by the tag workflow:
 
 ```sh
-rm -rf .cache/packages
-gh run download <run-id> -n build      # dist/ and .cache/packages/ from the tag run
+# The archive of the tag run: gh extracts the artifact only into an empty folder.
+rm -rf .cache/packages /tmp/super-select-build && mkdir -p .cache/packages
+gh run download <run-id> -n build -D /tmp/super-select-build
+cp /tmp/super-select-build/.cache/packages/*.tgz .cache/packages/
 npm login
 RELEASE_TAG=v<version> node build/release.mjs --direct --dry-run
 RELEASE_TAG=v<version> node build/release.mjs --direct
+npm logout
 ```
+
+The `Stage on npm` job of that first tag run fails with `E401`, because no trusted
+publisher exists yet: reject its approval, or let it fail.
 
 Then, in the package *Settings* on npmjs.com: GitHub Actions trusted publisher
 (`shellrent`, `super-select`, workflow `release.yml`, environment `npm`) and
