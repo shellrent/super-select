@@ -1,148 +1,148 @@
-# Guida di migrazione dai plugin originali
+# Migration guide from the original plugins
 
-Questa guida traduce in Super Select le chiamate di bootstrap-select 1.13.14, select2
-4.0.13, bootstrap-tagsinput 0.7.1, typeahead.js 0.11.1 con Bloodhound e dell'autocomplete
-di jQuery UI. Ogni riga del [documento dei requisiti](feature-parity.md) ha qui una
-corrispondenza o una differenza annotata. Il comportamento completo è nei contratti del
-[componente](component-contract.md), dell'[interazione](interaction-contract.md), del
-[ciclo di vita](lifecycle-contract.md) e del [tema](style-contract.md).
+This guide translates into Super Select the calls of bootstrap-select 1.13.14, select2
+4.0.13, bootstrap-tagsinput 0.7.1, typeahead.js 0.11.1 with Bloodhound, and the jQuery UI
+autocomplete. Every row of the [requirements document](feature-parity.md) has a
+counterpart or a noted difference here. The complete behavior is in the contracts of the
+[component](component-contract.md), [interaction](interaction-contract.md),
+[lifecycle](lifecycle-contract.md) and [theme](style-contract.md).
 
-Super Select è **un solo componente** con quattro modalità, scelte dall'elemento e dalle
-opzioni: una `<select>` è una tendina, con `remote` una ricerca remota, un `<input>` o una
-`<select multiple>` con `tags` un campo con tag, un `<input>` con `autocomplete` un campo
-con suggerimenti. Si usa in tre modi equivalenti:
+Super Select is **a single component** with four modes, chosen by the element and the
+options: a `<select>` is a dropdown, with `remote` a remote search, an `<input>` or a
+`<select multiple>` with `tags` a tags field, an `<input>` with `autocomplete` a field
+with suggestions. It can be used in three equivalent ways:
 
-- **HTML:** `data-super-select` attiva il componente, gli attributi `data-super-select-*`
-  e `data-super-select-config` (JSON) lo configurano. L'attivazione è automatica al
-  `DOMContentLoaded`; per il contenuto caricato dopo c'è `init(root)`.
-- **API nativa:** `new SuperSelect(elemento, opzioni)`, `SuperSelect.getInstance(elemento)`
-  e `SuperSelect.getOrCreateInstance(elemento, opzioni)`, poi i metodi dell'istanza.
-- **jQuery:** caricando l'adapter facoltativo (`@shellrent/super-select/jquery` o
-  il bundle `super-select.jquery.bundle.js`) il plugin `$.fn.superSelect` si registra da
-  solo e gli eventi arrivano anche ai gestori jQuery.
+- **HTML:** `data-super-select` activates the component, the `data-super-select-*`
+  attributes and `data-super-select-config` (JSON) configure it. Activation is automatic
+  on `DOMContentLoaded`; for content loaded later there is `init(root)`.
+- **Native API:** `new SuperSelect(element, options)`, `SuperSelect.getInstance(element)`
+  and `SuperSelect.getOrCreateInstance(element, options)`, then the instance methods.
+- **jQuery:** loading the optional adapter (`@shellrent/super-select/jquery` or
+  the `super-select.jquery.bundle.js` bundle) registers the `$.fn.superSelect` plugin
+  automatically, and events also reach jQuery handlers.
 
-## Regole generali
+## General rules
 
-| Originale | Super Select |
+| Original | Super Select |
 | --- | --- |
-| `$(el).plugin(opzioni)` | `$(el).superSelect(opzioni)` oppure `new SuperSelect(el, opzioni)` |
-| `$(el).plugin('metodo', argomenti)` | `$(el).superSelect('metodo', argomenti)` oppure `SuperSelect.getInstance(el).metodo(argomenti)` |
-| `$(el).plugin(opzioni)` chiamato di nuovo su un elemento già attivo | Le opzioni **non** si applicano; per cambiarle `$(el).superSelect('update', opzioni)` o `instance.update(opzioni)`. bootstrap-select le univa in silenzio, select2 ricreava il componente |
-| Getter (`val`, `data`, `items`, `input`) | Valore del **primo** elemento, come `.val()` di jQuery (gli originali restituivano quello dell'ultimo); `undefined` su una collezione vuota. Gli altri metodi restituiscono l'oggetto jQuery |
-| `destroy` | `dispose`: rimette l'elemento com'era. I gestori di eventi della pagina restano registrati (bootstrap-select e select2 toglievano quelli del loro namespace) |
-| `data-*` del plugin (`data-live-search`, `data-content`…) | `data-super-select-*` con lo stesso nome in kebab-case: `liveSearch` ↔ `data-super-select-live-search`. Nessun alias degli attributi originali |
-| Evento `<nome>.bs.select`, `select2:<nome>`, `itemAdded`, `typeahead:<nome>` | Evento `<nome>.super-select`, emesso sull'elemento e che risale il DOM |
-| Dati dell'evento come argomenti del gestore (`e, clickedIndex, isSelected, previousValue`) o in `e.params` | Proprietà dell'evento (`event.reason`, `event.previousValue`…); ai gestori jQuery anche come secondo argomento, `(event, payload)`. Il `data` di `select`/`unselect`/`clear` si legge da `payload.data`, perché jQuery usa `event.data` per i dati di `.on()` |
-| Eventi "prima" annullabili con `e.preventDefault()` | Uguale, dai gestori jQuery e da quelli nativi |
-| Testi con le opzioni `*Text` e `language` | Dizionari italiano e inglese (`locale`) e l'opzione `labels`, chiave per chiave; le opzioni `*Text` di bootstrap-select restano |
-| `change` di jQuery (`trigger('change')`) dopo aver cambiato il valore da script | Uguale: Super Select ascolta il `change` nativo. In alternativa `val(valore)`, che lancia anche `input` e `change` |
+| `$(el).plugin(options)` | `$(el).superSelect(options)` or `new SuperSelect(el, options)` |
+| `$(el).plugin('method', args)` | `$(el).superSelect('method', args)` or `SuperSelect.getInstance(el).method(args)` |
+| `$(el).plugin(options)` called again on an already active element | The options are **not** applied; to change them use `$(el).superSelect('update', options)` or `instance.update(options)`. bootstrap-select merged them silently, select2 recreated the component |
+| Getters (`val`, `data`, `items`, `input`) | Value of the **first** element, like jQuery's `.val()` (the originals returned the last one's); `undefined` on an empty collection. The other methods return the jQuery object |
+| `destroy` | `dispose`: restores the element as it was. The page's event handlers stay registered (bootstrap-select and select2 removed those in their namespace) |
+| Plugin `data-*` (`data-live-search`, `data-content`…) | `data-super-select-*` with the same name in kebab-case: `liveSearch` ↔ `data-super-select-live-search`. No aliases for the original attributes |
+| Event `<name>.bs.select`, `select2:<name>`, `itemAdded`, `typeahead:<name>` | Event `<name>.super-select`, emitted on the element and bubbling up the DOM |
+| Event data as handler arguments (`e, clickedIndex, isSelected, previousValue`) or in `e.params` | Event properties (`event.reason`, `event.previousValue`…); for jQuery handlers also as the second argument, `(event, payload)`. The `data` of `select`/`unselect`/`clear` is read from `payload.data`, because jQuery uses `event.data` for the `.on()` data |
+| "Before" events cancelable with `e.preventDefault()` | Same, from both jQuery and native handlers |
+| Texts with the `*Text` and `language` options | Italian and English dictionaries (`locale`) and the `labels` option, key by key; the bootstrap-select `*Text` options remain |
+| jQuery `change` (`trigger('change')`) after changing the value from a script | Same: Super Select listens to the native `change`. Alternatively `val(value)`, which also fires `input` and `change` |
 
-Tutto il codice di esempio con jQuery vale identico senza jQuery: basta sostituire
-`$(el).superSelect('metodo', …)` con `SuperSelect.getOrCreateInstance(el).metodo(…)` e
-`.on('evento.super-select', …)` con `addEventListener('evento.super-select', …)`.
+All the jQuery example code works identically without jQuery: just replace
+`$(el).superSelect('method', …)` with `SuperSelect.getOrCreateInstance(el).method(…)` and
+`.on('event.super-select', …)` with `addEventListener('event.super-select', …)`.
 
-## Tendina (bootstrap-select)
+## Dropdown (bootstrap-select)
 
-### Attivazione
+### Activation
 
 ```html
-<!-- Prima -->
+<!-- Before -->
 <select class="selectpicker" data-live-search="true" data-none-selected-text="Scegli">…</select>
 <script>$('.selectpicker').selectpicker({ actionsBox: true })</script>
 
-<!-- Dopo: solo HTML -->
+<!-- After: HTML only -->
 <select data-super-select data-super-select-live-search data-super-select-actions-box
   data-super-select-none-selected-text="Scegli">…</select>
 ```
 
 ```js
-// Dopo: da JavaScript
+// After: from JavaScript
 $('select.my-field').superSelect({ liveSearch: true, actionsBox: true }) // jQuery
-SuperSelect.getOrCreateInstance(element, { liveSearch: true, actionsBox: true }) // nativo
+SuperSelect.getOrCreateInstance(element, { liveSearch: true, actionsBox: true }) // native
 ```
 
-### Opzioni
+### Options
 
-Le opzioni hanno i nomi di bootstrap-select; come attributo diventano
-`data-super-select-<nome-in-kebab-case>`.
-
-| bootstrap-select | Super Select |
-| --- | --- |
-| `noneSelectedText`, `noneResultsText`, `countSelectedText`, `maxOptionsText`, `selectAllText`, `deselectAllText`, `doneButtonText` | Stessi nomi; senza, i testi di `labels` nella lingua di `locale`. `noneResultsText` accetta `{0}` e `{query}`, sempre inserito come testo |
-| `doneButton`, `multipleSeparator`, `size`, `title`, `selectedTextFormat`, `width`, `container`, `hideDisabled`, `showSubtext`, `showIcon`, `showContent`, `dropupAuto`, `header`, `liveSearch`, `liveSearchPlaceholder`, `liveSearchStyle`, `actionsBox`, `maxOptions`, `selectOnTab`, `dropdownAlignRight`, `windowPadding`, `virtualScroll`, `mobile`, `sanitize`, `sanitizeFn` | Stessi nomi e valori |
-| `liveSearchNormalize` | Stesso nome, ma **attivo di default**: la ricerca ignora gli accenti. `false` per il comportamento originale |
-| `liveSearchStyle: 'startsWith'` | Ogni parola di `data-super-select-tokens` vale da sola (nell'originale solo l'inizio dell'intero attributo) |
-| `style`, `styleBase` | Il bottone ha già l'aspetto di un campo del form (`.form-control`, non `btn-light`); `style` aggiunge classi, `styleBase` non esiste. Classi come `btn-select` non servono più |
-| `iconBase`, `tickIcon`, `showTick` | Stessi nomi; senza `tickIcon` la spunta è l'SVG del tema |
-| `template.caret` | Freccia SVG del tema, sostituibile con la variabile Sass `$dropdown-caret-icon` |
-| `whiteList` | `allowList`, come in Bootstrap 5; sostituisce la lista predefinita. Le tre opzioni del sanitizer si impostano solo da JavaScript |
-| `display` (Popper 1) | `display: false` (predefinito, Popper 2 con strategia `fixed` e top layer) o `'static'` |
-| `container: 'body'` per uscire da modali e tabelle | Di solito non serve: il menu sta nel top layer e non viene tagliato da modali, tabelle e `overflow` |
-| `size: false` | Il menu resta comunque dentro la finestra e scorre |
-| Taglia del campo (`input-sm`, `form-control-lg`…) | Classi di taglia di Bootstrap lette come l'originale, oppure `fieldSize: 'sm'` o `'lg'` |
-| `mobile` | Solo sui dispositivi touch (`pointer: coarse`) |
-
-`actionsBox` e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi (l'originale li
-ignorava); `Ctrl`+`A` sceglie o toglie tutte le option visibili.
-
-### Attributi delle option e dei gruppi
+The options have the bootstrap-select names; as attributes they become
+`data-super-select-<name-in-kebab-case>`.
 
 | bootstrap-select | Super Select |
 | --- | --- |
-| `data-content` | `data-super-select-content` (HTML passato dal sanitizer) |
+| `noneSelectedText`, `noneResultsText`, `countSelectedText`, `maxOptionsText`, `selectAllText`, `deselectAllText`, `doneButtonText` | Same names; without them, the `labels` texts in the `locale` language. `noneResultsText` accepts `{0}` and `{query}`, always inserted as text |
+| `doneButton`, `multipleSeparator`, `size`, `title`, `selectedTextFormat`, `width`, `container`, `hideDisabled`, `showSubtext`, `showIcon`, `showContent`, `dropupAuto`, `header`, `liveSearch`, `liveSearchPlaceholder`, `liveSearchStyle`, `actionsBox`, `maxOptions`, `selectOnTab`, `dropdownAlignRight`, `windowPadding`, `virtualScroll`, `mobile`, `sanitize`, `sanitizeFn` | Same names and values |
+| `liveSearchNormalize` | Same name, but **enabled by default**: the search ignores accents. `false` for the original behavior |
+| `liveSearchStyle: 'startsWith'` | Each word of `data-super-select-tokens` counts on its own (in the original only the start of the whole attribute) |
+| `style`, `styleBase` | The button already looks like a form field (`.form-control`, not `btn-light`); `style` adds classes, `styleBase` does not exist. Classes like `btn-select` are no longer needed |
+| `iconBase`, `tickIcon`, `showTick` | Same names; without `tickIcon` the check mark is the theme's SVG |
+| `template.caret` | Theme SVG arrow, replaceable with the Sass variable `$dropdown-caret-icon` |
+| `whiteList` | `allowList`, as in Bootstrap 5; it replaces the default list. The three sanitizer options can only be set from JavaScript |
+| `display` (Popper 1) | `display: false` (default, Popper 2 with the `fixed` strategy and the top layer) or `'static'` |
+| `container: 'body'` to escape modals and tables | Usually not needed: the menu is in the top layer and is not clipped by modals, tables and `overflow` |
+| `size: false` | The menu still stays inside the window and scrolls |
+| Field size (`input-sm`, `form-control-lg`…) | Bootstrap size classes read like the original, or `fieldSize: 'sm'` or `'lg'` |
+| `mobile` | Only on touch devices (`pointer: coarse`) |
+
+`actionsBox` and `selectAll()` respect `maxOptions` and the group limits (the original
+ignored them); `Ctrl`+`A` selects or deselects all visible options.
+
+### Option and group attributes
+
+| bootstrap-select | Super Select |
+| --- | --- |
+| `data-content` | `data-super-select-content` (HTML passed through the sanitizer) |
 | `data-subtext`, `data-icon`, `data-tokens`, `data-divider` | `data-super-select-subtext`, `-icon`, `-tokens`, `-divider` |
-| `title`, `class`, `style`, `disabled` dell'option | Invariati |
-| `optgroup` con `label`, `disabled` | Invariati |
-| `optgroup` con `data-max-options`, `data-subtext`, `data-icon` | `data-super-select-max-options`, `-subtext`, `-icon` |
-| Attributi `data-*` della `<select>` | `data-super-select-*`, oppure un JSON in `data-super-select-config` |
+| Option `title`, `class`, `style`, `disabled` | Unchanged |
+| `optgroup` with `label`, `disabled` | Unchanged |
+| `optgroup` with `data-max-options`, `data-subtext`, `data-icon` | `data-super-select-max-options`, `-subtext`, `-icon` |
+| `data-*` attributes of the `<select>` | `data-super-select-*`, or a JSON in `data-super-select-config` |
 
-### Metodi
+### Methods
 
-| bootstrap-select | jQuery | API nativa | Note |
+| bootstrap-select | jQuery | Native API | Notes |
 | --- | --- | --- | --- |
-| `.selectpicker('val')` | `.superSelect('val')` | `instance.val()` | Stringa o elenco |
-| `.selectpicker('val', valore)` | `.superSelect('val', valore)` | `instance.val(valore)` | Lancia anche `input` e `change` nativi (l'originale solo `changed`) |
-| `selectAll`, `deselectAll` | Stessi nomi | Stessi nomi | Rispettano i limiti |
-| `render`, `refresh` | Stessi nomi | Stessi nomi | `refresh` non rilegge gli attributi `data-super-select-*`: per le opzioni c'è `update` |
-| `setStyle(classi, 'add'/'remove')`, `mobile`, `toggle` | Stessi nomi | Stessi nomi | |
-| `show`, `hide` | Stessi nomi | Stessi nomi | **Aprono e chiudono il menu**; nell'originale mostravano e nascondevano l'intero campo. Per nascondere il campo si usa il CSS |
+| `.selectpicker('val')` | `.superSelect('val')` | `instance.val()` | String or list |
+| `.selectpicker('val', value)` | `.superSelect('val', value)` | `instance.val(value)` | Also fires native `input` and `change` (the original only `changed`) |
+| `selectAll`, `deselectAll` | Same names | Same names | They respect the limits |
+| `render`, `refresh` | Same names | Same names | `refresh` does not reread the `data-super-select-*` attributes: for options there is `update` |
+| `setStyle(classes, 'add'/'remove')`, `mobile`, `toggle` | Same names | Same names | |
+| `show`, `hide` | Same names | Same names | **They open and close the menu**; in the original they showed and hid the whole field. To hide the field, use CSS |
 | `destroy` | `dispose` | `dispose()` | |
-| — | `update`, `enable`, `disable`, `focus`, `data` | Stessi nomi | Non esistevano |
+| — | `update`, `enable`, `disable`, `focus`, `data` | Same names | They did not exist |
 
-### Eventi
+### Events
 
 | bootstrap-select | Super Select | Payload |
 | --- | --- | --- |
-| `show.bs.select`, `shown.bs.select`, `hide.bs.select`, `hidden.bs.select` | `show`, `shown`, `hide`, `hidden` `.super-select` | `relatedTarget` e anche `reason` |
+| `show.bs.select`, `shown.bs.select`, `hide.bs.select`, `hidden.bs.select` | `show`, `shown`, `hide`, `hidden` `.super-select` | `relatedTarget` and also `reason` |
 | `loaded.bs.select`, `rendered.bs.select`, `refreshed.bs.select` | `loaded`, `rendered`, `refreshed` | |
-| `changed.bs.select` (`e, clickedIndex, isSelected, previousValue`) | `changed.super-select` | `clickedIndex`, `isSelected`, `previousValue`; dai gestori jQuery anche `(event, payload)` |
+| `changed.bs.select` (`e, clickedIndex, isSelected, previousValue`) | `changed.super-select` | `clickedIndex`, `isSelected`, `previousValue`; for jQuery handlers also `(event, payload)` |
 | `maxReached.bs.select`, `maxReachedGrp.bs.select` | `maxReached`, `maxReachedGrp` | |
-| `change` nativo | Uguale, preceduto da `input` | |
+| Native `change` | Same, preceded by `input` | |
 
-### Interazione
+### Interaction
 
-Tastiera, clic fuori, campo disabilitato, validazione (`required`, classi `is-invalid`),
-taglie e menu dentro modali e tabelle funzionano senza codice. Le differenze:
+Keyboard, outside click, disabled field, validation (`required`, `is-invalid` classes),
+sizes and menus inside modals and tables work without code. The differences:
 
-- il focus resta sul bottone (combobox ARIA con `aria-activedescendant`), invece di passare
-  al menu; a menu chiuso le frecce aprono senza spostare l'option attiva;
-- il menu aperto si chiude se il campo viene tolto dalla pagina o disabilitato;
-- il nome del bottone include il numero di scelte, e il limite raggiunto viene annunciato;
-- nella lista virtuale i gruppi sono etichette seguite dalle option rientrate;
-- il pulsante di chiusura dice "Fatto"/"Done" (nell'originale "Close");
-- l'option attiva è `#0069d9`, per il contrasto AA.
+- focus stays on the button (ARIA combobox with `aria-activedescendant`) instead of moving
+  to the menu; with the menu closed the arrows open it without moving the active option;
+- the open menu closes if the field is removed from the page or disabled;
+- the button name includes the number of selections, and reaching the limit is announced;
+- in the virtual list, groups are labels followed by indented options;
+- the close button says "Fatto"/"Done" (in the original "Close");
+- the active option is `#0069d9`, for AA contrast.
 
-## Ricerca remota (select2)
+## Remote search (select2)
 
 ```js
-// Prima
+// Before
 $('select').select2({
   ajax: { url: '/customers/search', dataType: 'json', delay: 300, cache: true,
     processResults: data => ({ results: data }) },
   placeholder: 'Cerca', allowClear: true, minimumInputLength: 2
 })
 
-// Dopo
+// After
 $('select').superSelect({
   remote: { url: '/customers/search', delay: 300, cache: true },
   title: 'Cerca', allowClear: true, minimumInputLength: 2
@@ -150,118 +150,118 @@ $('select').superSelect({
 ```
 
 ```html
-<!-- Dopo, solo HTML -->
+<!-- After, HTML only -->
 <select name="customer" title="Cerca" data-super-select data-super-select-allow-clear
   data-super-select-minimum-input-length="2"
   data-super-select-remote='{"url": "/customers/search", "delay": 300, "cache": true}'></select>
 ```
 
-### Opzioni
+### Options
 
-| select2 | Super Select | Note |
+| select2 | Super Select | Notes |
 | --- | --- | --- |
-| `ajax.url`, `ajax.delay`, `ajax.data`, `ajax.processResults`, `ajax.cache`, `ajax.transport` | `remote.url`, `remote.delay`, `remote.data`, `remote.processResults`, `remote.cache`, `remote.transport` | `fetch` con `AbortController` invece di `$.ajax`; `cache` tiene i risultati in memoria per istanza; `transport(request, success, failure)` riceve la richiesta già pronta |
-| `ajax.dataType` | — | Solo JSON |
-| `ajax` header e `xhrFields` | `remote.headers`, `remote.credentials`, `remote.method` | `X-Requested-With: XMLHttpRequest` si aggiunge da solo alle richieste della stessa origine, come faceva jQuery: le rotte `ajax*` del Manager funzionano senza cambiamenti |
-| `processResults` per una risposta che è già un elenco | Non serve: un elenco `[{ id, text }]` è accettato così com'è | |
-| Parametri `term`, `q`, `_type`, `page` | Uguali; `term` c'è sempre, anche vuoto all'apertura | |
-| Bloodhound `wildcard`, `rateLimitBy`, `prepare` | `remote.wildcard`, `remote.rateLimitBy`, `remote.prepare` | Validi anche qui |
-| Paginazione con `pagination.more` | Uguale | Il messaggio "carico altri risultati" è sotto il listbox |
-| `minimumInputLength`, `maximumInputLength` | Stessi nomi | |
-| `minimumResultsForSearch` | Stesso nome | Vale nella tendina con `liveSearch`; nella ricerca remota il campo di ricerca c'è sempre |
-| `placeholder` | `title` (anche l'attributo `title` della `<select>`) | |
-| `allowClear` | Stesso nome | Anche nella tendina |
-| `maximumSelectionLength` | `maxOptions` | Al limite i risultati restano visibili con il messaggio, per poter togliere una scelta |
-| `templateResult`, `templateSelection` | Stessi nomi | L'HTML restituito passa sempre dal sanitizer; anche nella tendina |
-| `escapeMarkup` | — | Non serve: il testo è sempre testo, l'HTML (`html` dei risultati, template) è sempre ripulito. Un risultato `{ id, text, html }` mostra `html` senza template |
-| `matcher`, `sorter` | Stessi nomi | Per i dati locali; `matcher(params, data)` restituisce vero o falso per ogni option |
-| `data` | `data` (attributo `data-super-select-data`) | Anche nella tendina |
-| `tags`, `createTag`, `insertTag`, `tokenSeparators`, `tokenizer` | Nel gruppo `tags`: `tags.createTag`, `tags.insertTag`, `tags.tokenSeparators`, `tags.tokenizer` | Nella modalità tag le scelte sono chip |
-| `closeOnSelect`, `selectOnClose`, `scrollAfterSelect` | Stessi nomi | Anche nella tendina; `closeOnSelect` di default segue l'originale di ogni modalità |
-| `dropdownParent` | `container` | Il top layer lo rende di rado necessario, anche nelle modali |
-| `width`, `dropdownAutoWidth` | Stessi nomi | `width` con i valori di bootstrap-select (`'100%'`, `'auto'`, `'fit'`) |
-| `language` | `locale` e `labels` | Dizionari italiano e inglese inclusi |
-| `dir`, `disabled`, `multiple` | Attributi della `<select>` | |
-| `theme` | Tema di Super Select (`data-super-select-theme`, variante Bootstrap) | |
-| `debug` | — | Non serve |
+| `ajax.url`, `ajax.delay`, `ajax.data`, `ajax.processResults`, `ajax.cache`, `ajax.transport` | `remote.url`, `remote.delay`, `remote.data`, `remote.processResults`, `remote.cache`, `remote.transport` | `fetch` with `AbortController` instead of `$.ajax`; `cache` keeps the results in memory per instance; `transport(request, success, failure)` receives the request already prepared |
+| `ajax.dataType` | — | JSON only |
+| `ajax` headers and `xhrFields` | `remote.headers`, `remote.credentials`, `remote.method` | `X-Requested-With: XMLHttpRequest` is added automatically to same-origin requests, as jQuery did: the Manager's `ajax*` routes work without changes |
+| `processResults` for a response that is already a list | Not needed: a `[{ id, text }]` list is accepted as is | |
+| `term`, `q`, `_type`, `page` parameters | Same; `term` is always present, empty on open too | |
+| Bloodhound `wildcard`, `rateLimitBy`, `prepare` | `remote.wildcard`, `remote.rateLimitBy`, `remote.prepare` | Valid here too |
+| Pagination with `pagination.more` | Same | The "loading more results" message is below the listbox |
+| `minimumInputLength`, `maximumInputLength` | Same names | |
+| `minimumResultsForSearch` | Same name | Applies to the dropdown with `liveSearch`; in remote search the search field is always present |
+| `placeholder` | `title` (also the `title` attribute of the `<select>`) | |
+| `allowClear` | Same name | Also in the dropdown |
+| `maximumSelectionLength` | `maxOptions` | At the limit the results stay visible with the message, so that a selection can be removed |
+| `templateResult`, `templateSelection` | Same names | The returned HTML always goes through the sanitizer; also in the dropdown |
+| `escapeMarkup` | — | Not needed: text is always text, HTML (results' `html`, templates) is always sanitized. A `{ id, text, html }` result shows `html` without a template |
+| `matcher`, `sorter` | Same names | For local data; `matcher(params, data)` returns true or false for each option |
+| `data` | `data` (`data-super-select-data` attribute) | Also in the dropdown |
+| `tags`, `createTag`, `insertTag`, `tokenSeparators`, `tokenizer` | In the `tags` group: `tags.createTag`, `tags.insertTag`, `tags.tokenSeparators`, `tags.tokenizer` | In tags mode the selections are chips |
+| `closeOnSelect`, `selectOnClose`, `scrollAfterSelect` | Same names | Also in the dropdown; `closeOnSelect` defaults to the original of each mode |
+| `dropdownParent` | `container` | The top layer makes it rarely necessary, even in modals |
+| `width`, `dropdownAutoWidth` | Same names | `width` with the bootstrap-select values (`'100%'`, `'auto'`, `'fit'`) |
+| `language` | `locale` and `labels` | Italian and English dictionaries included |
+| `dir`, `disabled`, `multiple` | Attributes of the `<select>` | |
+| `theme` | Super Select theme (`data-super-select-theme`, Bootstrap variant) | |
+| `debug` | — | Not needed |
 
-### Metodi ed eventi
+### Methods and events
 
-| select2 | jQuery | API nativa | Note |
+| select2 | jQuery | Native API | Notes |
 | --- | --- | --- | --- |
 | `.select2('open')`, `('close')`, `('destroy')` | `.superSelect('show')`, `('hide')`, `('dispose')` | `show()`, `hide()`, `dispose()` | |
-| `.select2('data')` | `.superSelect('data')` | `data()` | Elenco di `{ id, text, … }` con i campi aggiuntivi del risultato, anche sulla singola |
-| `$(el).append(new Option(…)).trigger('change')` | Uguale | Uguale | Oppure `render()` |
-| `$(el).val(valore).trigger('change')` | Uguale, o `.superSelect('val', valore)` | `val(valore)` | |
-| `select2:opening`, `open`, `closing`, `close` | `show`, `shown`, `hide`, `hidden` `.super-select` | | Modello di Bootstrap: prima (annullabile) e dopo |
-| `select2:selecting`, `select` (`e.params.data`) | `select`, `selected` (`event.data`, o `payload.data` in jQuery) | | `select` è annullabile |
+| `.select2('data')` | `.superSelect('data')` | `data()` | List of `{ id, text, … }` with the result's extra fields, also on the single dropdown |
+| `$(el).append(new Option(…)).trigger('change')` | Same | Same | Or `render()` |
+| `$(el).val(value).trigger('change')` | Same, or `.superSelect('val', value)` | `val(value)` | |
+| `select2:opening`, `open`, `closing`, `close` | `show`, `shown`, `hide`, `hidden` `.super-select` | | Bootstrap model: before (cancelable) and after |
+| `select2:selecting`, `select` (`e.params.data`) | `select`, `selected` (`event.data`, or `payload.data` in jQuery) | | `select` is cancelable |
 | `select2:unselecting`, `unselect` | `unselect`, `unselected` | | |
-| `select2:clearing`, `clear` | `clear`, `cleared` | | `data`: gli oggetti tolti |
-| — | `request` (annullabile), `response`, `requestAbort`, `requestError` | | Le richieste; select2 non aveva eventi |
+| `select2:clearing`, `clear` | `clear`, `cleared` | | `data`: the removed objects |
+| — | `request` (cancelable), `response`, `requestAbort`, `requestError` | | The requests; select2 had no events |
 
-Altre differenze: la chiusura del menu annulla la richiesta in corso; "Seleziona tutto" e
-il menu nativo di `mobile` non valgono nella ricerca remota.
+Other differences: closing the menu aborts the pending request; "Select all" and the
+native `mobile` menu do not apply to remote search.
 
-## Tag (bootstrap-tagsinput)
+## Tags (bootstrap-tagsinput)
 
 ```html
-<!-- Prima -->
+<!-- Before -->
 <input data-role="tagsinput" value="web,mail">
 
-<!-- Dopo -->
+<!-- After -->
 <input name="labels" value="web,mail" data-super-select
   data-super-select-tags='{"confirmKeys": ["Enter", ",", " "], "trimValue": true}'>
 ```
 
 ```js
-// Prima
+// Before
 $('input').tagsinput({ maxTags: 5, confirmKeys: [13, 44, 32] })
-// Dopo
+// After
 $('input').superSelect({ tags: { maxTags: 5, confirmKeys: ['Enter', ',', ' '] } })
 ```
 
-### Opzioni
+### Options
 
-| bootstrap-tagsinput | Super Select (`tags.*`) | Note |
+| bootstrap-tagsinput | Super Select (`tags.*`) | Notes |
 | --- | --- | --- |
-| `tagClass` (stringa o funzione) | `tagClass` | Le classi si aggiungono a `super-select-tag` |
-| `itemValue`, `itemText`, `itemTitle` | Stessi nomi | Nomi di campo o funzioni; senza, un oggetto dà `value` o `id` e `text` o `label` (l'originale sollevava un errore) |
-| `freeInput` | `freeInput` | Con gli oggetti il testo libero richiede `createTag` |
-| `addOnBlur`, `maxTags`, `maxChars`, `trimValue`, `allowDuplicates`, `cancelConfirmKeysOnEmpty`, `onTagExists`, `delimiter`, `delimiterRegex` | Stessi nomi | `maxTags` annuncia il limite ed emette `maxReached`; l'evidenziazione di `onTagExists` rispetta `prefers-reduced-motion` |
-| `confirmKeys` con i codici dei tasti (`[13, 44, 188, 32]`) | `confirmKeys` con i valori di `KeyboardEvent.key` (`['Enter', ',', ' ']`) | Default `['Enter', ',']`; Invio non invia il form |
-| `typeahead`, `typeaheadjs` | `autocomplete` (vedi sotto) | Un suggerimento diventa un tag; con `freeInput: false` solo dai suggerimenti |
-| Valori iniziali (`value`, `data-tagsvalues` nel Manager) | Il valore dell'elemento, oppure `tags.items` (valori o oggetti) | Il reset del form li ripristina |
-| Tag in blocco (`setBlockTags` nel Manager) | `tags.block` | |
-| — | `tokenSeparators`, `tokenizer`, `createTag`, `insertTag` | Da select2 |
-| Su `<select multiple>` | Uguale | I tag iniziali sono le option scelte (l'originale le sceglieva tutte); togliere un tag deseleziona la sua option |
+| `tagClass` (string or function) | `tagClass` | The classes are added to `super-select-tag` |
+| `itemValue`, `itemText`, `itemTitle` | Same names | Field names or functions; without them, an object gives `value` or `id` and `text` or `label` (the original threw an error) |
+| `freeInput` | `freeInput` | With objects, free text requires `createTag` |
+| `addOnBlur`, `maxTags`, `maxChars`, `trimValue`, `allowDuplicates`, `cancelConfirmKeysOnEmpty`, `onTagExists`, `delimiter`, `delimiterRegex` | Same names | `maxTags` announces the limit and emits `maxReached`; the `onTagExists` highlight respects `prefers-reduced-motion` |
+| `confirmKeys` with key codes (`[13, 44, 188, 32]`) | `confirmKeys` with `KeyboardEvent.key` values (`['Enter', ',', ' ']`) | Default `['Enter', ',']`; Enter does not submit the form |
+| `typeahead`, `typeaheadjs` | `autocomplete` (see below) | A suggestion becomes a tag; with `freeInput: false` only from suggestions |
+| Initial values (`value`, `data-tagsvalues` in the Manager) | The element's value, or `tags.items` (values or objects) | Form reset restores them |
+| Block tags (`setBlockTags` in the Manager) | `tags.block` | |
+| — | `tokenSeparators`, `tokenizer`, `createTag`, `insertTag` | From select2 |
+| On `<select multiple>` | Same | The initial tags are the selected options (the original selected all of them); removing a tag deselects its option |
 
-### Metodi ed eventi
+### Methods and events
 
-| bootstrap-tagsinput | jQuery | API nativa | Note |
+| bootstrap-tagsinput | jQuery | Native API | Notes |
 | --- | --- | --- | --- |
-| `.tagsinput('add', item)`, `('remove', item)`, `('removeAll')` | `.superSelect('add', item)`, … | `add(item)`, `remove(item)`, `removeAll()` | `remove` accetta l'elemento o il valore; `removeAll` emette gli eventi di ogni tag |
-| `.tagsinput('items')` | `.superSelect('items')` | `items()` | Copia degli elementi |
-| `.tagsinput('input')` | `.superSelect('input')` | `input()` | Restituisce l'elemento DOM, non un oggetto jQuery: `$(… 'input')` per usarlo con jQuery |
-| `.tagsinput('focus')`, `('refresh')`, `('destroy')` | `focus`, `refresh`, `dispose` | Stessi nomi | `refresh` rilegge anche il valore dell'elemento |
-| `beforeItemAdd`, `itemAdded` | `tagAdd` (annullabile), `tagAdded` `.super-select` | | `item`, `reason` |
-| `beforeItemRemove`, `itemRemoved` | `tagRemove` (annullabile), `tagRemoved` | | |
-| `itemAddedOnInit` | `tagAdded` con `initial: true` | | |
+| `.tagsinput('add', item)`, `('remove', item)`, `('removeAll')` | `.superSelect('add', item)`, … | `add(item)`, `remove(item)`, `removeAll()` | `remove` accepts the item or the value; `removeAll` emits the events of every tag |
+| `.tagsinput('items')` | `.superSelect('items')` | `items()` | Copy of the items |
+| `.tagsinput('input')` | `.superSelect('input')` | `input()` | Returns the DOM element, not a jQuery object: `$(… 'input')` to use it with jQuery |
+| `.tagsinput('focus')`, `('refresh')`, `('destroy')` | `focus`, `refresh`, `dispose` | Same names | `refresh` also rereads the element's value |
+| `beforeItemAdd`, `itemAdded` | `tagAdd` (cancelable), `tagAdded` `.super-select` | | `item`, `reason` |
+| `beforeItemRemove`, `itemRemoved` | `tagRemove` (cancelable), `tagRemoved` | | |
+| `itemAddedOnInit` | `tagAdded` with `initial: true` | | |
 
-Differenze dell'interazione: le frecce spostano il focus sui pulsanti dei tag, dove
-`Backspace` e `Canc` li tolgono, invece di spostare il campo di testo tra i tag; i nuovi
-tag vanno in fondo (o dove dice `insertTag`); `Backspace` toglie l'ultimo tag solo a campo
-vuoto; i pulsanti hanno un nome ("Rimuovi …") e non sono nella sequenza di tabulazione; il
-testo incollato con separatori, anche gli a capo, diventa più tag; aggiunte, rimozioni,
-duplicati e limite sono annunciati.
+Interaction differences: the arrows move focus to the tag buttons, where `Backspace` and
+`Delete` remove them, instead of moving the text field between tags; new tags go at the
+end (or where `insertTag` says); `Backspace` removes the last tag only when the field is
+empty; the buttons have a name ("Remove …") and are not in the tab sequence; pasted text
+with separators, line breaks included, becomes several tags; additions, removals,
+duplicates and the limit are announced.
 
-## Autocompletamento (typeahead.js e Bloodhound, autocomplete di jQuery UI)
+## Autocomplete (typeahead.js and Bloodhound, jQuery UI autocomplete)
 
-Le opzioni di typeahead e, per ogni dataset, quelle di Bloodhound stanno nel gruppo
-`autocomplete`: non si crea un oggetto `Bloodhound`. Con un solo dataset le sue opzioni
-stanno direttamente nel gruppo; con più dataset in `autocomplete.datasets`.
+The typeahead options and, for each dataset, the Bloodhound options go in the
+`autocomplete` group: no `Bloodhound` object is created. With a single dataset its options
+go directly in the group; with several datasets in `autocomplete.datasets`.
 
 ```js
-// Prima
+// Before
 $('input').typeahead({ minLength: 2, highlight: true, hint: true }, {
   display: 'label', limit: 10,
   source: new Bloodhound({
@@ -272,7 +272,7 @@ $('input').typeahead({ minLength: 2, highlight: true, hint: true }, {
   })
 })
 
-// Dopo
+// After
 $('input').superSelect({ autocomplete: {
   minLength: 2, highlight: true, hint: true, display: 'label', limit: 10,
   datumTokenizer: { type: 'whitespace', keys: ['label'] },
@@ -280,73 +280,73 @@ $('input').superSelect({ autocomplete: {
 } })
 ```
 
-### Opzioni
+### Options
 
-| Originale | Super Select (`autocomplete.*`) | Note |
+| Original | Super Select (`autocomplete.*`) | Notes |
 | --- | --- | --- |
-| typeahead `minLength`, `highlight`, `hint` | Stessi nomi | L'evidenziazione usa nodi di testo, mai HTML, e ignora gli accenti; l'hint si accetta con `Tab` o con la freccia verso la fine |
-| typeahead `classNames` | `classNames` | Aggiunge classi; quelle `super-select-*` restano |
-| Più dataset (`typeahead(opzioni, d1, d2)`) con `name` | `datasets: [d1, d2]` | Ogni dataset è un gruppo del listbox |
-| dataset `source`, `async` | Stessi nomi | `source` è un elenco o una funzione `(query, sync, async)` |
-| dataset `limit` | `limit` | Intero positivo o `Infinity` |
-| dataset `display`, `displayKey` | `display` | Senza, un oggetto dà `value`, `text` o `label`; un `{ label, value }` mostra `label` e scrive `value` |
-| dataset `templates` (`notFound`, `pending`, `header`, `footer`, `suggestion`) | Stessi nomi | Testo, HTML ripulito o un nodo |
-| Bloodhound `local`, `prefetch` (`cache`, `ttl`, `thumbprint`) | Stessi nomi nel dataset | localStorage letto e scritto in un `try/catch` |
-| Bloodhound `remote` (`url`, `wildcard`, `prepare`, `transform`, `rateLimitBy`, `transport`) | `remote` nel dataset, sullo stesso motore della ricerca remota | `rateLimitWait` si chiama `delay` (default 0); senza `wildcard` né `prepare` il testo va in `term` e `q`; `remote.cache` attivo di default; `X-Requested-With` aggiunto da solo |
-| Bloodhound `datumTokenizer`, `queryTokenizer` | Stessi nomi | `'whitespace'`, `'nonword'`, `{ type, keys }` al posto di `Bloodhound.tokenizers.obj.*`, o una funzione; default gli spazi del testo mostrato |
-| Bloodhound `identify`, `sufficient`, `sorter` | Stessi nomi | |
-| `new Bloodhound(…)` usato da solo (`engine.search(…)`) | — | Super Select non espone il motore: per una ricerca senza componente si usa `fetch` |
-| jQuery UI `source: url` | `remote: url` | Stessa richiesta `?term=` e stessa risposta (stringhe o `{ label, value }`) |
+| typeahead `minLength`, `highlight`, `hint` | Same names | Highlighting uses text nodes, never HTML, and ignores accents; the hint is accepted with `Tab` or with the arrow toward the end |
+| typeahead `classNames` | `classNames` | Adds classes; the `super-select-*` ones remain |
+| Several datasets (`typeahead(options, d1, d2)`) with `name` | `datasets: [d1, d2]` | Each dataset is a group of the listbox |
+| dataset `source`, `async` | Same names | `source` is a list or a `(query, sync, async)` function |
+| dataset `limit` | `limit` | Positive integer or `Infinity` |
+| dataset `display`, `displayKey` | `display` | Without it, an object gives `value`, `text` or `label`; a `{ label, value }` shows `label` and writes `value` |
+| dataset `templates` (`notFound`, `pending`, `header`, `footer`, `suggestion`) | Same names | Text, sanitized HTML or a node |
+| Bloodhound `local`, `prefetch` (`cache`, `ttl`, `thumbprint`) | Same names in the dataset | localStorage read and written in a `try/catch` |
+| Bloodhound `remote` (`url`, `wildcard`, `prepare`, `transform`, `rateLimitBy`, `transport`) | `remote` in the dataset, on the same engine as remote search | `rateLimitWait` is called `delay` (default 0); without `wildcard` or `prepare` the text goes in `term` and `q`; `remote.cache` enabled by default; `X-Requested-With` added automatically |
+| Bloodhound `datumTokenizer`, `queryTokenizer` | Same names | `'whitespace'`, `'nonword'`, `{ type, keys }` instead of `Bloodhound.tokenizers.obj.*`, or a function; default the whitespace of the displayed text |
+| Bloodhound `identify`, `sufficient`, `sorter` | Same names | |
+| `new Bloodhound(…)` used on its own (`engine.search(…)`) | — | Super Select does not expose the engine: for a search without a component use `fetch` |
+| jQuery UI `source: url` | `remote: url` | Same `?term=` request and same response (strings or `{ label, value }`) |
 | jQuery UI `minLength` | `minLength` | |
-| `forceSelection` di `AutocompleteField` (Manager) | `forceSelection` | Un testo non scelto dai suggerimenti si svuota all'uscita, con `input` e `change` |
+| `forceSelection` of `AutocompleteField` (Manager) | `forceSelection` | Text not chosen from the suggestions is cleared on leaving the field, with `input` and `change` |
 
-### Metodi ed eventi
+### Methods and events
 
-| Originale | Super Select | Note |
+| Original | Super Select | Notes |
 | --- | --- | --- |
-| `.typeahead('val')`, `('val', testo)` | `.superSelect('val')`, `('val', testo)` | `val(testo)` non apre i suggerimenti |
+| `.typeahead('val')`, `('val', text)` | `.superSelect('val')`, `('val', text)` | `val(text)` does not open the suggestions |
 | `.typeahead('open')`, `('close')`, `('destroy')` | `show`, `hide`, `dispose` | |
-| — | `data()` | Il suggerimento scelto per ultimo, se il campo lo mostra ancora |
-| `typeahead:active`, `typeahead:idle` | `focus` e `blur` nativi | |
+| — | `data()` | The last chosen suggestion, if the field still shows it |
+| `typeahead:active`, `typeahead:idle` | Native `focus` and `blur` | |
 | `typeahead:open`, `typeahead:close` | `show`, `shown`, `hide`, `hidden` `.super-select` | |
-| `typeahead:change` | `change` nativo | |
+| `typeahead:change` | Native `change` | |
 | `typeahead:render` | `rendered` | `query`, `suggestions` |
-| `typeahead:select`, `autocompleteselect` di jQuery UI | `select` (annullabile, prima di scrivere il testo) e `selected` (dopo) | `suggestion`, `dataset`, `reason`; dove jQuery UI dava `ui.item` c'è `payload.suggestion` |
-| `typeahead:autocomplete` | `autocomplete` (annullabile) | |
-| `typeahead:cursorchange` | `highlight` (annullabile) | |
-| `typeahead:asyncrequest`, `asynccancel`, `asyncreceive` | `request`, `requestAbort`, `response` | Con `dataset` |
+| `typeahead:select`, jQuery UI `autocompleteselect` | `select` (cancelable, before writing the text) and `selected` (after) | `suggestion`, `dataset`, `reason`; where jQuery UI gave `ui.item` there is `payload.suggestion` |
+| `typeahead:autocomplete` | `autocomplete` (cancelable) | |
+| `typeahead:cursorchange` | `highlight` (cancelable) | |
+| `typeahead:asyncrequest`, `asynccancel`, `asyncreceive` | `request`, `requestAbort`, `response` | With `dataset` |
 
-Differenze: `Invio` con il menu aperto non invia mai il form; la scelta e l'hint accettato
-lanciano `input` e `change` nativi; il menu si apre solo con contenuto e con il focus nel
-campo; i dati di `prefetch` arrivati con il campo in uso aggiornano i suggerimenti; un
-menu rimasto vuoto mentre arrivano i suggerimenti remoti si chiude senza annullare la
-richiesta.
+Differences: `Enter` with the menu open never submits the form; the selection and the
+accepted hint fire native `input` and `change`; the menu opens only with content and with
+focus in the field; `prefetch` data that arrives while the field is in use updates the
+suggestions; a menu left empty while remote suggestions are arriving closes without
+aborting the request.
 
-## Requisiti comuni
+## Common requirements
 
-| Requisito | Come si ottiene |
+| Requirement | How to get it |
 | --- | --- |
-| Valore nell'elemento nativo, `input` e `change`, invio, `FormData`, reset | Automatico in tutte le modalità: l'elemento originale resta nel DOM, nascosto, con il valore |
-| `X-Requested-With: XMLHttpRequest` | Aggiunto da solo alle richieste della stessa origine; `headers` per gli altri |
-| Testi in italiano e inglese | `locale` (o la lingua della pagina) e `labels` |
-| Tema chiaro e scuro, variante Bootstrap, RTL | CSS `@shellrent/super-select/css` o `/css/bootstrap` (e le varianti `/rtl`), attributo `data-super-select-theme` (`light`, `dark`, `auto`); colori da variabili Sass o custom property `--super-select-*` |
-| Accessibilità | ARIA combobox, nomi, annunci e focus senza codice in più |
-| jQuery | Adapter facoltativo: `$.fn.superSelect`, eventi ai gestori jQuery. Senza adapter la presenza di jQuery non cambia nulla |
+| Value in the native element, `input` and `change`, submission, `FormData`, reset | Automatic in all modes: the original element stays in the DOM, hidden, with the value |
+| `X-Requested-With: XMLHttpRequest` | Added automatically to same-origin requests; `headers` for the others |
+| Texts in Italian and English | `locale` (or the page language) and `labels` |
+| Light and dark theme, Bootstrap variant, RTL | CSS `@shellrent/super-select/css` or `/css/bootstrap` (and the `/rtl` variants), `data-super-select-theme` attribute (`light`, `dark`, `auto`); colors from Sass variables or `--super-select-*` custom properties |
+| Accessibility | ARIA combobox, names, announcements and focus with no extra code |
+| jQuery | Optional adapter: `$.fn.superSelect`, events to jQuery handlers. Without the adapter, the presence of jQuery changes nothing |
 
-Differenze generali: nessuna dipendenza da jQuery, Bootstrap JS o Popper 1; un solo
-componente al posto di quattro plugin; namespace `super-select` per classi, custom
-property, attributi ed eventi; icone SVG del tema al posto dei font di icone.
+General differences: no dependency on jQuery, Bootstrap JS or Popper 1; a single
+component instead of four plugins; `super-select` namespace for classes, custom
+properties, attributes and events; theme SVG icons instead of icon fonts.
 
-## Esempi dal Manager
+## Examples from the Manager
 
-Gli esempi vengono dagli usi attuali del Manager (manager-shellrent#6017). Oggi
-`PluginHandler.js` attiva ogni plugin con un selettore; con Super Select i partial possono
-scrivere direttamente gli attributi, e `PluginHandler.active(el)` diventa `init(el)`.
+The examples come from the current uses in the Manager (manager-shellrent#6017). Today
+`PluginHandler.js` activates each plugin with a selector; with Super Select the partials can
+write the attributes directly, and `PluginHandler.active(el)` becomes `init(el)`.
 
-### Tendina con ricerca e HTML nelle option (`SelectField`)
+### Dropdown with search and HTML in options (`SelectField`)
 
 ```js
-// Prima (PluginHandler.js)
+// Before (PluginHandler.js)
 findElement(element, '.my-selectpicker').addClass('selectpicker').selectpicker({
   style: 'btn-select waves-effect waves-classic', iconBase: 'icon', tickIcon: 'wb-check',
   actionsBox: true, noneResultsText: l10n.pluginHandler.selectPickerNoneResultsText,
@@ -356,7 +356,7 @@ findElement(element, '.my-selectpicker').addClass('selectpicker').selectpicker({
 ```
 
 ```html
-<!-- Dopo (select.volt): i testi arrivano da locale e labels, l'aspetto dal tema -->
+<!-- After (select.volt): the texts come from locale and labels, the look from the theme -->
 <select name="operator" class="form-control" data-super-select data-super-select-actions-box
   data-super-select-live-search data-super-select-none-selected-text="Scegli un operatore"
   data-super-select-window-padding="[66, 0, 0, 0]" data-super-select-icon-base="icon"
@@ -365,43 +365,43 @@ findElement(element, '.my-selectpicker').addClass('selectpicker').selectpicker({
 </select>
 ```
 
-`addHtmlOption()` scrive `data-super-select-content` al posto di `data-content`;
-`activeSearchBar()` scrive `data-super-select-live-search`.
+`addHtmlOption()` writes `data-super-select-content` instead of `data-content`;
+`activeSearchBar()` writes `data-super-select-live-search`.
 
-### Valore da script (`FormManager`, script di pagina)
+### Value from script (`FormManager`, page scripts)
 
 ```js
-// Prima
+// Before
 element.selectpicker('val', value)
 $(form).find('.selectpicker').selectpicker('val', '')
 const hostingId = $(".selectpicker[name='hosting']").selectpicker('val')
 
-// Dopo: stessa forma con il plugin…
+// After: same shape with the plugin…
 element.superSelect('val', value)
 $(form).find('select[data-super-select]').superSelect('val', '')
 const hostingId = $("select[name='hosting']").superSelect('val')
-// …o senza jQuery
+// …or without jQuery
 SuperSelect.getOrCreateInstance(element).val(value)
 ```
 
-`FormManager` può riconoscere i campi con `SuperSelect.getInstance(el)` invece di
-`hasClass('selectpicker')`. Il reset del form ripristina da solo il valore iniziale.
+`FormManager` can recognize the fields with `SuperSelect.getInstance(el)` instead of
+`hasClass('selectpicker')`. Form reset restores the initial value automatically.
 
-### Filtro che invia il form alla chiusura (Presence)
+### Filter that submits the form on close (Presence)
 
 ```js
-// Prima: newDataEvent('hidden.bs.select', 'FormManager.submit', ['s': 'select'])
-// Dopo: lo stesso gestore, con il nome nuovo
+// Before: newDataEvent('hidden.bs.select', 'FormManager.submit', ['s': 'select'])
+// After: the same handler, with the new name
 newDataEvent('hidden.super-select', 'FormManager.submit', ['s': 'select'])
 ```
 
-Cathedral lega i gestori con `on(evento, selettore, funzione)` di jQuery: con l'adapter
-caricato l'evento arriva così com'è, anche delegato.
+Cathedral binds handlers with jQuery's `on(event, selector, handler)`: with the adapter
+loaded the event arrives as is, delegated too.
 
-### Ricerca remota (`SelectSourceField`)
+### Remote search (`SelectSourceField`)
 
 ```js
-// Prima (PluginHandler.js)
+// Before (PluginHandler.js)
 $(this).select2({
   ajax: { url: config.url, dataType: 'json', delay: 300, cache: true,
     processResults: data => ({ results: data }) },
@@ -412,39 +412,39 @@ $(this).select2({
 ```
 
 ```html
-<!-- Dopo (select_source.volt): risposta [{id, text, html}] senza adattatori,
-     X-Requested-With aggiunto da solo, html ripulito dal sanitizer -->
+<!-- After (select_source.volt): [{id, text, html}] response without adapters,
+     X-Requested-With added automatically, html cleaned by the sanitizer -->
 <select name="server" title="Cerca un server" data-super-select data-super-select-allow-clear
   data-super-select-minimum-input-length="1" data-super-select-width="100%"
   data-super-select-remote='{"url": "/do_operation/server_search/0/0", "delay": 300, "cache": true}'
   data-super-select-data='[{"id": "12", "text": "srv1.example.com", "selected": true}]'></select>
 ```
 
-`templateSelection` con `html` serve solo se anche il campo chiuso deve mostrare l'HTML
-(per esempio i risultati con solo `html`, senza `text`, della ricerca dei contatti):
+`templateSelection` with `html` is needed only if the closed field must also show the HTML
+(for example the results with only `html`, without `text`, of the contact search):
 
 ```js
 $('select[name="contact"]').superSelect({ templateSelection: data => data.html ?? data.text })
 ```
 
-### Dati della scelta (`shopping-bag.js`)
+### Selection data (`shopping-bag.js`)
 
 ```js
-// Prima
+// Before
 const dataSource = ownerForm.find('select').first().select2('data')[0]
 $(this).data('select2').trigger('select', { data: { id: dataSource.id, text: dataSource.text } })
 
-// Dopo: data() pubblico; un valore si sceglie con val() (o con un'option e change)
+// After: public data(); a value is selected with val() (or with an option and change)
 const dataSource = ownerForm.find('select').first().superSelect('data')[0]
 const target = $(this)
 if (!target.find(`option[value="${CSS.escape(dataSource.id)}"]`).length) target.append(new Option(dataSource.text, dataSource.id))
 target.superSelect('val', dataSource.id)
 ```
 
-### Tag con suggerimenti (`TagsinputField`)
+### Tags with suggestions (`TagsinputField`)
 
 ```js
-// Prima (PluginHandler.js)
+// Before (PluginHandler.js)
 thisone.tagsinput({
   tagClass: 'label animation-fade ' + tagsConfig.tagClasses, confirmKeys: [13, 44, 188, 32],
   trimValue: true, cancelConfirmKeysOnEmpty: true, maxTags: tagsConfig.maxTags,
@@ -453,12 +453,12 @@ thisone.tagsinput({
     source: new Bloodhound({ remote: { url: '/server_structure/search_brand/%QUERY', wildcard: '%QUERY',
       rateLimitBy: 'debounce', rateLimitWait: 100, transform: results => results.data } }) }]
 })
-thisone.tagsinput('input').on('keypress', /* Invio diventa una virgola */)
+thisone.tagsinput('input').on('keypress', /* Enter becomes a comma */)
 $.each(values, (key, value) => thisone.tagsinput('add', value))
 ```
 
 ```js
-// Dopo
+// After
 thisone.superSelect({
   tags: {
     tagClass: 'badge badge-md badge-primary', confirmKeys: ['Enter', ',', ' '], trimValue: true,
@@ -471,37 +471,37 @@ thisone.superSelect({
 })
 ```
 
-Non servono più il gestore di `keypress` (Invio conferma il tag e non invia il form), il
-ciclo di `add` per i valori iniziali (`items`, o il valore dell'`<input>`) né il gestore dei
-pulsanti di rimozione nei pannelli laterali. Il valore inviato resta una stringa separata da
-virgole.
+The `keypress` handler (Enter confirms the tag and does not submit the form), the `add`
+loop for the initial values (`items`, or the value of the `<input>`) and the handler for
+the remove buttons in the side panels are no longer needed. The submitted value is still a
+comma-separated string.
 
-### Autocompletamento con selezione obbligata (`AutocompleteField`)
+### Autocomplete with forced selection (`AutocompleteField`)
 
 ```js
-// Prima (PluginHandler.js)
+// Before (PluginHandler.js)
 thisone.autocomplete({ source: data.url, minLength: data.length,
   change: (event, ui) => { if (data.forceSelection && !ui.item) thisone.val('') } })
 ```
 
 ```html
-<!-- Dopo (autocomplete.volt) -->
+<!-- After (autocomplete.volt) -->
 <input name="person_city" data-super-select
   data-super-select-autocomplete='{"remote": "/autocomplete/geo_city", "minLength": 2, "forceSelection": true, "hint": false}'>
 ```
 
-Il gestore di Cathedral su `autocompleteselect` diventa un gestore di `selected.super-select`
-(dopo la scelta, con il testo già nel campo). Il payload arriva come ultimo argomento, come
-prima l'oggetto `ui` di jQuery UI:
+Cathedral's handler on `autocompleteselect` becomes a handler of `selected.super-select`
+(after the selection, with the text already in the field). The payload arrives as the last
+argument, as the jQuery UI `ui` object did before:
 
 ```js
-// Prima: addDataEvent(new DataEvent('autocompleteselect', 'SignupController.fetchCityData'))
+// Before: addDataEvent(new DataEvent('autocompleteselect', 'SignupController.fetchCityData'))
 function fetchCityData(event, handler, autocompleteData) {
   const params = autocompleteData.pop()
   new AjaxCaller('/signup/city/' + params.item.label, { /* … */ })
 }
 
-// Dopo: addDataEvent(new DataEvent('selected.super-select', 'SignupController.fetchCityData'))
+// After: addDataEvent(new DataEvent('selected.super-select', 'SignupController.fetchCityData'))
 function fetchCityData(event, handler, autocompleteData) {
   const { suggestion } = autocompleteData.pop()
   const city = typeof suggestion === 'string' ? suggestion : suggestion.label
@@ -509,23 +509,23 @@ function fetchCityData(event, handler, autocompleteData) {
 }
 ```
 
-### Campo typeahead (`TypeaheadField`)
+### Typeahead field (`TypeaheadField`)
 
 ```html
-<!-- Dopo: risposta {data: [stringhe]} con il testo concatenato all'URL -->
+<!-- After: {data: [strings]} response with the text appended to the URL -->
 <input name="brand" data-super-select data-super-select-autocomplete='{"minLength": 2, "highlight": true,
   "remote": {"url": "/do_operation/search_brand/%QUERY", "wildcard": "%QUERY", "delay": 150}}'>
 ```
 
-La funzione `transform` non si scrive in un attributo: se la risposta è un oggetto
-(`{ data: […] }`), il campo si crea da JavaScript con `remote.transform`, come negli esempi
-dei tag.
+The `transform` function cannot be written in an attribute: if the response is an object
+(`{ data: […] }`), the field is created from JavaScript with `remote.transform`, as in the
+tags examples.
 
-### Contenuto caricato dopo
+### Content loaded later
 
 ```js
-// Prima
+// Before
 PluginHandler.active($('#slide-panel'))
-// Dopo
-superSelect.init(document.getElementById('slide-panel')) // UMD; con ESM: import { init } from '@shellrent/super-select'
+// After
+superSelect.init(document.getElementById('slide-panel')) // UMD; with ESM: import { init } from '@shellrent/super-select'
 ```

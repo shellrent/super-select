@@ -1,60 +1,60 @@
-# Contratto di identità e collegamento del componente
+# Component identity and wiring contract
 
-Questo documento descrive il contratto runtime di `SuperSelect` verificato dai test:
-identità, istanze, attributi HTML, configurazione, modalità, eventi, inizializzazione
-e jQuery facoltativo. Le funzioni da replicare sono nel [documento dei requisiti](feature-parity.md);
-decisioni, stato e problemi aperti nel [contesto del progetto](ai-project-context.md).
-Tastiera, ARIA, mouse e posizionamento sono nel [contratto di interazione](interaction-contract.md);
-classi e token nel [contratto del tema](style-contract.md); valore da script, form e
-risorse nel [contratto del ciclo di vita](lifecycle-contract.md). Il contratto della
-distribuzione arriva con #11.
+This document describes the runtime contract of `SuperSelect` verified by the tests:
+identity, instances, HTML attributes, configuration, modes, events, initialization
+and optional jQuery. The features to replicate are in the [requirements document](feature-parity.md);
+decisions, status and open issues are in the [project context](ai-project-context.md).
+Keyboard, ARIA, mouse and positioning are in the [interaction contract](interaction-contract.md);
+classes and tokens in the [theme contract](style-contract.md); value from script, forms and
+resources in the [lifecycle contract](lifecycle-contract.md). The distribution
+contract comes with #11.
 
-Oggi la modalità `dropdown` ha la sua interfaccia (#2): bottone e menu come
-bootstrap-select, singola e multipla (#4), con ricerca interna e liste lunghe (#3). Le
-modalità `remote`, `tags` e `autocomplete` non hanno ancora un'interfaccia: l'elemento
-resta il controllo nativo fino ai loro task (#7, #8, #9).
+Today the `dropdown` mode has its own interface (#2): button and menu like
+bootstrap-select, single and multiple (#4), with live search and long lists (#3). The
+`remote`, `tags` and `autocomplete` modes do not have an interface yet: the element
+stays the native control until their tasks (#7, #8, #9).
 
-## Identità, istanze ed export
+## Identity, instances and exports
 
-| Classe | `NAME` | `DATA_KEY` | `EVENT_KEY` | Plugin jQuery facoltativo |
+| Class | `NAME` | `DATA_KEY` | `EVENT_KEY` | Optional jQuery plugin |
 | --- | --- | --- | --- | --- |
 | `SuperSelect` | `super-select` | `super-select` | `.super-select` | `superSelect` |
 
-`BaseComponent` ricava `DATA_KEY` da `NAME`, `EVENT_KEY` da `DATA_KEY` ed
-`eventName(name)` aggiungendo `EVENT_KEY`: `SuperSelect.eventName('show')` è
-`show.super-select`. Tick Tock Picker usa `tick-tock.<NAME>`; qui il prefisso della
-libreria e il `NAME` coincidono, quindi la chiave è il solo `NAME`. `VERSION` deriva da
-`package.json` tramite `js/src/version.js`.
+`BaseComponent` derives `DATA_KEY` from `NAME`, `EVENT_KEY` from `DATA_KEY` and
+`eventName(name)` by appending `EVENT_KEY`: `SuperSelect.eventName('show')` is
+`show.super-select`. Tick Tock Picker uses `tick-tock.<NAME>`; here the library prefix
+and the `NAME` are the same, so the key is just the `NAME`. `VERSION` comes from
+`package.json` through `js/src/version.js`.
 
-`getInstance(elementoOSelettore)` restituisce l'istanza registrata oppure `null`;
-`getOrCreateInstance(elementoOSelettore, config)` restituisce quella esistente (senza
-applicare la configurazione passata) o ne crea una. `dispose()` rimuove la registrazione
-e azzera l'istanza: si può chiamare più volte e una creazione successiva usa una nuova
-istanza. Il costruttore chiamato direttamente su un elemento che ha già un'istanza la
-sostituisce, distruggendo la precedente dopo aver preparato la nuova. Un selettore che non
-trova nessun elemento produce un oggetto senza elemento, come in Bootstrap e Tick Tock
+`getInstance(elementOrSelector)` returns the registered instance or `null`;
+`getOrCreateInstance(elementOrSelector, config)` returns the existing one (without
+applying the given configuration) or creates one. `dispose()` removes the registration
+and clears the instance: it can be called more than once, and a later creation uses a new
+instance. The constructor called directly on an element that already has an instance
+replaces it, destroying the previous one after preparing the new one. A selector that
+matches no element produces an object without an element, as in Bootstrap and Tick Tock
 Picker.
 
-È ammesso un solo componente per elemento: se un'altra classe (per esempio una
-sottoclasse con un altro `NAME`) ha già registrato l'elemento, la costruzione solleva
-`TypeError` prima di modificare il DOM.
+Only one component per element is allowed: if another class (for example a
+subclass with a different `NAME`) has already registered the element, construction throws
+`TypeError` before modifying the DOM.
 
-Elementi ammessi: `<select>` (singola o `multiple`) e `<input>` dei tipi `text`,
-`search`, `email`, `url` e `tel`. Con altri elementi, o con una combinazione di opzioni
-non valida (vedi [Modalità](#modalità)), la costruzione solleva `TypeError` senza toccare
-il DOM e senza registrare l'istanza. Senza DOM (per esempio in Node) l'import funziona,
-mentre la costruzione e `init()` sollevano un errore esplicito.
+Allowed elements: `<select>` (single or `multiple`) and `<input>` of type `text`,
+`search`, `email`, `url` and `tel`. With other elements, or with an invalid combination of
+options (see [Modes](#modes)), construction throws `TypeError` without touching
+the DOM and without registering the instance. Without a DOM (for example in Node) the import works,
+while construction and `init()` throw an explicit error.
 
-Gli entry point ESM e CommonJS esportano `SuperSelect`, `init` e `VERSION`, solo come
-export nominati; la build UMD espone lo stesso oggetto come `window.superSelect`. Il
-modulo dell'adapter jQuery esporta `registerJQuery`; il bundle UMD jQuery espone
-`window.superSelectJQuery` con l'API del nucleo e `registerJQuery`.
+The ESM and CommonJS entry points export `SuperSelect`, `init` and `VERSION`, as named
+exports only; the UMD build exposes the same object as `window.superSelect`. The
+jQuery adapter module exports `registerJQuery`; the jQuery UMD bundle exposes
+`window.superSelectJQuery` with the core API and `registerJQuery`.
 
-## Attributi HTML e configurazione
+## HTML attributes and configuration
 
-`data-super-select` attiva il componente; `data-super-select-*` e
-`data-super-select-config` (JSON) lo configurano. Non esistono alias degli attributi di
-bootstrap-select (`data-live-search`, `data-content`…).
+`data-super-select` activates the component; `data-super-select-*` and
+`data-super-select-config` (JSON) configure it. There are no aliases for the
+bootstrap-select attributes (`data-live-search`, `data-content`…).
 
 ```html
 <select name="country"
@@ -63,427 +63,427 @@ bootstrap-select (`data-live-search`, `data-content`…).
   data-super-select-locale="en-US">…</select>
 ```
 
-La precedenza, dalla più bassa alla più alta, è quella di Tick Tock Picker:
+Precedence, from lowest to highest, is the same as in Tick Tock Picker:
 
-1. default del componente;
-2. oggetto JSON in `data-super-select-config`;
-3. singoli attributi `data-super-select-*`;
-4. oggetto passato da JavaScript.
+1. component defaults;
+2. JSON object in `data-super-select-config`;
+3. individual `data-super-select-*` attributes;
+4. object passed from JavaScript.
 
-`Manipulator` traduce i nomi in camelCase (`liveSearch` ↔ `data-super-select-live-search`)
-e normalizza i valori: `true`/`false`, numeri, JSON; la stringa `null` diventa `null`.
+`Manipulator` converts names to camelCase (`liveSearch` ↔ `data-super-select-live-search`)
+and normalizes values: `true`/`false`, numbers, JSON; the string `null` becomes `null`.
 
-**Attributo vuoto.** Come per gli attributi booleani di HTML, un attributo senza valore
-indica la presenza dell'opzione: `<input data-super-select data-super-select-tags>`
-accende `tags`. Il valore dipende dal tipo dichiarato dell'opzione: `true` se accetta un
-booleano o non è dichiarata; altrimenti `null` se accetta `null`, oppure la stringa vuota
-se accetta solo stringhe. Per le altre opzioni (per esempio `labels`) l'attributo vuoto
-non supera la verifica dei tipi. Nel JSON una stringa vuota resta una stringa vuota.
+**Empty attribute.** As with HTML boolean attributes, an attribute without a value
+indicates that the option is present: `<input data-super-select data-super-select-tags>`
+turns on `tags`. The value depends on the declared type of the option: `true` if it accepts a
+boolean or is not declared; otherwise `null` if it accepts `null`, or the empty string
+if it accepts only strings. For other options (for example `labels`) the empty attribute
+fails the type check. In JSON an empty string stays an empty string.
 
-**JSON non valido.** `data-super-select-config` deve contenere un oggetto JSON. Assente o
-vuoto vale `{}`; un testo che non è JSON (per esempio con apici singoli) o un JSON che non
-è un oggetto (array, stringa, numero, `null`) solleva `TypeError` con il nome
-dell'attributo e il motivo, senza creare l'istanza. Con `init` l'errore si aggiunge a
-quelli degli altri elementi.
+**Invalid JSON.** `data-super-select-config` must contain a JSON object. Missing or
+empty means `{}`; text that is not JSON (for example with single quotes) or JSON that is not
+an object (array, string, number, `null`) throws `TypeError` with the name
+of the attribute and the reason, without creating the instance. With `init` the error is added to
+those of the other elements.
 
-`data-super-select` (senza suffisso) e `data-super-select-config` non diventano opzioni.
-Le opzioni del sanitizer (`sanitize`, `allowList`, `sanitizeFn`) sono escluse da
-entrambe le forme HTML e si possono impostare solo da JavaScript.
+`data-super-select` (without a suffix) and `data-super-select-config` do not become options.
+The sanitizer options (`sanitize`, `allowList`, `sanitizeFn`) are excluded from
+both HTML forms and can only be set from JavaScript.
 
-La verifica dei tipi e la validazione (modalità e testi) avvengono sull'oggetto finale:
-un valore HTML di tipo errato può essere sostituito da un'opzione JavaScript valida. Se
-il valore finale resta errato la costruzione fallisce senza registrare l'istanza.
+Type checking and validation (modes and labels) happen on the final object:
+an HTML value of the wrong type can be replaced by a valid JavaScript option. If
+the final value is still wrong, construction fails without registering the instance.
 
-| Opzione | Tipo | Default | Descrizione |
+| Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `locale` | `string` | `'default'` | Lingua dei testi: tag BCP 47 o `'default'` (lingua del runtime). Un tag non valido solleva `RangeError` |
-| `labels` | `object` | `{}` | Testi che sostituiscono quelli del dizionario, chiave per chiave |
-| `remote` | `null`, `object` | `null` | Ricerca remota su `<select>` (#7): le opzioni delle richieste, vedi sotto. Acceso senza `url` né `transport` solleva `RangeError` |
-| `tags` | `null`, `boolean`, `object` | `null` | Tag su `<input>` o `<select multiple>` (#8): le opzioni di bootstrap-tagsinput, vedi sotto |
-| `autocomplete` | `null`, `object` | `null` | Suggerimenti su `<input>` o nei tag (#9): le opzioni di typeahead.js e Bloodhound, vedi sotto. Acceso senza una sorgente solleva `RangeError` |
+| `locale` | `string` | `'default'` | Language of the labels: a BCP 47 tag or `'default'` (runtime language). An invalid tag throws `RangeError` |
+| `labels` | `object` | `{}` | Labels that replace those of the dictionary, key by key |
+| `remote` | `null`, `object` | `null` | Remote search on `<select>` (#7): the request options, see below. Turned on without `url` or `transport` throws `RangeError` |
+| `tags` | `null`, `boolean`, `object` | `null` | Tags on `<input>` or `<select multiple>` (#8): the bootstrap-tagsinput options, see below |
+| `autocomplete` | `null`, `object` | `null` | Suggestions on `<input>` or in tags (#9): the typeahead.js and Bloodhound options, see below. Turned on without a source throws `RangeError` |
 
-Opzioni della tendina (#2), con i nomi di bootstrap-select; il comportamento è nel
-[contratto di interazione](interaction-contract.md).
+Dropdown options (#2), with the bootstrap-select names; the behavior is in the
+[interaction contract](interaction-contract.md).
 
-| Opzione | Tipo | Default | Descrizione |
+| Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `noneSelectedText` | `null`, `string` | `null` | Testo del bottone senza scelta; `null` usa `labels.noneSelected` |
-| `title` | `null`, `string` | attributo `title` della `<select>` | Segnaposto del bottone; su una singola senza `selected` nel markup aggiunge un'option vuota nascosta (vedi sotto) |
-| `style` | `string` | `''` | Classi aggiuntive del bottone |
-| `width` | `false`, `string` | `false` | `false` (tema, 100%), `'auto'` (option più larga), `'fit'` (testo del bottone) o una larghezza CSS |
-| `size` | `'auto'`, `number`, `false` | `'auto'` | Righe visibili: spazio rimasto nella finestra, un numero intero positivo o nessun limite |
-| `header` | `false`, `string` | `false` | Intestazione del menu con pulsante di chiusura |
-| `dropdownAlignRight` | `boolean`, `'auto'` | `false` | Menu allineato alla fine del campo, o al lato con spazio |
-| `dropupAuto` | `boolean` | `true` | Apre verso l'alto quando sotto non c'è spazio |
-| `windowPadding` | `number`, `number[]` | `0` | Margini della finestra da non coprire, fino a quattro lati |
-| `display` | `false`, `'static'`, `'dynamic'` | `false` | `'static'` posiziona il menu senza Popper né top layer |
-| `container` | `false`, `true`, selettore, elemento | `false` | Elemento che riceve il menu; `true` = `<body>` |
-| `showContent` | `boolean` | `true` | HTML di `data-super-select-content` anche sul bottone |
-| `showIcon` | `boolean` | `true` | Icone di `data-super-select-icon` |
-| `showSubtext` | `boolean` | `false` | Sottotesto dell'option scelta anche sul bottone (solo singola) |
-| `showTick` | `boolean` | `false` | Spunta sull'option scelta della singola (sempre sulla multipla) |
-| `hideDisabled` | `boolean` | `false` | Nasconde option e gruppi disabilitati |
-| `iconBase` | `string` | `''` | Classi davanti alle icone |
-| `tickIcon` | `null`, `string` | `null` | Classi della spunta al posto dell'SVG del tema |
-| `mobile` | `boolean` | `false` | Menu nativo sui dispositivi touch |
-| `selectOnTab` | `boolean` | `false` | `Tab` sceglie l'option attiva prima di uscire |
-| `multipleSeparator` | `string` | `', '` | Separatore delle scelte della multipla sul bottone |
-| `selectedTextFormat` | `string` | `'values'` | Multipla: `'values'` (i testi), `'static'` (sempre il segnaposto), `'count'` (il conteggio da due scelte), `'count > N'` (il conteggio oltre N) |
-| `countSelectedText` | `null`, `string`, `function` | `null` | Testo del conteggio: `{0}` (o `{count}`) scelte, `{1}` (o `{total}`) option; una funzione `(scelte, totale)` solo da JavaScript; `null` usa `labels.countSelected`/`countSelectedOne` |
-| `maxOptions` | `false`, `number` | `false` | Massimo di scelte della multipla; sui gruppi `data-super-select-max-options` |
-| `maxOptionsText` | `null`, `string`, `array`, `function` | `null` | Messaggio del limite, `{n}` = limite: un testo, `[totale, gruppo]` o una funzione `(limite totale, limite del gruppo)` che restituisce i due testi |
-| `actionsBox` | `boolean` | `false` | "Seleziona tutto" e "Deseleziona tutto" nel menu della multipla |
-| `selectAllText`, `deselectAllText` | `null`, `string` | `null` | Testi delle azioni; `null` usa i `labels` |
-| `doneButton` | `boolean` | `false` | Pulsante di chiusura in fondo al menu della multipla |
-| `doneButtonText` | `null`, `string` | `null` | Testo del pulsante di chiusura; `null` usa `labels.done` |
-| `liveSearch` | `boolean` | `false` | Campo di ricerca in cima al menu (#3) |
-| `liveSearchPlaceholder` | `null`, `string` | `null` | Segnaposto del campo di ricerca |
-| `liveSearchNormalize` | `boolean` | `true` | Ricerca senza accenti; attiva di default, diversamente dall'originale |
-| `liveSearchStyle` | `'contains'`, `'startsWith'` | `'contains'` | Dove deve trovarsi il testo cercato |
-| `noneResultsText` | `null`, `string` | `null` | Messaggio senza risultati, `{0}` = testo cercato; `null` usa `labels.noneResults` |
-| `virtualScroll` | `number`, `boolean` | `600` | Da quante option la lista disegna solo le righe in vista; `true` sempre, `false` mai |
-| `sanitize` | `boolean` | `true` | Pulizia dell'HTML delle option (solo da JavaScript) |
-| `sanitizeFn` | `null`, `function` | `null` | Funzione di pulizia al posto di quella inclusa (solo da JavaScript) |
-| `allowList` | `object` | elementi e attributi di Bootstrap | Elementi e attributi ammessi; sostituisce la lista predefinita (solo da JavaScript) |
+| `noneSelectedText` | `null`, `string` | `null` | Button text with no selection; `null` uses `labels.noneSelected` |
+| `title` | `null`, `string` | `title` attribute of the `<select>` | Button placeholder; on a single select without `selected` in the markup it adds a hidden empty option (see below) |
+| `style` | `string` | `''` | Additional button classes |
+| `width` | `false`, `string` | `false` | `false` (theme, 100%), `'auto'` (widest option), `'fit'` (button text) or a CSS width |
+| `size` | `'auto'`, `number`, `false` | `'auto'` | Visible rows: space left in the window, a positive integer or no limit |
+| `header` | `false`, `string` | `false` | Menu header with a close button |
+| `dropdownAlignRight` | `boolean`, `'auto'` | `false` | Menu aligned to the end of the field, or to the side with space |
+| `dropupAuto` | `boolean` | `true` | Opens upward when there is no space below |
+| `windowPadding` | `number`, `number[]` | `0` | Window margins not to cover, up to four sides |
+| `display` | `false`, `'static'`, `'dynamic'` | `false` | `'static'` positions the menu without Popper or the top layer |
+| `container` | `false`, `true`, selector, element | `false` | Element that receives the menu; `true` = `<body>` |
+| `showContent` | `boolean` | `true` | HTML of `data-super-select-content` on the button too |
+| `showIcon` | `boolean` | `true` | Icons of `data-super-select-icon` |
+| `showSubtext` | `boolean` | `false` | Subtext of the selected option on the button too (single only) |
+| `showTick` | `boolean` | `false` | Check mark on the selected option of the single select (always on the multiple) |
+| `hideDisabled` | `boolean` | `false` | Hides disabled options and groups |
+| `iconBase` | `string` | `''` | Classes prepended to icons |
+| `tickIcon` | `null`, `string` | `null` | Check mark classes instead of the theme SVG |
+| `mobile` | `boolean` | `false` | Native menu on touch devices |
+| `selectOnTab` | `boolean` | `false` | `Tab` selects the active option before leaving |
+| `multipleSeparator` | `string` | `', '` | Separator of the multiple selections on the button |
+| `selectedTextFormat` | `string` | `'values'` | Multiple: `'values'` (the texts), `'static'` (always the placeholder), `'count'` (the count from two selections), `'count > N'` (the count above N) |
+| `countSelectedText` | `null`, `string`, `function` | `null` | Count text: `{0}` (or `{count}`) selections, `{1}` (or `{total}`) options; a function `(selected, total)` from JavaScript only; `null` uses `labels.countSelected`/`countSelectedOne` |
+| `maxOptions` | `false`, `number` | `false` | Maximum number of selections of the multiple; on groups `data-super-select-max-options` |
+| `maxOptionsText` | `null`, `string`, `array`, `function` | `null` | Limit message, `{n}` = limit: a text, `[total, group]` or a function `(total limit, group limit)` that returns the two texts |
+| `actionsBox` | `boolean` | `false` | "Select all" and "Deselect all" in the menu of the multiple |
+| `selectAllText`, `deselectAllText` | `null`, `string` | `null` | Action texts; `null` uses the `labels` |
+| `doneButton` | `boolean` | `false` | Close button at the bottom of the menu of the multiple |
+| `doneButtonText` | `null`, `string` | `null` | Close button text; `null` uses `labels.done` |
+| `liveSearch` | `boolean` | `false` | Search field at the top of the menu (#3) |
+| `liveSearchPlaceholder` | `null`, `string` | `null` | Search field placeholder |
+| `liveSearchNormalize` | `boolean` | `true` | Accent-insensitive search; on by default, unlike the original |
+| `liveSearchStyle` | `'contains'`, `'startsWith'` | `'contains'` | Where the searched text must be |
+| `noneResultsText` | `null`, `string` | `null` | No-results message, `{0}` = searched text; `null` uses `labels.noneResults` |
+| `virtualScroll` | `number`, `boolean` | `600` | Number of options from which the list renders only the visible rows; `true` always, `false` never |
+| `sanitize` | `boolean` | `true` | Sanitizing of option HTML (JavaScript only) |
+| `sanitizeFn` | `null`, `function` | `null` | Sanitizing function instead of the built-in one (JavaScript only) |
+| `allowList` | `object` | Bootstrap elements and attributes | Allowed elements and attributes; replaces the default list (JavaScript only) |
 
-Opzioni di select2 (#7), con i suoi nomi dove bootstrap-select non ha un equivalente. Valgono
-per la ricerca remota e, salvo dove indicato, anche per la tendina.
+select2 options (#7), with its names where bootstrap-select has no equivalent. They apply
+to remote search and, unless stated otherwise, to the dropdown too.
 
-| Opzione | Tipo | Default | Descrizione |
+| Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `minimumInputLength` | `number` | `0` | Solo ricerca remota: caratteri necessari prima di una richiesta; sotto, il menu dice quanti ne mancano |
-| `maximumInputLength` | `number` | `0` | Solo ricerca remota: caratteri massimi, `0` senza limite; sopra, il menu dice quanti ne avanzano |
-| `minimumResultsForSearch` | `number` | `0` | Solo tendina con `liveSearch`: il campo di ricerca compare da quel numero di option; negativo mai |
-| `matcher` | `null`, `function` | `null` | Solo tendina: `(params, data)` al posto della ricerca interna; tiene le option per cui restituisce un valore vero |
-| `sorter` | `null`, `function` | `null` | `(items, params)`: ordine delle voci del primo livello (option e gruppi con `children`) e dei risultati remoti; può restituirne meno |
-| `templateResult` | `null`, `function` | `null` | Etichetta di un'option nel menu: riceve l'oggetto dell'option e restituisce un nodo o una stringa HTML, sempre passata dal sanitizer; `null` lascia l'etichetta predefinita |
-| `templateSelection` | `null`, `function` | `null` | Lo stesso per le scelte sul bottone |
-| `data` | `null`, `array` | `null` | Elementi `{ id, text, selected, disabled, title, children, … }` aggiunti come option (i gruppi come `optgroup`); con `selected` sono scelti e il reset ci torna. Un'option con lo stesso valore non si duplica ma riceve l'oggetto, con i campi aggiuntivi |
-| `allowClear` | `boolean` | `false` | Pulsante che svuota il campo, anche con `Canc` o `Backspace` sul bottone chiuso |
-| `closeOnSelect` | `null`, `boolean` | `null` | Chiusura dopo una scelta; `null` come l'originale: la tendina multipla resta aperta (bootstrap-select), la ricerca remota si chiude sempre (select2) |
-| `selectOnClose` | `boolean` | `false` | La chiusura sceglie l'option attiva, se non è già scelta |
-| `scrollAfterSelect` | `boolean` | `false` | Dopo una scelta a menu aperto torna attiva la prima option scelta |
-| `dropdownAutoWidth` | `boolean` | `false` | Solo ricerca remota: il menu segue la larghezza dei risultati invece di quella del campo |
+| `minimumInputLength` | `number` | `0` | Remote search only: characters required before a request; below that, the menu says how many are missing |
+| `maximumInputLength` | `number` | `0` | Remote search only: maximum characters, `0` for no limit; above that, the menu says how many are in excess |
+| `minimumResultsForSearch` | `number` | `0` | Dropdown with `liveSearch` only: the search field appears from that number of options; negative never |
+| `matcher` | `null`, `function` | `null` | Dropdown only: `(params, data)` instead of the live search; keeps the options for which it returns a truthy value |
+| `sorter` | `null`, `function` | `null` | `(items, params)`: order of the top-level items (options and groups with `children`) and of the remote results; it can return fewer |
+| `templateResult` | `null`, `function` | `null` | Label of an option in the menu: receives the option object and returns a node or an HTML string, always passed through the sanitizer; `null` keeps the default label |
+| `templateSelection` | `null`, `function` | `null` | The same for the selections on the button |
+| `data` | `null`, `array` | `null` | Items `{ id, text, selected, disabled, title, children, … }` added as options (groups as `optgroup`); with `selected` they are selected and reset returns to them. An option with the same value is not duplicated but receives the object, with the additional fields |
+| `allowClear` | `boolean` | `false` | Button that clears the field, also with `Delete` or `Backspace` on the closed button |
+| `closeOnSelect` | `null`, `boolean` | `null` | Closing after a selection; `null` like the original: the multiple dropdown stays open (bootstrap-select), remote search always closes (select2) |
+| `selectOnClose` | `boolean` | `false` | Closing selects the active option, if it is not already selected |
+| `scrollAfterSelect` | `boolean` | `false` | After a selection with the menu open, the first selected option becomes active again |
+| `dropdownAutoWidth` | `boolean` | `false` | Remote search only: the menu follows the width of the results instead of that of the field |
 
-`maxOptions` vale anche per la ricerca remota multipla (`maximumSelectionLength` di
-select2), `title` è il segnaposto (`placeholder`) e `container` il contenitore del menu
-(`dropdownParent`): si usano i nomi di bootstrap-select dove il concetto è lo stesso.
+`maxOptions` also applies to multiple remote search (`maximumSelectionLength` in
+select2), `title` is the placeholder (`placeholder`) and `container` the menu container
+(`dropdownParent`): the bootstrap-select names are used where the concept is the same.
 
-**`remote`.** Le opzioni di `ajax` di select2, con `wildcard` e `rateLimitBy` di Bloodhound.
-Un'opzione sconosciuta o un valore non ammesso solleva `RangeError` con il nome
-(`remote.delay`); `update({ remote })` sostituisce l'intero gruppo.
+**`remote`.** The select2 `ajax` options, with Bloodhound's `wildcard` and `rateLimitBy`.
+An unknown option or a disallowed value throws `RangeError` with the name
+(`remote.delay`); `update({ remote })` replaces the whole group.
 
-| Opzione | Tipo | Default | Descrizione |
+| Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `url` | `string`, `function` | `null` | URL, o funzione dei parametri che lo restituisce |
-| `wildcard` | `null`, `string` | `null` | Testo dell'URL sostituito dal testo cercato, codificato; senza `data` non si aggiungono parametri |
-| `delay` | `number` | `0` | Attesa in millisecondi dopo la digitazione; l'apertura e la pagina successiva non aspettano |
-| `rateLimitBy` | `'debounce'`, `'throttle'` | `'debounce'` | `debounce` aspetta una pausa; `throttle` invia al massimo una richiesta ogni `delay` |
-| `data` | `null`, `function` | `null` | `(params)` → parametri della richiesta (oggetto o stringa già codificata); di default `{ term, _type, page, q }` come select2 |
-| `method` | `string` | `'GET'` | Con un metodo diverso da `GET` i parametri vanno nel corpo come form |
-| `headers` | `object` | `{}` | Header aggiuntivi; a una richiesta della stessa origine si aggiunge `X-Requested-With: XMLHttpRequest`, come faceva jQuery, se non è già impostato |
-| `credentials` | `'omit'`, `'same-origin'`, `'include'` | `'same-origin'` | Credenziali di `fetch` |
-| `processResults` | `null`, `function` | `null` | `(risposta, params)` → `{ results, pagination: { more } }` o un elenco; senza, la risposta deve essere un elenco o avere già `results` |
-| `transport` | `null`, `function` | `null` | `(request, success, failure)` al posto di `fetch`; `request` ha URL, metodo, header, corpo, `params` e `signal`; il valore restituito può avere `abort()` |
-| `cache` | `boolean` | `false` | Risultati in memoria per la vita dell'istanza (svuotati da `update()`): la stessa richiesta non si ripete |
+| `url` | `string`, `function` | `null` | URL, or a function of the parameters that returns it |
+| `wildcard` | `null`, `string` | `null` | Text of the URL replaced by the encoded search text; without `data` no parameters are added |
+| `delay` | `number` | `0` | Wait in milliseconds after typing; opening and the next page do not wait |
+| `rateLimitBy` | `'debounce'`, `'throttle'` | `'debounce'` | `debounce` waits for a pause; `throttle` sends at most one request every `delay` |
+| `data` | `null`, `function` | `null` | `(params)` → request parameters (object or already encoded string); by default `{ term, _type, page, q }` like select2 |
+| `method` | `string` | `'GET'` | With a method other than `GET` the parameters go in the body as a form |
+| `headers` | `object` | `{}` | Additional headers; a same-origin request gets `X-Requested-With: XMLHttpRequest`, as jQuery did, if not already set |
+| `credentials` | `'omit'`, `'same-origin'`, `'include'` | `'same-origin'` | `fetch` credentials |
+| `processResults` | `null`, `function` | `null` | `(response, params)` → `{ results, pagination: { more } }` or a list; without it, the response must be a list or already have `results` |
+| `transport` | `null`, `function` | `null` | `(request, success, failure)` instead of `fetch`; `request` has URL, method, headers, body, `params` and `signal`; the returned value can have `abort()` |
+| `cache` | `boolean` | `false` | Results in memory for the lifetime of the instance (cleared by `update()`): the same request is not repeated |
 
-**`tags`.** Le opzioni di bootstrap-tagsinput e i valori creati dall'utente di select2
-(#8). `true` (anche l'attributo vuoto) accende i tag con i default. Un'opzione sconosciuta
-o un valore non ammesso solleva `RangeError` con il nome (`tags.maxTags`); `update({ tags })`
-sostituisce l'intero gruppo. Le funzioni si passano solo da JavaScript.
+**`tags`.** The bootstrap-tagsinput options and the user-created values of select2
+(#8). `true` (including the empty attribute) turns on tags with the defaults. An unknown option
+or a disallowed value throws `RangeError` with the name (`tags.maxTags`); `update({ tags })`
+replaces the whole group. Functions can only be passed from JavaScript.
 
-| Opzione | Tipo | Default | Descrizione |
+| Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | `null`, `array` | `null` | Tag iniziali (valori o oggetti) al posto del valore dell'elemento, come `data-tagsvalues` nel Manager |
-| `itemValue`, `itemText`, `itemTitle` | `null`, campo, `function` | `null` | Valore, testo e titolo di un oggetto; senza, un oggetto dà `value` o `id` e `text` o `label`, una stringa è valore e testo (su una `<select>` il testo è quello della sua option) |
-| `tagClass` | `null`, `string`, `function` | `null` | Classi aggiuntive del tag, anche funzione dell'elemento |
-| `freeInput` | `boolean` | `true` | Il testo scritto diventa un tag; con `itemValue` solo tramite `createTag` |
-| `addOnBlur` | `boolean` | `true` | Il testo diventa un tag quando il campo perde il focus |
-| `maxTags`, `maxChars` | `null`, `number` | `null` | Massimo di tag; lunghezza a cui il testo diventa un tag |
-| `confirmKeys` | `string[]` | `['Enter', ',']` | Valori di `KeyboardEvent.key` che confermano il tag (il Manager aggiunge `' '`) |
-| `delimiter` | `string` | `','` | Separatore dei valori di un `<input>` |
-| `delimiterRegex` | `null`, `RegExp`, `string` | `null` | Divide il valore di un `<input>` al posto di `delimiter` |
-| `cancelConfirmKeysOnEmpty` | `boolean` | `false` | A campo vuoto i tasti di conferma fanno il loro effetto normale (Invio invia il form) |
-| `onTagExists` | `null`, `function` | `null` | `(item, tag)` per un tag già presente; di default un'evidenziazione breve |
-| `trimValue`, `allowDuplicates` | `boolean` | `false` | Toglie gli spazi ai lati; ammette tag ripetuti |
-| `tokenSeparators` | `string[]` | `[]` | Caratteri che dividono il testo scritto e incollato, come select2 |
-| `tokenizer` | `null`, `function` | `null` | `(testo, separatori)` → testi dei tag, per il testo incollato |
-| `createTag` | `null`, `function` | `null` | `({ term })` → elemento del tag, o `null` per rifiutare il testo (select2) |
-| `insertTag` | `null`, `function` | `null` | `(elementi, tag)` inserisce il nuovo elemento in una copia dell'elenco (select2); di default in fondo |
-| `block` | `boolean` | `false` | Un tag per riga |
+| `items` | `null`, `array` | `null` | Initial tags (values or objects) instead of the element value, like `data-tagsvalues` in the Manager |
+| `itemValue`, `itemText`, `itemTitle` | `null`, field, `function` | `null` | Value, text and title of an object; without them, an object gives `value` or `id` and `text` or `label`, a string is both value and text (on a `<select>` the text is that of its option) |
+| `tagClass` | `null`, `string`, `function` | `null` | Additional tag classes, also as a function of the item |
+| `freeInput` | `boolean` | `true` | Typed text becomes a tag; with `itemValue` only through `createTag` |
+| `addOnBlur` | `boolean` | `true` | The text becomes a tag when the field loses focus |
+| `maxTags`, `maxChars` | `null`, `number` | `null` | Maximum number of tags; length at which the text becomes a tag |
+| `confirmKeys` | `string[]` | `['Enter', ',']` | `KeyboardEvent.key` values that confirm the tag (the Manager adds `' '`) |
+| `delimiter` | `string` | `','` | Separator of the values of an `<input>` |
+| `delimiterRegex` | `null`, `RegExp`, `string` | `null` | Splits the value of an `<input>` instead of `delimiter` |
+| `cancelConfirmKeysOnEmpty` | `boolean` | `false` | With an empty field the confirm keys have their normal effect (Enter submits the form) |
+| `onTagExists` | `null`, `function` | `null` | `(item, tag)` for a tag already present; by default a short highlight |
+| `trimValue`, `allowDuplicates` | `boolean` | `false` | Trims spaces on both sides; allows repeated tags |
+| `tokenSeparators` | `string[]` | `[]` | Characters that split typed and pasted text, like select2 |
+| `tokenizer` | `null`, `function` | `null` | `(text, separators)` → tag texts, for pasted text |
+| `createTag` | `null`, `function` | `null` | `({ term })` → tag item, or `null` to reject the text (select2) |
+| `insertTag` | `null`, `function` | `null` | `(items, tag)` inserts the new item into a copy of the list (select2); by default at the end |
+| `block` | `boolean` | `false` | One tag per line |
 
-**`autocomplete`.** Le opzioni di typeahead.js 0.11.1 e, per ogni dataset, quelle di
-Bloodhound (#9). Senza `datasets` il gruppo stesso è l'unico dataset; con `datasets` le
-opzioni dei dataset vanno dentro di essi. Un'opzione sconosciuta o un valore non ammesso
-solleva `RangeError` con il percorso (`autocomplete.datasets[0].limit`); `update({
-autocomplete })` sostituisce l'intero gruppo. Le funzioni si passano solo da JavaScript.
+**`autocomplete`.** The typeahead.js 0.11.1 options and, for each dataset, the
+Bloodhound options (#9). Without `datasets` the group itself is the only dataset; with `datasets` the
+dataset options go inside them. An unknown option or a disallowed value
+throws `RangeError` with the path (`autocomplete.datasets[0].limit`); `update({
+autocomplete })` replaces the whole group. Functions can only be passed from JavaScript.
 
-| Opzione | Tipo | Default | Descrizione |
+| Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `minLength` | `number` | `1` | Caratteri prima dei suggerimenti |
-| `highlight` | `boolean` | `false` | Evidenzia le parole cercate nei suggerimenti (`super-select-highlight`) |
-| `hint` | `boolean` | `true` | Completamento in grigio dietro il campo (solo nella modalità autocompletamento) |
-| `forceSelection` | `boolean` | `false` | All'uscita dal campo svuota un testo che non viene da un suggerimento (`AutocompleteField`) |
-| `classNames` | `null`, `object` | `null` | Classi aggiuntive di `input`, `hint`, `menu`, `dataset`, `suggestion`, `cursor`, `highlight` |
-| `datasets` | `null`, `array` | `null` | I dataset, ciascuno con le opzioni della tabella seguente |
+| `minLength` | `number` | `1` | Characters before the suggestions |
+| `highlight` | `boolean` | `false` | Highlights the searched words in the suggestions (`super-select-highlight`) |
+| `hint` | `boolean` | `true` | Gray completion behind the field (autocomplete mode only) |
+| `forceSelection` | `boolean` | `false` | On leaving the field, clears text that does not come from a suggestion (`AutocompleteField`) |
+| `classNames` | `null`, `object` | `null` | Additional classes of `input`, `hint`, `menu`, `dataset`, `suggestion`, `cursor`, `highlight` |
+| `datasets` | `null`, `array` | `null` | The datasets, each with the options of the following table |
 
-| Opzione del dataset | Tipo | Default | Descrizione |
+| Dataset option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `null`, `string` | `dataset-<n>` | Nome, anche nella classe `super-select-dataset-<nome>` e negli eventi |
-| `source` | `null`, `array`, `function` | `null` | Un elenco (dati locali) o `(query, sync, async)` come typeahead |
-| `async` | `null`, `boolean` | `null` | Se arrivano risultati asincroni; di default dalla sorgente |
-| `limit` | `number` | `5` | Suggerimenti al massimo; anche `Infinity`, come i tag del Manager |
-| `display` | `null`, campo, `function` | `null` | Testo scritto nel campo; senza, una stringa o `value`, `text`, `label` di un oggetto (nei tag il testo del tag) |
-| `templates` | `null`, `object` | `null` | `notFound`, `pending`, `header`, `footer` (testo HTML o funzione di `{ query, suggestions, dataset }`) e `suggestion` (funzione del suggerimento); HTML sempre ripulito, o un nodo |
-| `local` | `null`, `array` | `null` | Dati locali indicizzati |
-| `prefetch` | `null`, `string`, `object` | `null` | URL scaricato una volta, o `{ url, cache, cacheKey, ttl, thumbprint, prepare, transform, headers, credentials }` (cache in localStorage per un giorno) |
-| `remote` | `null`, `string`, `object` | `null` | URL o le opzioni del motore di `remote` (#7) con `prepare(query, request)` e `transform(risposta)` di Bloodhound; `cache` di default attiva |
-| `datumTokenizer`, `queryTokenizer` | `null`, `'whitespace'`, `'nonword'`, `{ type, keys }`, `function` | `null` | Parole dei dati e della ricerca; di default gli spazi del testo mostrato |
-| `identify` | `null`, campo, `function` | `null` | Identità di un dato, per i duplicati tra locali e remoti; di default il JSON del dato |
-| `sufficient` | `number` | `5` | Sotto questo numero di risultati locali si chiede al server |
-| `sorter` | `null`, `function` | `null` | Confronto per ordinare i risultati locali |
+| `name` | `null`, `string` | `dataset-<n>` | Name, also in the `super-select-dataset-<name>` class and in the events |
+| `source` | `null`, `array`, `function` | `null` | A list (local data) or `(query, sync, async)` like typeahead |
+| `async` | `null`, `boolean` | `null` | Whether asynchronous results arrive; by default from the source |
+| `limit` | `number` | `5` | Maximum number of suggestions; also `Infinity`, like the Manager's tags |
+| `display` | `null`, field, `function` | `null` | Text written in the field; without it, a string or `value`, `text`, `label` of an object (in tags the tag text) |
+| `templates` | `null`, `object` | `null` | `notFound`, `pending`, `header`, `footer` (HTML text or a function of `{ query, suggestions, dataset }`) and `suggestion` (a function of the suggestion); HTML always sanitized, or a node |
+| `local` | `null`, `array` | `null` | Indexed local data |
+| `prefetch` | `null`, `string`, `object` | `null` | URL downloaded once, or `{ url, cache, cacheKey, ttl, thumbprint, prepare, transform, headers, credentials }` (cached in localStorage for one day) |
+| `remote` | `null`, `string`, `object` | `null` | URL or the options of the `remote` engine (#7) with Bloodhound's `prepare(query, request)` and `transform(response)`; `cache` on by default |
+| `datumTokenizer`, `queryTokenizer` | `null`, `'whitespace'`, `'nonword'`, `{ type, keys }`, `function` | `null` | Words of the data and of the query; by default the whitespace of the displayed text |
+| `identify` | `null`, field, `function` | `null` | Identity of a datum, for duplicates between local and remote; by default the JSON of the datum |
+| `sufficient` | `number` | `5` | Below this number of local results the server is queried |
+| `sorter` | `null`, `function` | `null` | Comparison to sort local results |
 
-I parametri di una ricerca sono `{ term, _type: 'query' }` e, per la pagina successiva,
-`{ term, _type: 'query:append', page }`, come in select2; `term` è sempre una stringa,
-anche vuota all'apertura. Senza `processResults` il formato del Manager, `GET <url>?term=`
-con risposta `[{ id, text, html }]`, funziona così com'è.
+The parameters of a search are `{ term, _type: 'query' }` and, for the next page,
+`{ term, _type: 'query:append', page }`, as in select2; `term` is always a string,
+empty on opening. Without `processResults` the Manager format, `GET <url>?term=`
+with the response `[{ id, text, html }]`, works as is.
 
-Valori non ammessi di `size`, `display`, `dropdownAlignRight`, `width` (`true`),
+Disallowed values of `size`, `display`, `dropdownAlignRight`, `width` (`true`),
 `windowPadding`, `liveSearchStyle`, `virtualScroll`, `selectedTextFormat`, `maxOptions`,
-`minimumInputLength`, `maximumInputLength`, `minimumResultsForSearch` e `data`
-sollevano `RangeError`, come un
-`container` che non esiste.
+`minimumInputLength`, `maximumInputLength`, `minimumResultsForSearch` and `data`
+throw `RangeError`, as does a
+`container` that does not exist.
 
-### Attributi delle option e dei gruppi
+### Option and group attributes
 
-| Attributo | Effetto |
+| Attribute | Effect |
 | --- | --- |
-| `data-super-select-content` | HTML dell'option nel menu, e sul bottone con `showContent`; sempre passato dal sanitizer |
-| `data-super-select-subtext` | Testo secondario, nel menu e con `showSubtext` sul bottone; anche sugli `optgroup` |
-| `data-super-select-icon` | Classi di un'icona davanti al testo (con `iconBase`); anche sugli `optgroup` |
-| `data-super-select-divider` | L'option diventa un separatore (presente, o con qualsiasi valore tranne `false`) |
-| `data-super-select-tokens` | Parole chiave aggiuntive per la ricerca, separate da spazi |
-| `data-super-select-max-options` (sugli `optgroup`) | Massimo di scelte nel gruppo, su una multipla |
-| `title` | Testo dell'option sul bottone |
-| `class`, `style` | Copiati sull'option del menu; le classi dell'`optgroup` passano alle sue option |
-| `disabled`, `hidden` | Option disabilitate (anche da un `optgroup` disabilitato) o escluse dal menu |
+| `data-super-select-content` | HTML of the option in the menu, and on the button with `showContent`; always passed through the sanitizer |
+| `data-super-select-subtext` | Secondary text, in the menu and with `showSubtext` on the button; on `optgroup` elements too |
+| `data-super-select-icon` | Classes of an icon before the text (with `iconBase`); on `optgroup` elements too |
+| `data-super-select-divider` | The option becomes a divider (present, or with any value except `false`) |
+| `data-super-select-tokens` | Additional search keywords, separated by spaces |
+| `data-super-select-max-options` (on `optgroup` elements) | Maximum number of selections in the group, on a multiple select |
+| `title` | Text of the option on the button |
+| `class`, `style` | Copied to the menu option; the `optgroup` classes pass to its options |
+| `disabled`, `hidden` | Options that are disabled (also by a disabled `optgroup`) or excluded from the menu |
 
-I separatori dividono anche un gruppo dalle voci vicine, mai due di fila, come in
-bootstrap-select. Il testo, i sottotesti, le etichette dei gruppi e i `title` sono sempre
-inseriti come testo.
+Dividers also separate a group from the neighboring items, never two in a row, as in
+bootstrap-select. Text, subtexts, group labels and `title` values are always
+inserted as text.
 
-**Segnaposto `title`.** Su una `<select>` singola con `title` (opzione o attributo) il
-componente aggiunge in testa un'`<option value="" hidden data-super-select-placeholder>`, come
-l'option del titolo di bootstrap-select. La sceglie se nessuna option è `selected` nel markup
-e uno script non ha già scelto un'option diversa dalla prima: il bottone mostra il titolo,
-il form invia un valore vuoto e il reset ci torna. `dispose()` la toglie e, se era scelta,
-torna alla scelta predefinita della `<select>`. Un'istanza che ne sostituisce un'altra sullo
-stesso elemento eredita l'option del segnaposto e gli `id` dati alle label, quindi valore e
-nome del bottone restano.
-Le opzioni non dichiarate vengono conservate ma non verificate.
+**`title` placeholder.** On a single `<select>` with `title` (option or attribute) the
+component prepends an `<option value="" hidden data-super-select-placeholder>`, like
+the title option of bootstrap-select. It selects it if no option is `selected` in the markup
+and a script has not already selected an option other than the first: the button shows the title,
+the form submits an empty value and reset returns to it. `dispose()` removes it and, if it was selected,
+returns to the default selection of the `<select>`. An instance that replaces another on the
+same element inherits the placeholder option and the `id` values given to the labels, so the value and
+the button name stay.
+Undeclared options are kept but not checked.
 
-### Testi
+### Labels
 
-I dizionari inclusi sono inglese e italiano, scelti dalla lingua di `locale` (`it`,
-`it-IT`, `it-CH` → italiano; le altre → inglese). `labels` sostituisce singole chiavi;
-una chiave sconosciuta o un valore che non è una stringa non vuota solleva `RangeError`.
-Un'opzione esplicita con il nome dell'originale (per esempio `noneSelectedText`), quando
-il task che la introduce la dichiara, prevale sul dizionario. I segnaposto hanno un nome
-(`{query}`), non una posizione come in bootstrap-select (`{0}`). Le chiavi crescono con i
-task: oggi sono `noneSelected`, `noneResults`, `selectAll`, `deselectAll`, `done`, `close`,
+The included dictionaries are English and Italian, chosen from the language of `locale` (`it`,
+`it-IT`, `it-CH` → Italian; the others → English). `labels` replaces individual keys;
+an unknown key or a value that is not a non-empty string throws `RangeError`.
+An explicit option with the name used by the original (for example `noneSelectedText`), when
+the task that introduces it declares it, takes precedence over the dictionary. Placeholders have a name
+(`{query}`), not a position as in bootstrap-select (`{0}`). The keys grow with the
+tasks: today they are `noneSelected`, `noneResults`, `selectAll`, `deselectAll`, `done`, `close`,
 `search`, `resultsOne`, `results` (`{count}`), `countSelectedOne`, `countSelected`
 (`{count}`, `{total}`), `maxOptionsOne`, `maxOptions`, `maxOptionsGroupOne`,
-`maxOptionsGroup` (`{n}`) e, con la ricerca remota, `noResults` (nessun risultato senza
-testo cercato), `searching`, `loadingMore`, `errorLoading`, `inputTooShortOne`,
-`inputTooShort`, `inputTooLongOne`, `inputTooLong` (`{n}` caratteri mancanti o in più) e
-`clear` (nome del pulsante di `allowClear`); con i tag `tagList` (nome dell'elenco, dopo la
-label del campo), `removeTag`, `tagAdded`, `tagRemoved` e `tagExists` (`{tag}` è il testo). I testi italiani della ricerca remota non
-ricopiano quelli di select2 (per esempio "Inserisci almeno 2 caratteri" al posto di "Per
+`maxOptionsGroup` (`{n}`) and, with remote search, `noResults` (no results without
+search text), `searching`, `loadingMore`, `errorLoading`, `inputTooShortOne`,
+`inputTooShort`, `inputTooLongOne`, `inputTooLong` (`{n}` missing or excess characters) and
+`clear` (name of the `allowClear` button); with tags `tagList` (name of the list, after the
+field label), `removeTag`, `tagAdded`, `tagRemoved` and `tagExists` (`{tag}` is the text). The Italian remote search texts do not
+copy those of select2 (for example "Inserisci almeno 2 caratteri" instead of "Per
 favore inserisci 2 o più caratteri").
 
-## Modalità
+## Modes
 
-La modalità si ricava dall'elemento e dalle opzioni, senza un'opzione `mode`
-(`resolveMode`, decisione del 2026-11-20). Un'opzione è accesa se vale `true` o un
-oggetto, spenta se vale `false`, `null` o manca. La proprietà in sola lettura `mode`
-dell'istanza restituisce la modalità (`null` dopo `dispose`).
+The mode is derived from the element and the options, without a `mode` option
+(`resolveMode`, decision of 2026-11-20). An option is on if it is `true` or an
+object, off if it is `false`, `null` or missing. The read-only `mode` property
+of the instance returns the mode (`null` after `dispose`).
 
-| Elemento | Opzioni | Modalità |
+| Element | Options | Mode |
 | --- | --- | --- |
-| `<select>`, singola o multipla | nessuna | `dropdown` |
-| `<select>`, singola o multipla | `remote` | `remote` |
-| `<select multiple>` | `tags` (anche con `autocomplete`), come bootstrap-tagsinput su una select | `tags` |
-| `<input>` di testo | `tags` (anche con `autocomplete`, che dà i suggerimenti dei tag) | `tags` |
-| `<input>` di testo | `autocomplete` | `autocomplete` |
+| `<select>`, single or multiple | none | `dropdown` |
+| `<select>`, single or multiple | `remote` | `remote` |
+| `<select multiple>` | `tags` (also with `autocomplete`), like bootstrap-tagsinput on a select | `tags` |
+| Text `<input>` | `tags` (also with `autocomplete`, which provides the tag suggestions) | `tags` |
+| Text `<input>` | `autocomplete` | `autocomplete` |
 
-Combinazioni rifiutate con `TypeError`: `tags` su una `<select>` singola; `tags` insieme a
-`remote` (i suggerimenti remoti dei tag arrivano da `autocomplete`); `autocomplete` su una
-`<select>` senza `tags`; `remote` su un `<input>` (l'autocompletamento remoto si configura
-in `autocomplete`); un `<input>` senza `tags` né `autocomplete`.
+Combinations rejected with `TypeError`: `tags` on a single `<select>`; `tags` together with
+`remote` (remote tag suggestions come from `autocomplete`); `autocomplete` on a
+`<select>` without `tags`; `remote` on an `<input>` (remote autocomplete is configured
+in `autocomplete`); an `<input>` without `tags` or `autocomplete`.
 
-## Eventi
+## Events
 
-Gli eventi della libreria si chiamano `<evento>.super-select`, partono dall'elemento su
-cui è creata l'istanza (`<select>` o `<input>`), risalgono il DOM e sono cancellabili;
-il payload è una proprietà dell'evento (`event.reason`), non `event.detail`. Si ascoltano
-con `addEventListener(SuperSelect.eventName('…'), …)`.
+The library events are named `<event>.super-select`, start from the element on
+which the instance is created (`<select>` or `<input>`), bubble up the DOM and are cancelable;
+the payload is a property of the event (`event.reason`), not `event.detail`. They are listened to
+with `addEventListener(SuperSelect.eventName('…'), …)`.
 
-| Evento | Quando | Payload |
+| Event | When | Payload |
 | --- | --- | --- |
-| `show`, `shown` | Prima (cancellabile) e dopo l'apertura del menu | `relatedTarget` (il bottone), `reason` |
-| `hide`, `hidden` | Prima (cancellabile) e dopo la chiusura | `relatedTarget`, `reason` |
-| `loaded` | Dopo la creazione, alla fine dello script che l'ha creata, come in bootstrap-select | |
-| `rendered` | Dopo la creazione e dopo `render()` | |
-| `refreshed` | Dopo `refresh()` | |
-| `changed` | Dopo ogni `change` della `<select>`, dal menu o da uno script | `clickedIndex`, `isSelected`, `previousValue` (stringa o elenco), tutti `null` per un `change` lanciato da uno script; con `selectAll()`/`deselectAll()` solo `previousValue` |
-| `maxReached`, `maxReachedGrp` | Una scelta, o "Seleziona tutto", si ferma al limite totale o del gruppo | |
-| `select`, `selected` | Prima (cancellabile) e dopo la scelta di un'option dal menu, dopo `changed` | `data` (oggetto dell'option, come `data()`, anche per un risultato remoto non ancora nella `<select>`: `id` come stringa ed `element` l'option che vi entrerà), `reason` |
-| `unselect`, `unselected` | Prima (cancellabile) e dopo la rimozione di una scelta dal menu della multipla | `data`, `reason` |
-| `clear`, `cleared` | Prima (cancellabile) e dopo lo svuotamento di `allowClear` | `data`: elenco degli oggetti tolti |
-| `select`, `selected` (autocompletamento) | Prima (cancellabile) e dopo la scelta di un suggerimento | `suggestion`, `dataset`, `reason` |
-| `autocomplete` | Autocompletamento: l'hint diventa il testo del campo (cancellabile) | `suggestion`, `dataset` |
-| `highlight` | Autocompletamento: cambia il suggerimento attivo (cancellabile), come `cursorchange` | `suggestion` (o `null`), `dataset` |
-| `rendered` (autocompletamento) | Dopo ogni disegno dei suggerimenti | `query`, `suggestions` |
-| `tagAdd`, `tagAdded` | Tag: prima (cancellabile) e dopo l'aggiunta di un tag; `tagAdded` arriva anche per i tag della creazione, durante la costruzione | `item`, `reason` (`'keyboard'`, `'paste'`, `'blur'`, `'api'`, `'initial'`), `initial` |
-| `tagRemove`, `tagRemoved` | Tag: prima (cancellabile) e dopo la rimozione di un tag | `item`, `reason` (`'keyboard'`, `'click'`, `'api'`) |
-| `request` | Ricerca remota e autocompletamento (con `dataset`): prima di una richiesta (cancellabile: il menu resta senza messaggio) | `params`, `url`, `method`, `headers`, `body`, `credentials` |
-| `response` | Ricerca remota: risposta letta, anche dalla cache | `params`, `results`, `pagination`, `cached`, `response` (JSON del server, `null` dalla cache) |
-| `requestAbort` | Ricerca remota: richiesta annullata da una nuova ricerca o dalla chiusura del menu (non da `dispose()`) | `params` |
-| `requestError` | Ricerca remota: errore della richiesta | `params`, `reason` (`'network'`, `'http'`, `'parse'`, `'format'`, `'transport'`, `'request'`), `status`, `error` |
+| `show`, `shown` | Before (cancelable) and after the menu opens | `relatedTarget` (the button), `reason` |
+| `hide`, `hidden` | Before (cancelable) and after closing | `relatedTarget`, `reason` |
+| `loaded` | After creation, at the end of the script that created it, as in bootstrap-select | |
+| `rendered` | After creation and after `render()` | |
+| `refreshed` | After `refresh()` | |
+| `changed` | After every `change` of the `<select>`, from the menu or from a script | `clickedIndex`, `isSelected`, `previousValue` (string or list), all `null` for a `change` dispatched by a script; with `selectAll()`/`deselectAll()` only `previousValue` |
+| `maxReached`, `maxReachedGrp` | A selection, or "Select all", stops at the total or group limit | |
+| `select`, `selected` | Before (cancelable) and after selecting an option from the menu, after `changed` | `data` (option object, like `data()`, also for a remote result not yet in the `<select>`: `id` as a string and `element` the option that will enter it), `reason` |
+| `unselect`, `unselected` | Before (cancelable) and after removing a selection from the menu of the multiple | `data`, `reason` |
+| `clear`, `cleared` | Before (cancelable) and after clearing with `allowClear` | `data`: list of the removed objects |
+| `select`, `selected` (autocomplete) | Before (cancelable) and after selecting a suggestion | `suggestion`, `dataset`, `reason` |
+| `autocomplete` | Autocomplete: the hint becomes the field text (cancelable) | `suggestion`, `dataset` |
+| `highlight` | Autocomplete: the active suggestion changes (cancelable), like `cursorchange` | `suggestion` (or `null`), `dataset` |
+| `rendered` (autocomplete) | After every rendering of the suggestions | `query`, `suggestions` |
+| `tagAdd`, `tagAdded` | Tags: before (cancelable) and after adding a tag; `tagAdded` also arrives for the tags present at creation, during construction | `item`, `reason` (`'keyboard'`, `'paste'`, `'blur'`, `'api'`, `'initial'`), `initial` |
+| `tagRemove`, `tagRemoved` | Tags: before (cancelable) and after removing a tag | `item`, `reason` (`'keyboard'`, `'click'`, `'api'`) |
+| `request` | Remote search and autocomplete (with `dataset`): before a request (cancelable: the menu stays without a message) | `params`, `url`, `method`, `headers`, `body`, `credentials` |
+| `response` | Remote search: response read, also from the cache | `params`, `results`, `pagination`, `cached`, `response` (server JSON, `null` from the cache) |
+| `requestAbort` | Remote search: request aborted by a new search or by closing the menu (not by `dispose()`) | `params` |
+| `requestError` | Remote search: request error | `params`, `reason` (`'network'`, `'http'`, `'parse'`, `'format'`, `'transport'`, `'request'`), `status`, `error` |
 
-Gli eventi di select2 hanno qui il modello di Bootstrap: `opening`/`open` e
-`closing`/`close` diventano `show`/`shown` e `hide`/`hidden`, `selecting`/`select` diventano
-`select`/`selected`, `unselecting`/`unselect` diventano `unselect`/`unselected`,
-`clearing`/`clear` diventano `clear`/`cleared`. `val()`, `selectAll()` e
-`deselectAll()` non emettono gli eventi della scelta, come `val()` in select2.
+Here the select2 events follow the Bootstrap model: `opening`/`open` and
+`closing`/`close` become `show`/`shown` and `hide`/`hidden`, `selecting`/`select` become
+`select`/`selected`, `unselecting`/`unselect` become `unselect`/`unselected`,
+`clearing`/`clear` become `clear`/`cleared`. `val()`, `selectAll()` and
+`deselectAll()` do not emit the selection events, like `val()` in select2.
 
-`reason` vale:
+`reason` is:
 
-- `'api'` per una chiamata ai metodi;
-- `'click'` e `'keyboard'` per l'apertura;
-- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'done'`, `'toggle'`, `'other'` (si apre un altro menu), `'reset'`, `'disabled'` e `'removed'` per la chiusura;
-- `'select'`, `'tab'` (`selectOnTab`) e `'close'` (`selectOnClose`) per gli eventi della scelta.
+- `'api'` for a method call;
+- `'click'` and `'keyboard'` for opening;
+- `'select'`, `'escape'`, `'tab'`, `'outside'`, `'close'`, `'done'`, `'toggle'`, `'other'` (another menu opens), `'reset'`, `'disabled'` and `'removed'` for closing;
+- `'select'`, `'tab'` (`selectOnTab`) and `'close'` (`selectOnClose`) for the selection events.
 
-### Metodi
+### Methods
 
-| Metodo | Effetto |
+| Method | Effect |
 | --- | --- |
-| `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Aprono e chiudono il **menu** (anche quello dei suggerimenti: senza suggerimenti `show()` li chiede e il menu si apre quando arrivano) e restituiscono `true` se hanno agito. Diversamente da bootstrap-select, dove `show()` e `hide()` mostrano e nascondono l'intero campo |
-| `render()` | Riscrive il bottone e lo stato delle option dalla `<select>`, poi emette `rendered` |
-| `val(valore?)`, `refresh()`, `update(opzioni)`, `setStyle(classi, azione?)`, `enable()`, `disable()`, `mobile()` | Valore e aggiornamenti da script, descritti nel [contratto del ciclo di vita](lifecycle-contract.md) |
-| `selectAll()`, `deselectAll()` | Sulla multipla scelgono o tolgono le option visibili (i risultati di una ricerca attiva) e abilitate, entro i limiti, con un solo `change`; restituiscono `true` se la selezione è cambiata, `false` su una singola e nella ricerca remota |
-| `add(item)`, `remove(item)`, `removeAll()` | Tag: aggiungono o tolgono tag (`remove` accetta l'elemento o il valore; su un `<input>` una stringa con il delimitatore aggiunge più tag), con un solo `change`; restituiscono `true` se il valore è cambiato, `false` nelle altre modalità |
-| `items()`, `input()`, `focus()` | Tag: copia degli elementi e campo di testo (`undefined` e `null` nelle altre modalità); `focus()` sposta il focus sul bottone o sul campo di testo |
-| `data()` | Gli oggetti delle option scelte, come `data()` di select2: `id`, `text`, i campi aggiuntivi dell'elemento di `data` o del risultato remoto, `selected`, `disabled` ed `element` (l'`<option>`). Sempre un elenco, anche sulla singola; con i tag gli elementi |
-| `dispose()` | Distrugge l'istanza e rimette la `<select>` com'era |
-| `SuperSelect.clearMenus(event)` | Chiude i menu aperti per un clic o un `Tab` fuori; lo usa il listener sul documento |
+| `show(reason?)`, `hide(reason?)`, `toggle(reason?)` | Open and close the **menu** (the suggestions menu too: without suggestions `show()` requests them and the menu opens when they arrive) and return `true` if they acted. Unlike bootstrap-select, where `show()` and `hide()` show and hide the whole field |
+| `render()` | Rewrites the button and the option state from the `<select>`, then emits `rendered` |
+| `val(value?)`, `refresh()`, `update(options)`, `setStyle(classes, action?)`, `enable()`, `disable()`, `mobile()` | Value and updates from script, described in the [lifecycle contract](lifecycle-contract.md) |
+| `selectAll()`, `deselectAll()` | On the multiple they select or deselect the visible options (the results of an active search) that are enabled, within the limits, with a single `change`; they return `true` if the selection changed, `false` on a single select and in remote search |
+| `add(item)`, `remove(item)`, `removeAll()` | Tags: add or remove tags (`remove` accepts the item or the value; on an `<input>` a string with the delimiter adds multiple tags), with a single `change`; they return `true` if the value changed, `false` in the other modes |
+| `items()`, `input()`, `focus()` | Tags: copy of the items and the text field (`undefined` and `null` in the other modes); `focus()` moves focus to the button or the text field |
+| `data()` | The objects of the selected options, like select2's `data()`: `id`, `text`, the additional fields of the `data` item or of the remote result, `selected`, `disabled` and `element` (the `<option>`). Always a list, even on the single select; with tags the items |
+| `dispose()` | Destroys the instance and restores the `<select>` as it was |
+| `SuperSelect.clearMenus(event)` | Closes the open menus on a click or a `Tab` outside; used by the document listener |
 
-`EventHandler` gestisce i namespace per token separati da punti: la rimozione di
-`.super-select.base` preserva `.super-select.extra` e `.application`; lo stesso callback
-può avere registrazioni indipendenti in più namespace e un listener `one()` rimuove
-soltanto la propria. Il registro usa `WeakMap`. Ogni vista registra listener e timer in un
-`ResourceScope`, che al rilascio rimuove soltanto le proprie risorse.
+`EventHandler` handles namespaces as dot-separated tokens: removing
+`.super-select.base` preserves `.super-select.extra` and `.application`; the same callback
+can have independent registrations in multiple namespaces, and a `one()` listener removes
+only its own. The registry uses `WeakMap`. Each view registers listeners and timers in a
+`ResourceScope`, which on release removes only its own resources.
 
-`EventHandler` offre un solo punto di estensione, `setEventBridge(bridge)`: il bridge
-riceve elemento, nome e payload di ogni evento con namespace prima dell'invio nativo e
-può restituire `propagationStopped`, `immediatePropagationStopped`, `defaultPrevented` e
-`preventDefault()` per allineare l'altro sistema di eventi. Il nucleo non sa a chi li
-inoltra; lo usa l'adapter jQuery.
+`EventHandler` offers a single extension point, `setEventBridge(bridge)`: the bridge
+receives the element, name and payload of every namespaced event before native dispatch and
+can return `propagationStopped`, `immediatePropagationStopped`, `defaultPrevented` and
+`preventDefault()` to keep the other event system in sync. The core does not know where it
+forwards them; the jQuery adapter uses it.
 
-## Inizializzazione dall'HTML
+## Initialization from HTML
 
-Sul modello di tick-tock-picker#24. L'import registra il componente senza toccare il DOM.
-Al `DOMContentLoaded`, oppure subito se il documento è già stato analizzato (script
-`module`, `defer` o caricati dopo), l'entry point inizializza gli elementi con
-`data-super-select`, senza aspettare immagini e altre risorse dell'evento `load`.
-`data-super-select-no-auto-init` su `<html>` o `<body>` disattiva questa inizializzazione.
+Modeled on tick-tock-picker#24. The import registers the component without touching the DOM.
+On `DOMContentLoaded`, or immediately if the document has already been parsed (scripts
+that are `module`, `defer` or loaded later), the entry point initializes the elements with
+`data-super-select`, without waiting for images and other resources of the `load` event.
+`data-super-select-no-auto-init` on `<html>` or `<body>` disables this initialization.
 
-`init(root = document)` crea le istanze mancanti per gli elementi con `data-super-select`
-dentro `root` (documento, elemento o frammento) e per `root` stesso se ha l'attributo.
-Le istanze esistenti restano invariate: chiamarla di nuovo non crea duplicati e non
-modifica il DOM. Si usa per il contenuto aggiunto dopo (per esempio via ajax), perché non
-c'è un osservatore del DOM. Un elemento non valido non ferma gli altri: alla fine `init`
-solleva il suo errore, oppure un `AggregateError` con tutti gli errori. Con un argomento
-che non è un nodo solleva `TypeError`.
+`init(root = document)` creates the missing instances for the elements with `data-super-select`
+inside `root` (document, element or fragment) and for `root` itself if it has the attribute.
+Existing instances stay unchanged: calling it again does not create duplicates and does not
+modify the DOM. It is used for content added later (for example via ajax), because there
+is no DOM observer. An invalid element does not stop the others: at the end `init`
+throws its error, or an `AggregateError` with all the errors. With an argument
+that is not a node it throws `TypeError`.
 
-Listener globali: all'import la libreria non registra listener su `document` o `window`,
-a parte quello una tantum del `DOMContentLoaded` quando il documento è ancora in
-caricamento. La prima istanza aggiunge al documento un listener `click` e uno `keyup`,
-condivisi da tutte le istanze, che chiuderanno i menu aperti al clic esterno o al Tab
-(#2); le istanze successive non ne aggiungono altri.
+Global listeners: on import the library registers no listeners on `document` or `window`,
+apart from the one-time `DOMContentLoaded` listener when the document is still
+loading. The first instance adds a `click` and a `keyup` listener to the document,
+shared by all instances, which close the open menus on an outside click or on Tab
+(#2); later instances add no more.
 
-## jQuery facoltativo
+## Optional jQuery
 
-Modello finale di tick-tock-picker#8. Il nucleo non contiene codice jQuery: un test cerca
-la stringa `jquery` nei sorgenti del nucleo e nei bundle compilati, chunk compresi. Senza
-l'adapter, la presenza di `window.jQuery` non cambia nulla: niente plugin né eventi jQuery.
+Final model of tick-tock-picker#8. The core contains no jQuery code: a test searches
+for the string `jquery` in the core sources and in the compiled bundles, chunks included. Without
+the adapter, the presence of `window.jQuery` changes nothing: no plugin and no jQuery events.
 
-L'adapter è `@shellrent/super-select/jquery` (sorgente `js/jquery.js`) oppure il
-bundle `super-select.jquery.bundle.js`. Caricato in una pagina con `window.jQuery`,
-registra subito `$.fn.superSelect`; se jQuery arriva dopo, lo registra al
-`DOMContentLoaded`. `registerJQuery($)` lo registra su un'istanza non globale; la
-registrazione è idempotente e solleva `TypeError` se l'argomento non è jQuery.
-`data-super-select-no-jquery` sul `<body>` impedisce registrazione e inoltro degli eventi.
+The adapter is `@shellrent/super-select/jquery` (source `js/jquery.js`) or the
+`super-select.jquery.bundle.js` bundle. Loaded in a page with `window.jQuery`,
+it registers `$.fn.superSelect` immediately; if jQuery arrives later, it registers it on
+`DOMContentLoaded`. `registerJQuery($)` registers it on a non-global instance; the
+registration is idempotent and throws `TypeError` if the argument is not jQuery.
+`data-super-select-no-jquery` on the `<body>` prevents registration and event forwarding.
 
-Il plugin accetta `$(el).superSelect(config)` e `$(el).superSelect('metodo', ...argomenti)`,
-espone `Constructor` (la classe) e `noConflict()`, che ripristina il plugin precedente e
-restituisce l'interfaccia.
+The plugin accepts `$(el).superSelect(config)` and `$(el).superSelect('method', ...args)`,
+exposes `Constructor` (the class) and `noConflict()`, which restores the previous plugin and
+returns the interface.
 
-- **Creazione.** `$(el).superSelect(config)` crea le istanze mancanti con
-  `getOrCreateInstance`. Su un elemento che ha già un'istanza le opzioni **non** si
-  applicano, come in Tick Tock Picker: per cambiare la configurazione c'è `update`.
-- **Metodi.** Tutti i metodi pubblici di ogni modalità: `show`, `hide`, `toggle`,
+- **Creation.** `$(el).superSelect(config)` creates the missing instances with
+  `getOrCreateInstance`. On an element that already has an instance the options are **not**
+  applied, as in Tick Tock Picker: to change the configuration there is `update`.
+- **Methods.** All public methods of every mode: `show`, `hide`, `toggle`,
   `render`, `refresh`, `update`, `setStyle`, `enable`, `disable`, `mobile`, `selectAll`,
   `deselectAll`, `val`, `data`, `add`, `remove`, `removeAll`, `items`, `input`, `focus`,
-  `dispose`. I metodi privati o sconosciuti sollevano `TypeError`. Gli oggetti jQuery nelle
-  opzioni e negli argomenti diventano l'elemento DOM che contengono.
-- **Valori restituiti.** I metodi che leggono un valore (`val()` senza argomenti, `data`,
-  `items`, `input`) restituiscono quello del primo elemento, come `.val()` di jQuery, e
-  `undefined` su una collezione vuota; `input` restituisce l'elemento DOM. Gli altri
-  restituiscono l'oggetto jQuery per il chaining, anche quando il metodo del nucleo
-  restituisce un booleano.
+  `dispose`. Private or unknown methods throw `TypeError`. jQuery objects in
+  options and arguments become the DOM element they contain.
+- **Return values.** Methods that read a value (`val()` without arguments, `data`,
+  `items`, `input`) return that of the first element, like jQuery's `.val()`, and
+  `undefined` on an empty collection; `input` returns the DOM element. The others
+  return the jQuery object for chaining, even when the core method
+  returns a boolean.
 
-Con l'adapter, ogni evento della libreria arriva una volta ai listener jQuery e una ai
-listener nativi, prima ai primi, con lo stesso payload:
+With the adapter, every library event reaches the jQuery listeners once and the
+native listeners once, the former first, with the same payload:
 
-- il payload è sull'evento, come per i listener nativi, ed è anche il secondo argomento
-  dei gestori jQuery, `(event, payload)`. jQuery sostituisce `event.data` con i dati
-  passati a `.on()`: il `data` di `select`, `unselect` e `clear` si legge da `payload.data`;
-- `preventDefault()` funziona da entrambi i lati; `stopPropagation()` in un listener jQuery
-  ferma la risalita nativa;
-- un gestore di `select.super-select` riceve solo l'evento della libreria, non l'evento
-  nativo `select` della selezione di testo in un `<input>`, che jQuery darebbe a ogni
-  gestore di quel tipo; e l'evento della libreria non chiama `input.select()`, come
-  `trigger()` farebbe con il metodo che ha il nome dell'evento. Per entrambe le cose
-  l'adapter aggiunge degli agganci in `$.event.special.select` (`handle` e `_default`),
-  che agiscono solo sui gestori e sugli eventi del namespace `super-select` e chiamano gli
-  agganci che la pagina aveva già;
-- `dispose()` toglie i gestori del componente: dopo non arrivano più eventi. I gestori
-  della pagina, jQuery e nativi, restano registrati e ricevono gli eventi di una nuova
-  istanza sullo stesso elemento.
+- the payload is on the event, as for native listeners, and is also the second argument
+  of jQuery handlers, `(event, payload)`. jQuery replaces `event.data` with the data
+  passed to `.on()`: the `data` of `select`, `unselect` and `clear` is read from `payload.data`;
+- `preventDefault()` works from both sides; `stopPropagation()` in a jQuery listener
+  stops native bubbling;
+- a `select.super-select` handler receives only the library event, not the native
+  `select` event of text selection in an `<input>`, which jQuery would give to every
+  handler of that type; and the library event does not call `input.select()`, as
+  `trigger()` would with the method that has the event's name. For both, the
+  adapter adds hooks in `$.event.special.select` (`handle` and `_default`),
+  which act only on the handlers and events of the `super-select` namespace and call the
+  hooks the page already had;
+- `dispose()` removes the component's handlers: after that no more events arrive. The page's
+  handlers, jQuery and native, stay registered and receive the events of a new
+  instance on the same element.
 
-## Codice di base
+## Base code
 
 `BaseComponent`, `EventHandler`, `Data`, `Manipulator`, `SelectorEngine`, `Config`,
-`ResourceScope`, `HostState`, il sanitizer e le utilità di `util/index.js` sono ripresi da
-Tick Tock Picker (in origine da Bootstrap, MIT, con le attribuzioni nei file) e adattati al
-namespace `super-select`, in attesa del pacchetto comune (tick-tock-picker#28). Le
-differenze di comportamento rispetto a Tick Tock Picker sono annotate nel
-[contesto](ai-project-context.md#codice-di-base-ripreso-da-tick-tock-picker).
+`ResourceScope`, `HostState`, the sanitizer and the utilities of `util/index.js` are taken from
+Tick Tock Picker (originally from Bootstrap, MIT, with the attributions in the files) and adapted to the
+`super-select` namespace, pending the shared package (tick-tock-picker#28). The
+behavior differences from Tick Tock Picker are noted in the
+[context](ai-project-context.md#base-code-taken-from-tick-tock-picker).
 
-## Verifiche del contratto
+## Contract verification
 
-| Area | Regressioni di riferimento | Limite della verifica |
+| Area | Reference regressions | Verification limit |
 | --- | --- | --- |
-| Modalità ed errori delle combinazioni | [mode.test.js](../tests/unit/mode.test.js) | Logica pura, su oggetti al posto degli elementi |
-| Precedenza, normalizzazione, attributo vuoto, tipi, JSON non valido, opzioni del sanitizer, registro delle istanze | [config.test.js](../tests/unit/config.test.js) | Elementi simulati; attributo vuoto e JSON non valido anche nel browser in data-api.spec.js |
-| Testi e lingue | [labels.test.js](../tests/unit/labels.test.js) | Solo le chiavi attuali |
-| Namespace, `one()`, eventi e bridge | [event-handler.test.js](../tests/unit/event-handler.test.js) | Su `EventTarget`, senza DOM |
-| Listener e timer di una vista | [resource-scope.test.js](../tests/unit/resource-scope.test.js) | |
-| Export, identità, assenza di jQuery nei sorgenti del nucleo, tipi delle opzioni | [public-api.test.js](../tests/unit/public-api.test.js) | Le dichiarazioni non sono compilate: i test dei tipi arrivano con #11 |
-| Istanze, `dispose`, sostituzione, un componente per elemento, errori senza modifiche al DOM, configurazione dall'HTML, codice di base nel browser | [identity.spec.js](../tests/browser/identity.spec.js) | |
-| `init(root)`, `DOMContentLoaded` prima di un'immagine lenta (ESM e UMD), opt-out su `<html>`/`<body>`, errori raccolti, listener globali solo dalla prima istanza | [data-api.spec.js](../tests/browser/data-api.spec.js) | Non osserva il DOM: il contenuto aggiunto dopo richiede `init` |
-| Adapter con jQuery 4 e 3, nucleo che ignora jQuery, `registerJQuery`, `noConflict`, opt-out, bridge, bundle con jQuery caricato dopo; ogni metodo di ogni modalità con valori restituiti e chaining, ogni evento ai listener jQuery e nativi con il payload, ogni evento cancellabile annullato da jQuery, `select` senza selezione del testo, `dispose`; le altre suite senza jQuery | [jquery.spec.js](../tests/browser/jquery.spec.js) | jQuery 3 è la 3.x più recente che soddisfa `^3.7.1` (la devDependency `jquery3`) |
-| Bundle UMD (anche minificati, con e senza Popper), Popper esterno nei moduli e incluso nei `.bundle`, CommonJS in Node, assenza di jQuery nei bundle del nucleo | [distribution.spec.js](../tests/browser/distribution.spec.js) | |
-| Opzioni, attributi delle option, eventi e metodi della tendina | [dropdown.spec.js](../tests/browser/dropdown.spec.js), [dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js) | Vedi il contratto di interazione |
-| Pagina di sviluppo e pagina di confronto senza originali | [smoke.spec.js](../tests/browser/smoke.spec.js) | Il confronto con gli originali è uno strumento manuale, fuori dalla CI |
+| Modes and combination errors | [mode.test.js](../tests/unit/mode.test.js) | Pure logic, on objects instead of elements |
+| Precedence, normalization, empty attribute, types, invalid JSON, sanitizer options, instance registry | [config.test.js](../tests/unit/config.test.js) | Simulated elements; empty attribute and invalid JSON also in the browser in data-api.spec.js |
+| Labels and languages | [labels.test.js](../tests/unit/labels.test.js) | Current keys only |
+| Namespaces, `one()`, events and bridge | [event-handler.test.js](../tests/unit/event-handler.test.js) | On `EventTarget`, without a DOM |
+| Listeners and timers of a view | [resource-scope.test.js](../tests/unit/resource-scope.test.js) | |
+| Exports, identity, absence of jQuery in the core sources, option types | [public-api.test.js](../tests/unit/public-api.test.js) | The declarations are not compiled: type tests come with #11 |
+| Instances, `dispose`, replacement, one component per element, errors without DOM changes, configuration from HTML, base code in the browser | [identity.spec.js](../tests/browser/identity.spec.js) | |
+| `init(root)`, `DOMContentLoaded` before a slow image (ESM and UMD), opt-out on `<html>`/`<body>`, collected errors, global listeners only from the first instance | [data-api.spec.js](../tests/browser/data-api.spec.js) | Does not observe the DOM: content added later requires `init` |
+| Adapter with jQuery 4 and 3, core that ignores jQuery, `registerJQuery`, `noConflict`, opt-out, bridge, bundle with jQuery loaded later; every method of every mode with return values and chaining, every event to jQuery and native listeners with the payload, every cancelable event canceled from jQuery, `select` without text selection, `dispose`; the other suites without jQuery | [jquery.spec.js](../tests/browser/jquery.spec.js) | jQuery 3 is the latest 3.x that satisfies `^3.7.1` (the `jquery3` devDependency) |
+| UMD bundles (minified too, with and without Popper), Popper external in the modules and included in the `.bundle` files, CommonJS in Node, absence of jQuery in the core bundles | [distribution.spec.js](../tests/browser/distribution.spec.js) | |
+| Dropdown options, option attributes, events and methods | [dropdown.spec.js](../tests/browser/dropdown.spec.js), [dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js) | See the interaction contract |
+| Development page and comparison page without originals | [smoke.spec.js](../tests/browser/smoke.spec.js) | The comparison with the originals is a manual tool, outside CI |
