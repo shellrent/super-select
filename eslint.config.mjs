@@ -13,7 +13,7 @@ export default [
     }
   },
   {
-    files: ['js/**/*.js', 'examples/**/*.js', 'tests/browser/**/*.js'],
+    files: ['js/**/*.js', 'examples/**/*.js', 'tests/browser/**/*.js', 'tests/integrations/browser.spec.js'],
     languageOptions: { globals: globals.browser }
   },
   {

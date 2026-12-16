@@ -31,7 +31,11 @@
     "test:coverage": "vitest run --coverage",
     "test:browser": "npm run build && playwright test --project=chromium",
     "test:browser:all": "npm run build && playwright test",
-    "check": "npm run lint && npm test && npm run build && playwright test --project=chromium",
+    "test:types": "npm run build && tsc -p tests/types/tsconfig.json && tsc -p tests/types/tsconfig.bundler.json",
+    "test:package": "node tests/package/check.mjs",
+    "test:integrations": "npm run test:integrations:build && playwright test --config playwright.integrations.config.mjs",
+    "test:integrations:build": "node tests/integrations/check.mjs",
+    "check": "npm run lint && npm test && npm run build && tsc -p tests/types/tsconfig.json && tsc -p tests/types/tsconfig.bundler.json && npm run test:package && npm run test:integrations:build && playwright test --config playwright.integrations.config.mjs --project=chromium && playwright test --project=chromium",
     "originals": "node build/originals.mjs",
     "prepack": "npm run build"
   },
@@ -43,9 +47,11 @@
   "files": [
     "dist/",
     "scss/**/*.scss",
+    "CHANGELOG.md",
     "docs/*.md",
     "!docs/ai-project-context.md",
-    "!docs/feature-parity.md"
+    "!docs/feature-parity.md",
+    "!docs/manager-migration.md"
   ],
   "peerDependencies": {
     "@popperjs/core": "^2.11.8",
@@ -58,7 +64,9 @@
     "@popperjs/core": "^2.11.8",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^1.0.2",
+    "@types/jquery": "^4.0.1",
     "@vitest/coverage-v8": "^4.1.12",
+    "alpinejs": "^3.17.6",
     "autoprefixer": "^10.6.1",
     "bootstrap": "^5.3.9",
     "cssnano": "^9.9.0",
@@ -67,11 +75,15 @@
     "jquery": "^4.0.0",
     "jquery3": "npm:jquery@^3.7.1",
     "jsdom": "^31.0.1",
+    "next": "^16.5.2",
     "postcss": "^8.5.30",
     "postcss-scss": "^4.0.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "rollup": "^4.62.3",
     "sass": "^1.106.1",
     "stylelint": "^17.16.0",
+    "typescript": "^7.0.2",
     "vite": "^8.3.5",
     "vitest": "^4.1.10"
   },
