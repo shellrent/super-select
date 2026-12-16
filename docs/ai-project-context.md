@@ -22,14 +22,14 @@ la sua adozione nel Manager.
 - **Obiettivo:** replicare **completamente** bootstrap-select 1.13.14 e includere select2
   4.0.13 (ricerca remota), bootstrap-tagsinput 0.7.1 (tag) e typeahead.js 0.11.1 con
   Bloodhound (autocompletamento). Un solo componente con più modalità.
-- Pacchetto `@shellrent-library/super-select`, versione iniziale `0.0.1`.
+- Pacchetto `@shellrent/super-select`, versione iniziale `0.0.1`.
 - Autore: Tobia Zanarella. Licenza: MIT, con `LICENSE` nella root.
-- Repository `git@dev-git.shellrent.com:shellrent-library/super-select.git`, progetto
-  GitLab privato ID `168`, ramo predefinito `main`.
-- **Distribuzione interna** con il registry npm di GitLab, come Tick Tock Picker:
-  `private: false`, `publishConfig.registry` del progetto, `.npmrc` con `${NPM_TOKEN}`,
-  pubblicazione manuale dalla pipeline dei tag con `CI_JOB_TOKEN`. Chi installa usa il
-  deploy token del gruppo `shellrent-library` (Syspass) e l'endpoint di gruppo.
+- Repository pubblico [shellrent/super-select](https://github.com/shellrent/super-select)
+  su GitHub, ramo predefinito `main`; fino al 2026-12-16 era sul GitLab interno
+  (`shellrent-library/super-select`), vedi le decisioni del 2026-12-16.
+- **Distribuzione pubblica** sul registry di npm, organizzazione `shellrent`:
+  `publishConfig.access: public`, rilascio dai tag con trusted publishing e staged
+  publishing (README, "Rilascio").
 - **Struttura e stile come Tick Tock Picker:** sorgenti in `js/` e `scss/`, build con
   Rollup e Sass (`build/`), tema autonomo con variabili Sass `!default` e custom property
   `--super-select-*`, varianti predefinita, Bootstrap e RTL, test Vitest e Playwright,
@@ -64,7 +64,7 @@ Prese dal manutentore dopo l'inizializzazione del repository. Non restano propos
 
 ### Decisioni prese con la M1
 
-Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-30.
+Proposte nelle merge request GitLab da !2 a !6 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
@@ -83,7 +83,7 @@ Proposte nelle merge request da !2 a !6 e confermate dal manutentore il 2026-11-
 
 ### Decisioni prese con la M2
 
-Proposte nelle merge request !7, !8 e !9 e confermate dal manutentore il 2026-11-30.
+Proposte nelle merge request GitLab !7, !8 e !9 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
@@ -105,7 +105,7 @@ Proposte nelle merge request !7, !8 e !9 e confermate dal manutentore il 2026-11
 
 ### Decisioni prese con la M3
 
-Proposte nella merge request !10 e confermate dal manutentore il 2026-11-30.
+Proposte nella merge request GitLab !10 e confermate dal manutentore il 2026-11-30.
 
 | Tema | Decisione |
 | --- | --- |
@@ -119,6 +119,20 @@ Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale
 segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
 controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
 #8 e #24 sono chiuse e il loro modello è il codice di `main`; resta aperta la #28.
+
+### Decisioni del 2026-12-16: GitHub e npm pubblico
+
+Prese dal manutentore prima della #11 (task 11, GH-1).
+
+| Tema | Decisione |
+| --- | --- |
+| Repository | Pubblico su GitHub, [shellrent/super-select](https://github.com/shellrent/super-select); il progetto GitLab verrà dismesso. In locale il repository sta in `~/projects/github/super-select/` |
+| Storia | Portata invariata, con gli stessi commit: restano nei messaggi i riferimenti `#n` ai task e `!n` alle merge request di GitLab |
+| Issue | Migrate solo le aperte: i task 11, 12 e 13 sono [GH-1](https://github.com/shellrent/super-select/issues/1), [GH-2](https://github.com/shellrent/super-select/issues/2) e [GH-3](https://github.com/shellrent/super-select/issues/3); la migrazione è [GH-4](https://github.com/shellrent/super-select/issues/4) |
+| Pacchetto | `@shellrent/super-select` sul registry pubblico di npm, nell'organizzazione npm `shellrent` che esiste già |
+| Contenuti interni | La sezione "Uso nel Manager" e i riferimenti alle issue del Manager restano come sono |
+| Lingua | Tutta la documentazione del repository in inglese (README, `AGENTS.md`, `docs/`, `SECURITY.md`); la traduzione è [GH-7](https://github.com/shellrent/super-select/issues/7) |
+| Sito | GitHub Pages con un sottodominio per progetto, `super-select.shellrent.dev` (CNAME verso `shellrent.github.io`); il sito con documentazione e demo è un task a parte |
 
 ### Codice di base ripreso da Tick Tock Picker
 
@@ -267,7 +281,9 @@ Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al n
 Task raggruppati in fasi, segnate nel titolo delle issue come in Tick Tock Picker
 (`[M1]`, `[M2]`…). Ogni task aggiorna il documento dei requisiti, i test e, quando il
 comportamento è stabile, il relativo contratto in `docs/`. Le issue si scrivono a gruppi:
-ogni task ha la sua issue.
+ogni task ha la sua issue. I task da 1 a 10 sono chiusi e sono stati svolti sul GitLab
+interno, con issue dello stesso numero (`#1`–`#10` nei documenti e nei commit); i task
+aperti sono issue GitHub con una numerazione propria, citate come `GH-n`.
 
 | Fase | Task |
 | --- | --- |
@@ -277,33 +293,33 @@ ogni task ha la sua issue.
 | M4 Release candidate e Manager | 12 |
 | M5 Più avanti (sospeso) | 13 |
 
-1. [#1](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/1) **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
+1. **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
    registro delle istanze, configurazione da JS e da attributi, sanitizer, `ResourceScope`),
    `init(root)`, adapter jQuery facoltativo, Popper; pagina di confronto locale con
    gli originali.
-2. [#2](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/2) **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
+2. **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
    icone, placeholder, disabilitati; tastiera e ARIA; posizionamento e `windowPadding`.
-3. [#3](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/3) **Ricerca interna:** `liveSearch`, `contains`/`startsWith`, normalizzazione, `data-tokens`,
+3. **Ricerca interna:** `liveSearch`, `contains`/`startsWith`, normalizzazione, `data-tokens`,
    messaggio senza risultati.
-4. [#4](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/4) **Tendina multipla:** formati del testo selezionato, `maxOptions` anche per gruppo,
+4. **Tendina multipla:** formati del testo selezionato, `maxOptions` anche per gruppo,
    "Seleziona tutto", pulsante di chiusura, spunta.
-5. [#5](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/5) **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
+5. **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
    `render`, valore da script, reset, `disabled`, `required`, `dispose`, contenuto
    aggiunto dopo.
-6. [#6](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/6) **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
+6. **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
    Bootstrap, chiaro/scuro, RTL, taglie, movimento ridotto, axe.
-7. [#7](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/7) **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
+7. **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
    paginazione, adattatori, header), risultati con HTML, svuotamento, valori iniziali.
-8. [#8](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/8) **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
+8. **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
    da virgole, tag su `<select multiple>`, valori creati dall'utente di select2; i
    suggerimenti arrivano con #9.
-9. [#9](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/9) **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
+9. **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
     evidenziazione, hint, selezione obbligata, suggerimenti nella modalità tag.
-10. [#10](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/10) **jQuery:** plugin `superSelect` dell'adapter completo per tutte le modalità, provato con jQuery 3.7 e 4, e guida di migrazione dai plugin originali.
-11. [#11](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/11) **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
+10. **jQuery:** plugin `superSelect` dell'adapter completo per tutte le modalità, provato con jQuery 3.7 e 4, e guida di migrazione dai plugin originali.
+11. [GH-1](https://github.com/shellrent/super-select/issues/1) **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
     contratti in `docs/`, `CHANGELOG.md`.
-12. [#12](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/12) **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
-13. [#13](https://dev-git.shellrent.com/shellrent-library/super-select/-/work_items/13) **Più avanti:** modalità tendina con `appearance: base-select` quando tutti i browser
+12. [GH-2](https://github.com/shellrent/super-select/issues/2) **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
+13. [GH-3](https://github.com/shellrent/super-select/issues/3) **Più avanti:** modalità tendina con `appearance: base-select` quando tutti i browser
     usati la supportano.
 
 ## Uso nel Manager

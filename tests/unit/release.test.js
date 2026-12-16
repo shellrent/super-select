@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertNotPublished, resolveRelease } from '../../build/release.mjs'
+import { assertNotPublished, publishArguments, releaseTag, resolveRelease } from '../../build/release.mjs'
 
 describe('release tag checks', () => {
   it('publishes stable versions with the latest dist-tag', () => {
@@ -11,7 +11,7 @@ describe('release tag checks', () => {
     expect(resolveRelease({ tag: 'v2.0.0-beta.1', version: '2.0.0-beta.1' }).distTag).toBe('next')
   })
 
-  it('refuses to publish without a tag, as on a branch pipeline', () => {
+  it('refuses to publish without a tag, as on a branch run', () => {
     expect(() => resolveRelease({ tag: undefined, version: '1.2.3' })).toThrow(/only allowed from a release tag/)
     expect(() => resolveRelease({ tag: '', version: '1.2.3' })).toThrow(/only allowed from a release tag/)
   })
@@ -27,9 +27,23 @@ describe('release tag checks', () => {
   })
 
   it('stops when the version already exists in the registry', () => {
-    expect(() => assertNotPublished(['0.1.0-rc.0', '0.1.0'], '@shellrent-library/super-select', '0.1.0'))
-      .toThrow('@shellrent-library/super-select@0.1.0 is already published')
-    expect(() => assertNotPublished(['0.1.0-rc.0'], '@shellrent-library/super-select', '0.1.0')).not.toThrow()
-    expect(() => assertNotPublished([], '@shellrent-library/super-select', '0.1.0')).not.toThrow()
+    expect(() => assertNotPublished(['0.1.0-rc.0', '0.1.0'], '@shellrent/super-select', '0.1.0'))
+      .toThrow('@shellrent/super-select@0.1.0 is already published')
+    expect(() => assertNotPublished(['0.1.0-rc.0'], '@shellrent/super-select', '0.1.0')).not.toThrow()
+    expect(() => assertNotPublished([], '@shellrent/super-select', '0.1.0')).not.toThrow()
+  })
+
+  it('reads the tag of a GitHub Actions tag run, or RELEASE_TAG for a manual release', () => {
+    expect(releaseTag({ GITHUB_REF_TYPE: 'tag', GITHUB_REF_NAME: 'v1.2.3' })).toBe('v1.2.3')
+    expect(releaseTag({ GITHUB_REF_TYPE: 'branch', GITHUB_REF_NAME: 'main' })).toBeUndefined()
+    expect(releaseTag({})).toBeUndefined()
+    expect(releaseTag({ RELEASE_TAG: 'v0.1.0-rc.0', GITHUB_REF_TYPE: 'branch', GITHUB_REF_NAME: 'main' })).toBe('v0.1.0-rc.0')
+  })
+
+  it('stages the archive by default and publishes it directly only on request', () => {
+    expect(publishArguments({ archive: 'a.tgz', distTag: 'next' }))
+      .toEqual(['stage', 'publish', 'a.tgz', '--tag', 'next', '--access', 'public', '--ignore-scripts'])
+    expect(publishArguments({ archive: 'a.tgz', distTag: 'latest', direct: true, dryRun: true }))
+      .toEqual(['publish', 'a.tgz', '--tag', 'latest', '--access', 'public', '--ignore-scripts', '--dry-run'])
   })
 })

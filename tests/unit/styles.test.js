@@ -68,9 +68,9 @@ describe('standalone styles', () => {
     // A package directory with a link to this repository, as node_modules would have it.
     const project = mkdtempSync(join(tmpdir(), 'super-select-sass-'))
     try {
-      mkdirSync(join(project, 'node_modules', '@shellrent-library'), { recursive: true })
-      symlinkSync(fileURLToPath(new URL('../../', import.meta.url)), join(project, 'node_modules', '@shellrent-library', 'super-select'), 'dir')
-      const result = sass.compileString('@use "pkg:@shellrent-library/super-select" with ($primary: #125a42, $dropdown-option-padding-x: 2rem);', {
+      mkdirSync(join(project, 'node_modules', '@shellrent'), { recursive: true })
+      symlinkSync(fileURLToPath(new URL('../../', import.meta.url)), join(project, 'node_modules', '@shellrent', 'super-select'), 'dir')
+      const result = sass.compileString('@use "pkg:@shellrent/super-select" with ($primary: #125a42, $dropdown-option-padding-x: 2rem);', {
         importers: [new sass.NodePackageImporter(project)]
       })
       expect(result.css).toContain('#125a42')

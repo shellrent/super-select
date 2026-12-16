@@ -1,5 +1,5 @@
 {
-  "name": "@shellrent-library/super-select",
+  "name": "@shellrent/super-select",
   "version": "0.0.1",
   "private": false,
   "description": "Framework-independent select, remote search, tags and autocomplete without jQuery.",
@@ -132,13 +132,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@dev-git.shellrent.com/shellrent-library/super-select.git"
+    "url": "git+https://github.com/shellrent/super-select.git"
   },
-  "homepage": "https://dev-git.shellrent.com/shellrent-library/super-select#readme",
+  "homepage": "https://github.com/shellrent/super-select#readme",
   "bugs": {
-    "url": "https://dev-git.shellrent.com/shellrent-library/super-select/-/issues"
+    "url": "https://github.com/shellrent/super-select/issues"
   },
   "publishConfig": {
-    "registry": "https://dev-git.shellrent.com/api/v4/projects/168/packages/npm/"
+    "access": "public"
   }
 }

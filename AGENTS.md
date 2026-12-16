@@ -10,15 +10,16 @@ per qualsiasi funzionalità, il [documento dei requisiti](docs/feature-parity.md
   bootstrap-select 1.13.14 e includa le funzioni di select2 4.0.13, bootstrap-tagsinput
   0.7.1 e typeahead.js 0.11.1 (con Bloodhound). Aspetto ed esperienza d'uso di
   riferimento sono quelli di bootstrap-select.
-- Nome npm: `@shellrent-library/super-select`. Nome del progetto: Super Select.
+- Nome npm: `@shellrent/super-select`. Nome del progetto: Super Select.
 - Autore: Tobia Zanarella. Licenza del progetto: MIT.
-- Repository remoto `git@dev-git.shellrent.com:shellrent-library/super-select.git`,
-  progetto GitLab privato ID `168`. La distribuzione è solo interna, tramite il registry
-  npm di GitLab.
-- `.npmrc` contiene solo registry e riferimento a `NPM_TOKEN`, mai credenziali reali.
-  Il job `publish:npm` esiste solo nelle pipeline dei tag `vX.Y.Z[-pre]`, è manuale ed
-  esegue `build/release.mjs`. Non creare tag di rilascio né avviare quel job senza una
-  richiesta esplicita del manutentore.
+- Repository pubblico [github.com/shellrent/super-select](https://github.com/shellrent/super-select)
+  (`git@github.com:shellrent/super-select.git`), ramo predefinito `main`. Il pacchetto è
+  pubblico sul registry di npm, nell'organizzazione npm `shellrent`.
+- Nessun token npm nel repository né nei secret: il [workflow di rilascio](.github/workflows/release.yml)
+  parte solo dai tag `vX.Y.Z[-pre]`, usa il trusted publishing (OIDC) ed esegue
+  `build/release.mjs`, che mette la versione in attesa su npm; la pubblica un owner
+  approvandola con la 2FA. Non creare tag di rilascio, non pubblicare e non approvare
+  versioni senza una richiesta esplicita del manutentore.
 - Il progetto gemello [Tick Tock Picker](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker)
   (in locale `../tick-tock-picker`) è il modello di struttura, build, tema, test,
   CI e documentazione. In caso di dubbio su una convenzione, seguire quella di Tick Tock
@@ -26,16 +27,23 @@ per qualsiasi funzionalità, il [documento dei requisiti](docs/feature-parity.md
 
 ## Lavoro pianificato e decisioni
 
-- Il lavoro è pianificato nelle [issue GitLab](https://dev-git.shellrent.com/shellrent-library/super-select/-/issues)
+- Il lavoro è pianificato nelle [issue GitHub](https://github.com/shellrent/super-select/issues)
   e, finché non sono scritte, nel [piano del contesto](docs/ai-project-context.md#piano-di-lavoro).
   Prima di intervenire leggere l'issue, compresi i commenti, e rispettarne criteri di
   accettazione e dipendenze.
 - Le decisioni prese sono nel contesto del progetto. Le **proposte da confermare** non
   sono decisioni: prima di costruirci sopra, chiedere conferma al manutentore.
-- Un branch per issue (`<tipo>/<numero>-<descrizione>`, per esempio
-  `feat/3-live-search`) e una merge request verso `main`. Chiudere un'issue solo dopo
+- **Numeri delle issue.** I task da 1 a 10 sono stati svolti sul GitLab interno, che
+  verrà dismesso: nei commit fino alla migrazione, nei sorgenti, nei test e nei documenti
+  `#1`–`#13` è il numero del task del [piano](docs/ai-project-context.md#piano-di-lavoro),
+  uguale a quello della vecchia issue GitLab, e `!n` è una merge request di GitLab. Le
+  issue GitHub hanno una numerazione propria e si citano come `GH-n` nei commit, nei
+  sorgenti e nei documenti (GitHub collega `GH-n` nei messaggi dei commit); `#n` si usa
+  solo nei testi di issue e pull request su GitHub.
+- Un branch per issue (`<tipo>/<numero GitHub>-<descrizione>`, per esempio
+  `feat/1-distribution`) e una pull request verso `main`. Chiudere un'issue solo dopo
   aver verificato tutti i criteri di accettazione, con un commento che riporta commit e prove.
-- Merge request: "closes #n" nel titolo e nella descrizione, così l'issue si chiude al merge;
+- Pull request: "closes #n" nel titolo e nella descrizione, così l'issue si chiude al merge;
   nessuna label; il manutentore come assegnatario e revisore. La descrizione riporta cosa
   cambia, le verifiche eseguite e le **scelte da confermare**, che entrano nel contesto del
   progetto dopo la conferma.
@@ -77,7 +85,7 @@ replicarlo fedelmente:
   namespace, eventi, ciclo di vita, stile del codice, tema). Replicare significa ottenere
   lo stesso comportamento, non copiare il codice. Se si riprende un frammento non
   banale da un originale (tutti MIT), conservarne la nota di copyright nel file e
-  segnalarlo nella merge request.
+  segnalarlo nella pull request.
 - Le differenze volute rispetto agli originali (per esempio namespace, eventi nativi,
   API senza jQuery) vanno annotate nel documento dei requisiti.
 

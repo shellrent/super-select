@@ -17,7 +17,7 @@ con suggerimenti. Si usa in tre modi equivalenti:
   `DOMContentLoaded`; per il contenuto caricato dopo c'è `init(root)`.
 - **API nativa:** `new SuperSelect(elemento, opzioni)`, `SuperSelect.getInstance(elemento)`
   e `SuperSelect.getOrCreateInstance(elemento, opzioni)`, poi i metodi dell'istanza.
-- **jQuery:** caricando l'adapter facoltativo (`@shellrent-library/super-select/jquery` o
+- **jQuery:** caricando l'adapter facoltativo (`@shellrent/super-select/jquery` o
   il bundle `super-select.jquery.bundle.js`) il plugin `$.fn.superSelect` si registra da
   solo e gli eventi arrivano anche ai gestori jQuery.
 
@@ -329,7 +329,7 @@ richiesta.
 | Valore nell'elemento nativo, `input` e `change`, invio, `FormData`, reset | Automatico in tutte le modalità: l'elemento originale resta nel DOM, nascosto, con il valore |
 | `X-Requested-With: XMLHttpRequest` | Aggiunto da solo alle richieste della stessa origine; `headers` per gli altri |
 | Testi in italiano e inglese | `locale` (o la lingua della pagina) e `labels` |
-| Tema chiaro e scuro, variante Bootstrap, RTL | CSS `@shellrent-library/super-select/css` o `/css/bootstrap` (e le varianti `/rtl`), attributo `data-super-select-theme` (`light`, `dark`, `auto`); colori da variabili Sass o custom property `--super-select-*` |
+| Tema chiaro e scuro, variante Bootstrap, RTL | CSS `@shellrent/super-select/css` o `/css/bootstrap` (e le varianti `/rtl`), attributo `data-super-select-theme` (`light`, `dark`, `auto`); colori da variabili Sass o custom property `--super-select-*` |
 | Accessibilità | ARIA combobox, nomi, annunci e focus senza codice in più |
 | jQuery | Adapter facoltativo: `$.fn.superSelect`, eventi ai gestori jQuery. Senza adapter la presenza di jQuery non cambia nulla |
 
@@ -527,5 +527,5 @@ dei tag.
 // Prima
 PluginHandler.active($('#slide-panel'))
 // Dopo
-superSelect.init(document.getElementById('slide-panel')) // UMD; con ESM: import { init } from '@shellrent-library/super-select'
+superSelect.init(document.getElementById('slide-panel')) // UMD; con ESM: import { init } from '@shellrent/super-select'
 ```
