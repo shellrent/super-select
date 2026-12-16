@@ -8,8 +8,9 @@
 // publishing): it goes live only when a maintainer approves it on npmjs.com with 2FA.
 // `--direct` publishes at once with `npm publish`, for the first version of the
 // package, which a maintainer publishes by hand because trusted publishing can only be
-// configured on a package that exists.
-import { execFile } from 'node:child_process'
+// configured on a package that exists. With `--direct`, npm runs attached to the terminal
+// to ask for the 2FA; `--otp=<code>` passes a code of an authenticator app instead.
+import { execFile, spawn } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import process from 'node:process'
@@ -60,13 +61,24 @@ export function releaseTag(env) {
  * @param {{ archive: string, distTag: string, direct?: boolean, dryRun?: boolean }} options
  * @returns {string[]}
  */
-export function publishArguments({ archive, distTag, direct = false, dryRun = false }) {
+export function publishArguments({ archive, distTag, direct = false, dryRun = false, otp = null }) {
   return [
     ...(direct ? ['publish'] : ['stage', 'publish']),
     archive, '--tag', distTag, '--access', 'public', '--ignore-scripts',
+    ...(otp ? [`--otp=${otp}`] : []),
     ...(dryRun ? ['--dry-run'] : [])
   ]
 }
+
+/**
+ * Runs npm attached to the terminal: a manual publication needs the 2FA of the owner,
+ * which npm asks for interactively (a link to open in the browser, or a code).
+ */
+const runInteractive = args => new Promise((resolve, reject) => {
+  const child = spawn('npm', args, { stdio: 'inherit' })
+  child.on('error', reject)
+  child.on('exit', code => code === 0 ? resolve() : reject(new Error(`npm ${args[0]} exited with code ${code}.`)))
+})
 
 /**
  * Fails when the version is already in the registry.
@@ -112,9 +124,16 @@ async function main() {
   // `--dry-run` runs every check and lets npm report the archive without uploading it.
   const dryRun = process.argv.includes('--dry-run')
   const direct = process.argv.includes('--direct')
+  const otp = process.argv.find(argument => argument.startsWith('--otp='))?.slice('--otp='.length) || null
   const action = direct ? 'publish' : 'stage for approval'
   console.log(`${dryRun ? 'Dry run: would ' : ''}${action} ${metadata.name}@${version} with dist-tag "${distTag}".`)
-  const { stdout, stderr } = await run('npm', publishArguments({ archive: join(directory, expected), distTag, direct, dryRun }))
+  const args = publishArguments({ archive: join(directory, expected), distTag, direct, dryRun, otp })
+  if (direct) {
+    // The maintainer's terminal: npm can ask for the 2FA and wait for it.
+    await runInteractive(args)
+    return
+  }
+  const { stdout, stderr } = await run('npm', args)
   process.stdout.write(stdout)
   process.stderr.write(stderr)
 }
