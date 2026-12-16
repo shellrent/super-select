@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Super Select · Vite</title></head>
+<body>
+  <form id="order">
+    <label for="country">Country</label>
+    <select id="country" name="country">
+      <option value="it" selected>Italy</option>
+      <option value="fr">France</option>
+      <option value="de">Germany</option>
+    </select>
+    <label for="labels">Labels</label>
+    <input id="labels" name="labels" value="web,mail">
+    <button type="submit">Confirm</button><button type="reset">Reset</button>
+  </form>
+  <output id="value" aria-live="polite"></output>
+  <script type="module" src="./main.js"></script>
+</body></html>

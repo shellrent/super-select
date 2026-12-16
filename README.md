@@ -1,88 +1,207 @@
-# Super Select
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/shellrent/super-select/main/docs/assets/super-select-logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/shellrent/super-select/main/docs/assets/super-select-logo.svg" alt="Super Select" width="530">
+  </picture>
+</p>
 
-`@shellrent/super-select`: select dropdown, remote search, tags and autocomplete in
-JavaScript, without jQuery.
-Author: Tobia Zanarella. Project license: MIT.
+<p align="center">
+  Select dropdowns, remote search, tags and autocomplete in plain JavaScript, without jQuery.
+</p>
 
-Repository: [github.com/shellrent/super-select](https://github.com/shellrent/super-select).
-Public package on npm: [`@shellrent/super-select`](https://www.npmjs.com/package/@shellrent/super-select).
+<p align="center">
+  <a href="https://www.npmjs.com/package/@shellrent/super-select"><img src="https://img.shields.io/npm/v/@shellrent/super-select" alt="npm version"></a>
+  <a href="https://github.com/shellrent/super-select/actions/workflows/ci.yml"><img src="https://github.com/shellrent/super-select/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/@shellrent/super-select" alt="MIT license"></a>
+</p>
 
-## Purpose
-
-A single framework-independent component that replaces four jQuery plugins used today
-in the Shellrent Manager:
-
-| Original plugin | Version in the Manager | What Super Select must do |
-| --- | --- | --- |
-| [bootstrap-select](https://developer.snapappointments.com/bootstrap-select/) | 1.13.14 | **Everything it does today**, with the same look and the same user experience: it is the main reference |
-| [select2](https://select2.org/) | 4.0.13 | Remote search (ajax), results with HTML, clearing, tags created by the user |
-| [bootstrap-tagsinput](https://bootstrap-tagsinput.github.io/bootstrap-tagsinput/examples/) | 0.7.1 | Tags in a text field, with suggestions |
-| [typeahead.js](https://github.com/twitter/typeahead.js) with Bloodhound | 0.11.1 | Autocomplete of a text field with local or remote suggestions |
-
-The complete list of options, methods, events and attributes to replicate is in the
-[requirements document](docs/feature-parity.md). Decisions, architecture and work plan
-are in the [project context](docs/ai-project-context.md).
-
-The first consumer is the Shellrent Manager:
-[manager-shellrent#6195](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6195)
-describes the component and
-[manager-shellrent#6017](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6017)
-its adoption in place of the plugins.
-
-Structure, build and theme follow
-[Tick Tock Picker](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker):
-a standalone theme customizable with Sass variables and custom properties, default,
-Bootstrap and RTL variants, ESM, CommonJS and UMD output.
-
-## Status
-
-Foundations ready (#1), single dropdown (#2), live search with long lists (#3),
-multiple dropdown (#4), forms and lifecycle (#5): a `<select>` with `data-super-select`
-becomes a dropdown like bootstrap-select, with keyboard, ARIA, menu in the top layer,
-accent-insensitive search, virtual scrolling, limits, actions, validation and script
-methods, with the complete theme (#6): light and dark, Bootstrap variant, sizes, RTL,
-high contrast and axe. With #7 there is remote search like select2: a `<select>` with the
-`remote` option looks up options on the server while typing, with pagination, sanitized
-HTML, `allowClear` and the route formats of the Manager without adapters:
-
-```html
-<select name="customer" title="Search for a customer" data-super-select data-super-select-allow-clear
-  data-super-select-remote='{"url": "/customers/search", "delay": 300}'></select>
-```
-
-With #8 there are tags like bootstrap-tagsinput, on an `<input>` (comma-separated value)
-or on a `<select multiple>`:
-
-```html
-<input name="labels" value="web,mail" data-super-select
-  data-super-select-tags='{"confirmKeys": ["Enter", ",", " "], "trimValue": true}'>
-```
-
-With #9 there is autocomplete like typeahead.js with Bloodhound: the field stays the
-application's own and suggests values from local data, data downloaded once or remote
-data, in tags too:
-
-```html
-<input name="city" data-super-select
-  data-super-select-autocomplete='{"remote": {"url": "/cities/search/%QUERY", "wildcard": "%QUERY", "delay": 300}, "highlight": true}'>
-```
-
-With #10 the optional jQuery plugin covers every mode, and the
-[migration guide](docs/migration.md) maps the attributes, options, methods and events of
-the original plugins. No version has been published yet. The verified behavior is in the
-contracts of the [component](docs/component-contract.md), the [interaction](docs/interaction-contract.md)
-and the [theme](docs/style-contract.md).
-
-## Modes
+Super Select is one framework-independent component with four modes. It replaces four
+jQuery plugins, with their behavior and options:
 
 | Mode | Element | Replaces |
 | --- | --- | --- |
-| Dropdown | `<select>`, single or `multiple`, with `optgroup` | bootstrap-select (and multi-select, which becomes a multiple dropdown in the Manager) |
-| Remote search | `<select>` with an ajax source | select2 |
-| Tags | `<input>` (or `<select multiple>`) | bootstrap-tagsinput |
-| Autocomplete | Text `<input>` | typeahead.js and Bloodhound, jQuery UI autocomplete |
+| Dropdown | `<select>`, single or `multiple`, with `optgroup` | [bootstrap-select](https://developer.snapappointments.com/bootstrap-select/) 1.13, and multi-select as a multiple dropdown |
+| Remote search | `<select>` with a remote source | [select2](https://select2.org/) 4.0 |
+| Tags | `<input>` or `<select multiple>` | [bootstrap-tagsinput](https://bootstrap-tagsinput.github.io/bootstrap-tagsinput/examples/) 0.7, and the tags of select2 |
+| Autocomplete | Text `<input>` | [typeahead.js](https://github.com/twitter/typeahead.js) 0.11 with Bloodhound, jQuery UI autocomplete |
 
-## Local development
+- **The native element holds the value.** The `<select>` or `<input>` stays in the page,
+  hidden, and always has the value: form submit, `FormData`, reset, `disabled` and
+  `required` work without extra code, and every change fires native `input` and `change`.
+- **Accessible:** ARIA combobox pattern, full keyboard support, announced results,
+  visible focus, reduced motion and forced colors.
+- **Safe HTML:** HTML in options and remote results goes through a sanitizer with an
+  allowlist; typed text and tags are always inserted as text.
+- **Standalone theme:** no Bootstrap CSS needed, Sass variables and CSS custom properties,
+  light and dark themes, RTL, and a variant with the Bootstrap 4 look.
+- **No dependencies but Popper**, for positioning; an optional jQuery adapter for pages
+  that use jQuery, and TypeScript declarations.
+
+## Installation
+
+```sh
+npm install @shellrent/super-select @popperjs/core
+```
+
+```js
+import { SuperSelect } from '@shellrent/super-select'
+import '@shellrent/super-select/css'            // default theme
+// import '@shellrent/super-select/css/bootstrap' // or the Bootstrap 4 look
+```
+
+Without a bundler, load the CSS and the UMD bundle, which includes Popper and exposes
+`window.superSelect`:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shellrent/super-select/dist/css/super-select.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@shellrent/super-select/dist/js/super-select.bundle.min.js"></script>
+```
+
+## Usage
+
+### From HTML
+
+Elements with `data-super-select` are initialized when the page is loaded. Options are
+`data-super-select-*` attributes in kebab-case (objects as JSON), or a JSON object in
+`data-super-select-config`. For content added later, call `init(container)`.
+
+```html
+<!-- Dropdown with live search, subtext and HTML content -->
+<select name="country" data-super-select data-super-select-live-search title="Choose a country">
+  <option value="it" data-super-select-subtext="IT">Italy</option>
+  <option value="fr" data-super-select-content="<strong>France</strong>">France</option>
+</select>
+
+<!-- Multiple dropdown with "Select all" and at most 3 choices -->
+<select name="services[]" multiple data-super-select data-super-select-actions-box data-super-select-max-options="3">
+  <option>Hosting</option><option>Domain</option><option>Mail</option><option>VPS</option>
+</select>
+
+<!-- Remote search: GET /customers/search?term=… answering [{ "id": …, "text": … }] -->
+<select name="customer" title="Search for a customer" data-super-select data-super-select-allow-clear
+  data-super-select-remote='{"url": "/customers/search", "delay": 300}'></select>
+
+<!-- Tags: the value is a comma-separated string -->
+<input name="labels" value="web,mail" data-super-select data-super-select-tags>
+
+<!-- Autocomplete with remote suggestions -->
+<input name="city" data-super-select
+  data-super-select-autocomplete='{"remote": {"url": "/cities/search/%QUERY", "wildcard": "%QUERY"}, "highlight": true}'>
+```
+
+### From JavaScript
+
+```js
+import { SuperSelect, init } from '@shellrent/super-select'
+
+const country = new SuperSelect('#country', { liveSearch: true, showTick: true })
+country.val('fr')                       // fires input, change and changed.super-select
+country.update({ liveSearch: false })   // changes part of the options
+
+new SuperSelect('#customer', {
+  allowClear: true,
+  minimumInputLength: 2,
+  remote: {
+    url: '/customers/search',
+    delay: 300,
+    processResults: response => ({ results: response.items, pagination: { more: response.more } })
+  }
+})
+
+const labels = new SuperSelect('#labels', { tags: { maxTags: 5, confirmKeys: ['Enter', ',', ' '] } })
+labels.add('seo')
+
+new SuperSelect('#city', {
+  autocomplete: { local: ['Milan', 'Rome', 'Turin'], hint: true, highlight: true }
+})
+
+document.querySelector('#country').addEventListener(SuperSelect.eventName('changed'), event => {
+  console.log(event.previousValue, '→', event.target.value)
+})
+
+init(document.querySelector('#loaded-later'))   // content added after the page load
+SuperSelect.getInstance('#country')?.dispose()  // removes the interface, keeps the element
+```
+
+Events are named `<event>.super-select`, bubble from the element and carry their payload
+as properties (`event.reason`, `event.previousValue`): `show`/`shown`, `hide`/`hidden`,
+`changed`, `select`/`selected`, `clear`/`cleared`, `tagAdd`/`tagAdded`,
+`request`/`response`/`requestError` and more. `show`, `hide` and the other "before"
+events are cancelable.
+
+### With jQuery
+
+The core contains no jQuery code. Load the adapter as well: with a global `jQuery` it
+registers `$.fn.superSelect` by itself, and events reach jQuery handlers too.
+
+```js
+import $ from 'jquery'
+import { registerJQuery } from '@shellrent/super-select/jquery'
+
+registerJQuery($)  // only for a jQuery that is not window.jQuery
+$('#country').superSelect({ liveSearch: true })
+$('#country').superSelect('val', 'it').superSelect('refresh')
+$('#country').on('changed.super-select', (event, payload) => console.log(payload.previousValue))
+```
+
+Without a bundler, `super-select.jquery.bundle.min.js` includes the core, Popper and the
+adapter, and exposes `window.superSelectJQuery`. The [migration guide](docs/migration.md)
+maps the attributes, options, methods and events of bootstrap-select, select2,
+bootstrap-tagsinput and typeahead.js.
+
+### In frameworks
+
+Create the instance after the element is in the page and call `dispose()` when the
+framework removes it. The [integration examples](examples/integrations/) cover Vite,
+Alpine, Next.js (React), jQuery, a page without a bundler and a concatenated vendor
+script; they are built for production and tested in Chromium, Firefox and WebKit.
+
+## Main options
+
+Every option is listed, with types and defaults, in the [component contract](docs/component-contract.md#html-attributes-and-configuration).
+
+| Option | Mode | Purpose |
+| --- | --- | --- |
+| `locale`, `labels` | all | Language of the texts (English and Italian included) and single texts |
+| `liveSearch`, `liveSearchStyle`, `liveSearchNormalize` | dropdown | Search field in the menu, `contains` or `startsWith`, accent-insensitive |
+| `actionsBox`, `maxOptions`, `selectedTextFormat`, `doneButton` | multiple dropdown | "Select all", limits, `count > N` text, close button |
+| `showTick`, `showSubtext`, `size`, `width`, `header`, `container`, `windowPadding` | dropdown | Look and position of the menu |
+| `remote` (`url`, `delay`, `data`, `processResults`, `headers`, `cache`, `transport`) | remote search | Requests and adaptation of the responses |
+| `allowClear`, `minimumInputLength`, `templateResult`, `templateSelection` | remote search | Clear button, minimum length, rendering of results |
+| `tags` (`maxTags`, `confirmKeys`, `itemValue`, `itemText`, `createTag`, `tokenSeparators`) | tags | Tags from text or objects |
+| `autocomplete` (`local`, `prefetch`, `remote`, `datasets`, `templates`, `hint`, `highlight`) | autocomplete, tags | Suggestions from local, prefetched or remote data |
+
+## Theme
+
+Import one CSS file: `@shellrent/super-select/css` (default), `/css/bootstrap` (Bootstrap 4
+look, without Bootstrap) and their `/rtl` variants. Colors, sizes and spacing are CSS
+custom properties `--super-select-*`, which can change at runtime, and Sass variables
+with `!default`:
+
+```scss
+@use "pkg:@shellrent/super-select" with (
+  $primary: #12654a,
+  $border-radius: .25rem
+);
+```
+
+`data-super-select-theme="light"`, `"dark"` or `"auto"` on an ancestor chooses the color
+scheme. Tokens, variants and classes are in the [theme contract](docs/style-contract.md).
+
+## Documentation
+
+- [Component contract](docs/component-contract.md): options, attributes, events, methods.
+- [Interaction contract](docs/interaction-contract.md): keyboard, mouse, menu, search, tags, autocomplete.
+- [Lifecycle contract](docs/lifecycle-contract.md): forms, values from scripts, `refresh`, `dispose`.
+- [Theme contract](docs/style-contract.md): variables, tokens, variants, accessibility.
+- [Distribution contract](docs/distribution-contract.md): entry points, builds, types, integrations.
+- [Migration guide](docs/migration.md) from bootstrap-select, select2, bootstrap-tagsinput and typeahead.js.
+- [Changelog](CHANGELOG.md).
+
+Browsers: the current versions of Chromium, Firefox and Safari (`browserslist`
+`defaults, not IE 11`).
+
+## Development
 
 Use Node.js 24 LTS (`.nvmrc`) and npm. Dependencies are pinned by `package-lock.json`.
 
@@ -93,14 +212,9 @@ npm run dev
 ```
 
 Open [the test page](http://127.0.0.1:5173/examples/). The Vite server loads the JS and
-SCSS sources directly and refreshes the page during development; it also simulates the
-remote search and autocomplete routes under `/examples/api/` (`examples/mock-api.mjs`).
-
-[The comparison page](http://127.0.0.1:5173/examples/compare/) shows each original plugin
-next to Super Select, each in an iframe. It requires `npm run originals`, which also
-downloads jQuery 3.7.1 and Bootstrap 4.6.2 into `.cache/originals/`; without them, the
-page explains how to download them. It is a development tool and is not part of the CI
-tests.
+SCSS sources directly and simulates the remote routes under `/examples/api/`
+(`examples/mock-api.mjs`). [The comparison page](http://127.0.0.1:5173/examples/compare/)
+shows each original plugin next to Super Select; it requires `npm run originals`.
 
 | Command | Purpose |
 | --- | --- |
@@ -109,106 +223,38 @@ tests.
 | `npm test` | Vitest unit tests |
 | `npm run test:coverage` | Unit tests with coverage of `js/src` (report in `coverage/`) |
 | `npm run test:watch` | Unit tests while editing |
-| `npm run build` | Rebuilds `dist/` with JS, CSS, minified versions and source maps |
+| `npm run build` | Rebuilds `dist/` with JS, CSS, types, minified versions and source maps |
 | `npm run build:js` / `npm run build:css` | Rebuilds only one part, without emptying `dist/` |
 | `npm run test:browser` | Build and Playwright tests in Chromium |
 | `npm run test:browser:all` | Build and tests in Chromium, Firefox and WebKit |
-| `npm run check` | Lint, unit tests, build and Chromium tests |
-| `npm run originals` | Downloads the original plugins, jQuery 3.7.1 and Bootstrap 4.6.2 into `.cache/originals/`, to study them and for the comparison page (see [AGENTS.md](AGENTS.md#original-plugins)) |
+| `npm run test:types` | Build and TypeScript checks of the declarations (`tests/types/`) |
+| `npm run test:package` | `npm pack`, installation in a temporary project and checks of the installed package |
+| `npm run test:integrations` | Production builds of the integration examples and their tests in three engines |
+| `npm run check` | Lint, unit tests, build, types, package, integrations and component tests in Chromium |
+| `npm run originals` | Downloads the original plugins, jQuery 3.7.1 and Bootstrap 4.6.2 into `.cache/originals/` (see [AGENTS.md](AGENTS.md#original-plugins)) |
 | `npm pack` | Build and creation of a local npm archive |
 
-Before the browser tests, install the engines:
-
-```sh
-npx playwright install chromium
-# For the full matrix:
-npx playwright install chromium firefox webkit
-```
-
-The tests start a separate server on port 4183 (Tick Tock Picker uses 4173, so the two
-projects can run together). On Linux, if system libraries are missing, Playwright says
-which ones to install; with Node installed through nvm:
+Before the browser tests, install the engines with
+`npx playwright install chromium firefox webkit`. The tests start a server on port 4183,
+the integration tests on port 4184. On Linux, if system libraries are missing:
 
 ```sh
 sudo env "PATH=$PATH" npx playwright install-deps chromium firefox webkit
 ```
 
-## Build output
-
-- `dist/js/super-select.esm.mjs` and `dist/js/super-select.cjs`: ESM and CommonJS modules,
-  named exports only (`SuperSelect`, `init`, `VERSION`); Popper stays external, as a peer
-  dependency.
-- `dist/js/super-select.jquery.esm.mjs` and `.jquery.cjs`: optional jQuery adapter
-  (`registerJQuery`), with the chunks shared with the core in `dist/js/chunks/`.
-- `dist/js/super-select.js`: UMD, exposes `window.superSelect` and requires the `Popper`
-  global; `super-select.bundle.js` includes Popper; `super-select.jquery.bundle.js` includes
-  Popper and the adapter and exposes `window.superSelectJQuery`.
-- `dist/types/`: ESM and CommonJS declarations of the core and the adapter, selected by the
-  conditional exports.
-- `dist/css/super-select.css` and `.rtl.css`: standalone theme in both directions.
-- `dist/css/themes/bootstrap/`: variant with a Bootstrap-inspired palette, which does not
-  require Bootstrap.
-- Every JS and CSS output also has a `.min` version and a source map.
-
-Generated files are not versioned. Exports: the root, `/jquery`, `/css`, `/css/rtl`,
-`/css/bootstrap`, `/css/bootstrap/rtl`, the full `dist/` paths and `/scss/*`.
-
-### Optional jQuery
-
-The core contains no jQuery code. Pages that use jQuery also load the adapter
-(`import '@shellrent/super-select/jquery'` or the `super-select.jquery.bundle.js`
-bundle): if `window.jQuery` exists, it registers `$.fn.superSelect` by itself and
-forwards events to jQuery listeners. For a non-global jQuery there is
-`registerJQuery($)`; `data-super-select-no-jquery` on the `<body>` disables the adapter.
-`jquery` is an optional peer dependency.
-
-```js
-$('#country').superSelect({ liveSearch: true }) // creates; to change the options: 'update'
-$('#country').superSelect('val', 'it').superSelect('refresh') // chaining
-const value = $('#country').superSelect('val') // value of the first element
-$('#country').on('changed.super-select', (event, payload) => console.log(payload.previousValue))
-```
-
-Moving from bootstrap-select, select2, bootstrap-tagsinput and typeahead.js is described in
-the [migration guide](docs/migration.md).
-
-## Customizing with Sass
-
-The Sass entry point is `scss/super-select.scss`. The defaults have `!default` in
-`scss/_variables.scss` and are configured before the module is first loaded:
-
-```scss
-@use "pkg:@shellrent/super-select" with (
-  $primary: #12654a,
-  $border-radius: .25rem
-);
-```
-
-Or, without the Sass NodePackageImporter,
-`@use "node_modules/@shellrent/super-select/scss/super-select" with (…)`.
-Generated classes use the `super-select-` prefix and custom properties use
-`--super-select-`: they can also be changed at runtime, without recompiling. Load a
-single CSS variant; Bootstrap, resets and external fonts are not needed.
-
-## Distribution
-
-The package is public on the npm registry, under the scope of the `shellrent`
-organization:
-
-```sh
-npm install @shellrent/super-select        # stable version (latest)
-npm install @shellrent/super-select@next   # release candidate
-```
+Decisions, architecture and work plan are in the [project context](docs/ai-project-context.md);
+the parity checklist with the original plugins is the [requirements document](docs/feature-parity.md).
 
 ### Release
 
-The [CI](.github/workflows/ci.yml) runs lint, unit tests with coverage, build, npm
-archive and tests on the three engines on every pull request and on `main`
-([shared checks](.github/workflows/checks.yml)). Publishing happens **only from a release
-tag**, as in Tick Tock Picker:
+The [CI](.github/workflows/ci.yml) runs lint, unit tests with coverage, build, types,
+installed package, npm archive, component tests and integration examples on the three
+engines on every pull request and on `main` ([shared checks](.github/workflows/checks.yml)).
+Publishing happens **only from a release tag**:
 
 1. In a pull request, change the version without creating the tag, for example
-   `npm version preminor --preid rc --no-git-tag-version` (from `0.0.1` to `0.1.0-rc.0`).
+   `npm version preminor --preid rc --no-git-tag-version` (from `0.0.1` to `0.1.0-rc.0`),
+   and move the `Unreleased` entries of the [changelog](CHANGELOG.md) under the version.
 2. After the merge, create the `v<version>` tag from `main` and push it.
 3. The [release workflow](.github/workflows/release.yml) repeats the checks and, if they
    pass, runs `build/release.mjs` in the `npm` environment: the verified archive is staged
@@ -235,3 +281,7 @@ Then, in the package *Settings* on npmjs.com: GitHub Actions trusted publisher
 (`shellrent`, `super-select`, workflow `release.yml`, environment `npm`) and
 *Require two-factor authentication and disallow tokens*. From the next version on, the
 flow above applies.
+
+## License
+
+[MIT](LICENSE) © Tobia Zanarella

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Super Select · Alpine</title></head>
+<body x-data="{ visible: true }">
+  <button type="button" @click="visible = !visible">Show/hide form</button>
+  <template x-if="visible">
+    <form id="order" x-data="order" @submit.prevent>
+      <div x-ignore>
+        <label for="country">Country</label>
+        <select id="country" name="country">
+          <option value="it" selected>Italy</option>
+          <option value="fr">France</option>
+          <option value="de">Germany</option>
+        </select>
+        <label for="labels">Labels</label>
+        <input id="labels" name="labels" value="web,mail">
+      </div>
+      <button type="submit">Confirm</button><button type="reset">Reset</button>
+      <output id="value" x-text="value" aria-live="polite"></output>
+    </form>
+  </template>
+  <script type="module" src="./alpine.js"></script>
+</body></html>

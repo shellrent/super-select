@@ -56,6 +56,9 @@ feature, the [requirements document](docs/feature-parity.md).
   without widening the change.
 - Code, identifiers, documentation, commit messages, issues and pull requests in English;
   conversations with the maintainer in Italian.
+- Public documents (README, contracts, migration guide, changelog, GitHub Pages) do not
+  mention the Shellrent Manager: its references and examples stay in the internal
+  documents (project context, requirements, `docs/manager-migration.md`) and in the issues.
 - Use `package.json` and `package-lock.json` as the reference for dependencies and
   commands; update the lockfile when dependencies change. Add a runtime dependency only
   when it is really needed, preferring native browser APIs.
@@ -182,12 +185,18 @@ faithfully:
 - `npm run test:browser` (Chromium) and `npm run test:browser:all` (Chromium, Firefox,
   WebKit): Playwright tests on the `examples/` page, port 4183. For interactions, forms,
   focus, layout and CSS, run the full matrix when the environment allows it.
-- `npm run check`: lint, unit tests, build and Chromium tests.
+- `npm run test:types`, `npm run test:package`, `npm run test:integrations`: TypeScript
+  checks of the declarations (`tests/types/`), the archive installed in a temporary
+  project (`tests/package/`), and the integration examples built for production and
+  tested in the three engines (`tests/integrations/`, port 4184). Public options, labels,
+  methods and events must stay declared in `types/` (`tests/unit/types-contract.test.js`).
+- `npm run check`: lint, unit tests, build, types, package, integrations and component
+  tests in Chromium.
 - Every feature of the requirements document has at least one test: a unit test for pure
   logic (search, normalization, tag parsing, adapters), Playwright for interaction,
   keyboard, forms and events.
-- Accessibility tests with axe, type tests, tests of the installed package and of the
-  integration examples are added with their tasks, as in Tick Tock Picker.
+- The usage examples of the README run in `tests/browser/readme.spec.js`: keep them
+  runnable when the API changes.
 - Choose the checks according to the change; for documentation-only changes, verify
   links, commands and `git diff --check`.
 - In the final report, state what changed, which checks were run and any limits or
