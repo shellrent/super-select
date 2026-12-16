@@ -1,317 +1,317 @@
-# Requisiti: parità con i plugin originali
+# Requirements: parity with the original plugins
 
-Questo documento elenca tutto quello che Super Select deve saper fare, ricavato dai
-sorgenti e dalla documentazione dei plugin originali alle versioni usate dal Manager
-(`npm run originals` li scarica in `.cache/originals/`). È la lista di controllo
-dei task: ogni riga passa da **Da fare** a **Fatto** solo quando la funzione è
-implementata e provata da un test, con il riferimento al test.
+This document lists everything Super Select must be able to do, derived from the
+sources and documentation of the original plugins at the versions used by the Manager
+(`npm run originals` downloads them into `.cache/originals/`). It is the task
+checklist: each row moves from **To do** to **Done** only when the feature is
+implemented and proven by a test, with a reference to the test.
 
-- **Parità di comportamento, non di API.** Super Select non copia nomi jQuery e
-  namespace `.bs.select`: attributi `data-super-select-*`, eventi `<evento>.super-select`
-  e le altre convenzioni del [contesto](ai-project-context.md#obiettivo-e-decisioni-concordate).
-  Dove possibile i nomi delle opzioni restano quelli di bootstrap-select
-  (`liveSearch`, `actionsBox`, `maxOptions`…), per facilitare la migrazione.
-- **Priorità.** La colonna *Manager* segna con ✓ le funzioni usate oggi dal Manager
-  Shellrent ([manager-shellrent#6017](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6017)):
-  vanno fatte per prime. Le altre fanno parte comunque dell'obiettivo di parità completa.
-- **Differenze volute** rispetto all'originale: colonna *Note*, e sezione finale.
+- **Parity of behavior, not of API.** Super Select does not copy jQuery names and the
+  `.bs.select` namespace: `data-super-select-*` attributes, `<event>.super-select` events
+  and the other conventions of the [project context](ai-project-context.md#goal-and-agreed-decisions).
+  Where possible, option names stay those of bootstrap-select
+  (`liveSearch`, `actionsBox`, `maxOptions`…), to ease migration.
+- **Priority.** The *Manager* column marks with ✓ the features used today by the Shellrent
+  Manager ([manager-shellrent#6017](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6017)):
+  they come first. The others are still part of the full parity goal.
+- **Intentional differences** from the original: *Notes* column, and final section.
 
-Stato iniziale di tutte le righe: **Da fare**.
+Initial status of every row: **To do**.
 
-## 1. Tendina (bootstrap-select 1.13.14)
+## 1. Dropdown (bootstrap-select 1.13.14)
 
-È il riferimento per aspetto ed esperienza d'uso: bottone che sembra un campo del
-form, menu con le option, spunta sulle scelte, ricerca in alto, azioni in basso.
+It is the reference for look and user experience: a button that looks like a form
+field, a menu with the options, a check mark on the choices, search at the top, actions at the bottom.
 
-### Opzioni
+### Options
 
-| Opzione originale | Comportamento | Manager | Stato | Note |
+| Original option | Behavior | Manager | Status | Notes |
 | --- | --- | --- | --- | --- |
-| `noneSelectedText` | Testo del bottone senza selezione | ✓ (`data-none-selected-text`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `noneResultsText` | Messaggio senza risultati, con `{0}` = testo cercato | ✓ | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Accetta anche `{query}`; il testo cercato è sempre inserito come testo |
-| `countSelectedText` | Testo "N elementi selezionati" (funzione di numero scelto e totale) | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
-| `maxOptionsText` | Messaggi del limite raggiunto, totale e per gruppo | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
-| `selectAllText`, `deselectAllText` | Testi delle azioni | ✓ | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
-| `doneButton`, `doneButtonText` | Pulsante di chiusura in fondo al menu | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
-| `multipleSeparator` | Separatore dei valori sul bottone (default `, `) | | Fatto ([dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js)) | |
-| `styleBase`, `style` | Classi del bottone | ✓ (`btn-select`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Classi `super-select-*` del tema al posto di `styleBase`; `style` aggiunge classi |
-| `size` | Altezza del menu: `auto`, numero di option visibili, `false` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | La taglia del campo è `fieldSize`; con `false` il menu resta comunque dentro la finestra |
-| `title` | Testo del bottone al posto del placeholder | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Anche attributo `title` della select |
-| `selectedTextFormat` | `values`, `static`, `count`, `count > N` | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
-| `width` | `auto`, `fit`, valore CSS, `false` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `container` | Elemento in cui appendere il menu | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Come l'opzione `container` di Tick Tock Picker |
-| `hideDisabled` | Nasconde le option disabilitate | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `showSubtext` | Mostra il `data-subtext` anche sul bottone | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `showIcon` | Mostra `data-icon` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `showContent` | Usa `data-content` anche sul bottone | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `dropupAuto` | Apre verso l'alto se sotto manca spazio | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `header` | Intestazione del menu con pulsante di chiusura | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `liveSearch` | Campo di ricerca nel menu | ✓ (`data-live-search`) | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Cerca nel testo (o nell'HTML senza tag), nel sottotesto e nei token, non nell'etichetta del gruppo, come l'originale; risultati annunciati con `aria-live` |
-| `liveSearchPlaceholder` | Placeholder del campo di ricerca | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | |
-| `liveSearchNormalize` | Ricerca senza accenti | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Attiva di default (decisione del 2026-11-20) |
-| `liveSearchStyle` | `contains` o `startsWith` | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | Con `startsWith` ogni parola chiave di `data-tokens` vale da sola; nell'originale conta solo l'inizio dell'intero attributo |
-| `actionsBox` | "Seleziona tutto" e "Deseleziona tutto" nelle multiple | ✓ | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | Rispettano `maxOptions` e i limiti dei gruppi, diversamente dall'originale; c'è anche `Ctrl`+`A` |
-| `iconBase`, `tickIcon`, `showTick` | Icona di spunta, anche nelle singole | ✓ (`icon`, `wb-check`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Spunta come SVG del tema, icona sostituibile |
-| `template.caret` | Freccia del bottone | | Fatto ([styles.test.js](../tests/unit/styles.test.js)) | SVG del tema, sostituibile da `$dropdown-caret-icon` |
-| `maxOptions` | Massimo di option scelte, anche per gruppo (`data-max-options` su `optgroup`) | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
-| `mobile` | Usa il menu nativo del dispositivo | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Solo sui dispositivi touch (`pointer: coarse`) |
-| `selectOnTab` | Tab sceglie l'option evidenziata | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `dropdownAlignRight` | Allineamento a destra, o `auto` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `windowPadding` | Margini della finestra da non coprire (navbar fissa) | ✓ (`[66, 0, 0, 0]`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `virtualScroll` | Rendering virtuale oltre N option (default 600) | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) | |
-| `display` | Modo di visualizzazione del menu (static/dynamic di Popper) | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Popper 2 con strategia `fixed` e top layer (Popover API); `'static'` senza Popper |
-| `sanitize`, `sanitizeFn`, `whiteList` | Pulizia dell'HTML delle option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | `whiteList` si chiama `allowList`, come in Bootstrap 5; le tre opzioni si impostano solo da JavaScript |
+| `noneSelectedText` | Button text with no selection | ✓ (`data-none-selected-text`) | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `noneResultsText` | No-results message, with `{0}` = searched text | ✓ | Done ([search.spec.js](../tests/browser/search.spec.js)) | Also accepts `{query}`; the searched text is always inserted as text |
+| `countSelectedText` | "N items selected" text (function of chosen count and total) | | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `maxOptionsText` | Limit-reached messages, total and per group | | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `selectAllText`, `deselectAllText` | Action texts | ✓ | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `doneButton`, `doneButtonText` | Close button at the bottom of the menu | | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `multipleSeparator` | Separator of the values on the button (default `, `) | | Done ([dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js)) | |
+| `styleBase`, `style` | Button classes | ✓ (`btn-select`) | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Theme `super-select-*` classes instead of `styleBase`; `style` adds classes |
+| `size` | Menu height: `auto`, number of visible options, `false` | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | The field size is `fieldSize`; with `false` the menu still stays inside the window |
+| `title` | Button text instead of the placeholder | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Also the `title` attribute of the select |
+| `selectedTextFormat` | `values`, `static`, `count`, `count > N` | | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `width` | `auto`, `fit`, CSS value, `false` | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `container` | Element to append the menu to | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Like the `container` option of Tick Tock Picker |
+| `hideDisabled` | Hides disabled options | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `showSubtext` | Shows the `data-subtext` on the button too | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `showIcon` | Shows `data-icon` | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `showContent` | Uses `data-content` on the button too | ✓ | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `dropupAuto` | Opens upward if there is no room below | ✓ | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `header` | Menu header with a close button | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `liveSearch` | Search field in the menu | ✓ (`data-live-search`) | Done ([search.spec.js](../tests/browser/search.spec.js)) | Searches the text (or the HTML without tags), the subtext and the tokens, not the group label, like the original; results announced with `aria-live` |
+| `liveSearchPlaceholder` | Placeholder of the search field | | Done ([search.spec.js](../tests/browser/search.spec.js)) | |
+| `liveSearchNormalize` | Accent-insensitive search | | Done ([search.spec.js](../tests/browser/search.spec.js)) | On by default (decision of 2026-11-20) |
+| `liveSearchStyle` | `contains` or `startsWith` | | Done ([search.spec.js](../tests/browser/search.spec.js)) | With `startsWith` each keyword of `data-tokens` counts on its own; in the original only the start of the whole attribute counts |
+| `actionsBox` | "Select all" and "Deselect all" in multiple dropdowns | ✓ | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) | They respect `maxOptions` and the group limits, unlike the original; there is also `Ctrl`+`A` |
+| `iconBase`, `tickIcon`, `showTick` | Check mark icon, in single dropdowns too | ✓ (`icon`, `wb-check`) | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Check mark as a theme SVG, replaceable icon |
+| `template.caret` | Button arrow | | Done ([styles.test.js](../tests/unit/styles.test.js)) | Theme SVG, replaceable via `$dropdown-caret-icon` |
+| `maxOptions` | Maximum number of chosen options, also per group (`data-max-options` on `optgroup`) | | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `mobile` | Uses the device's native menu | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Only on touch devices (`pointer: coarse`) |
+| `selectOnTab` | Tab chooses the highlighted option | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `dropdownAlignRight` | Right alignment, or `auto` | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `windowPadding` | Window margins not to cover (fixed navbar) | ✓ (`[66, 0, 0, 0]`) | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `virtualScroll` | Virtual rendering beyond N options (default 600) | | Done ([search.spec.js](../tests/browser/search.spec.js)) | |
+| `display` | Menu display mode (Popper static/dynamic) | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | Popper 2 with the `fixed` strategy and top layer (Popover API); `'static'` without Popper |
+| `sanitize`, `sanitizeFn`, `whiteList` | Sanitizing the HTML of the options | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | `whiteList` is called `allowList`, as in Bootstrap 5; the three options can only be set from JavaScript |
 
-### Attributi delle option e dei gruppi
+### Option and group attributes
 
-| Attributo originale | Comportamento | Manager | Stato |
+| Original attribute | Behavior | Manager | Status |
 | --- | --- | --- | --- |
-| `data-content` | HTML dell'option, nel menu e sul bottone | ✓ (`addHtmlOption()`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `data-subtext` | Testo secondario accanto all'option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `data-icon` | Icona prima del testo | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `data-tokens` | Parole chiave aggiuntive per la ricerca | | Fatto ([search.spec.js](../tests/browser/search.spec.js)) |
-| `data-divider` | Separatore tra le option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `title` | Testo dell'option mostrato sul bottone | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `class`, `style` | Stile della singola option | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `disabled` (option e `optgroup`) | Option e gruppi non selezionabili | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `optgroup` `label` | Intestazione del gruppo | ✓ (`addOptionGroup()`) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `optgroup` `data-max-options` | Limite per gruppo | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) |
-| `optgroup` `data-subtext`, `data-icon` | Testo e icona del gruppo | | Fatto ([dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js)) |
-| Attributi `data-*` della select | Ogni opzione si può impostare dall'HTML | ✓ | Fatto ([identity.spec.js](../tests/browser/identity.spec.js), [dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `data-content` | HTML of the option, in the menu and on the button | ✓ (`addHtmlOption()`) | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `data-subtext` | Secondary text next to the option | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `data-icon` | Icon before the text | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `data-tokens` | Additional keywords for the search | | Done ([search.spec.js](../tests/browser/search.spec.js)) |
+| `data-divider` | Divider between options | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `title` | Option text shown on the button | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `class`, `style` | Style of a single option | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `disabled` (option and `optgroup`) | Non-selectable options and groups | ✓ | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `optgroup` `label` | Group header | ✓ (`addOptionGroup()`) | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `optgroup` `data-max-options` | Per-group limit | | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) |
+| `optgroup` `data-subtext`, `data-icon` | Group text and icon | | Done ([dropdown-dom.test.js](../tests/unit/dropdown-dom.test.js)) |
+| `data-*` attributes of the select | Every option can be set from HTML | ✓ | Done ([identity.spec.js](../tests/browser/identity.spec.js), [dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 
-### Metodi
+### Methods
 
-| Metodo originale | Comportamento | Manager | Stato | Note |
+| Original method | Behavior | Manager | Status | Notes |
 | --- | --- | --- | --- | --- |
-| `val()` / `val(valore)` | Legge o imposta il valore (anche array) | ✓ (`FormManager`, script di pagina) | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | Lancia anche `input` e `change` nativi; l'originale solo `changed` |
-| `selectAll()`, `deselectAll()` | Seleziona o deseleziona le option visibili | ✓ | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
-| `render()` | Ridisegna il bottone dopo modifiche alla select | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `refresh()` | Rilegge option e stato della select | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | Non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione c'è `update()` |
-| `setStyle(classi, add/remove)` | Cambia le classi del bottone | | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | |
-| `mobile()` | Passa al menu nativo | | Fatto ([dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js)) | Come l'opzione `mobile`: solo sui dispositivi touch (`pointer: coarse`) |
-| `toggle()` | Apre o chiude il menu | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
-| `show()`, `hide()` | Nell'originale mostrano e nascondono **l'intero campo** | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | In Super Select `show()`/`hide()` aprono e chiudono il **menu**; per nascondere il campo si usa il CSS |
-| `destroy()` | Rimuove il componente e ripristina la select | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) | `dispose()` |
+| `val()` / `val(value)` | Reads or sets the value (also an array) | ✓ (`FormManager`, page scripts) | Done ([forms.spec.js](../tests/browser/forms.spec.js)) | Also fires native `input` and `change`; the original only `changed` |
+| `selectAll()`, `deselectAll()` | Selects or deselects the visible options | ✓ | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) | |
+| `render()` | Redraws the button after changes to the select | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `refresh()` | Re-reads the options and state of the select | ✓ | Done ([forms.spec.js](../tests/browser/forms.spec.js)) | Does not re-read the `data-super-select-*` attributes: to change the configuration there is `update()` |
+| `setStyle(classes, add/remove)` | Changes the button classes | | Done ([forms.spec.js](../tests/browser/forms.spec.js)) | |
+| `mobile()` | Switches to the native menu | | Done ([dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js)) | Like the `mobile` option: only on touch devices (`pointer: coarse`) |
+| `toggle()` | Opens or closes the menu | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | |
+| `show()`, `hide()` | In the original they show and hide **the whole field** | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) | In Super Select `show()`/`hide()` open and close the **menu**; to hide the field, use CSS |
+| `destroy()` | Removes the component and restores the select | ✓ | Done ([forms.spec.js](../tests/browser/forms.spec.js)) | `dispose()` |
 
-### Eventi
+### Events
 
-| Evento originale | Quando | Manager | Stato |
+| Original event | When | Manager | Status |
 | --- | --- | --- | --- |
-| `show`, `shown` | Apertura del menu, prima e dopo (con `relatedTarget`) | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `hide`, `hidden` | Chiusura del menu, prima e dopo | ✓ (`hidden.bs.select` in un filtro di Presence) | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `loaded` | Fine dell'inizializzazione | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `rendered` | Dopo `render()` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `refreshed` | Dopo `refresh()` | | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) |
-| `changed` | Cambio di selezione, con `clickedIndex`, `isSelected`, `previousValue` | | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| `maxReached`, `maxReachedGrp` | Limite raggiunto, totale o per gruppo | | Fatto ([multiple.spec.js](../tests/browser/multiple.spec.js)) |
-| `change` nativo | Sulla select a ogni modifica | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `show`, `shown` | Menu opening, before and after (with `relatedTarget`) | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `hide`, `hidden` | Menu closing, before and after | ✓ (`hidden.bs.select` in a Presence filter) | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `loaded` | End of initialization | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `rendered` | After `render()` | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `refreshed` | After `refresh()` | | Done ([forms.spec.js](../tests/browser/forms.spec.js)) |
+| `changed` | Selection change, with `clickedIndex`, `isSelected`, `previousValue` | | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| `maxReached`, `maxReachedGrp` | Limit reached, total or per group | | Done ([multiple.spec.js](../tests/browser/multiple.spec.js)) |
+| Native `change` | On the select at every change | ✓ | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
 
-### Interazione
+### Interaction
 
-| Comportamento | Manager | Stato |
+| Behavior | Manager | Status |
 | --- | --- | --- |
-| Tastiera: frecce, Home/Fine, PagSu/PagGiù, Invio, Spazio, Esc, Tab, ricerca digitando | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| Clic fuori chiude; il focus torna al bottone | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| Select dentro modali, slide panel e tabelle con `overflow` senza essere tagliata | ✓ | Fatto ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| Riattivazione sul contenuto caricato dopo (refresh di parti della pagina) | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) |
-| Campo disabilitato e option disabilitate | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js), [dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
-| Validazione dei form (`required`, classi di errore del campo) | ✓ | Fatto ([forms.spec.js](../tests/browser/forms.spec.js)) |
-| Taglie `sm` e `lg` | ✓ | Fatto ([styles.spec.js](../tests/browser/styles.spec.js)) |
+| Keyboard: arrows, Home/End, PageUp/PageDown, Enter, Space, Esc, Tab, type-to-search | ✓ | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| Clicking outside closes; focus returns to the button | ✓ | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| Select inside modals, slide panels and tables with `overflow` without being clipped | ✓ | Done ([dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| Reactivation on content loaded later (refresh of parts of the page) | ✓ | Done ([forms.spec.js](../tests/browser/forms.spec.js)) |
+| Disabled field and disabled options | ✓ | Done ([forms.spec.js](../tests/browser/forms.spec.js), [dropdown.spec.js](../tests/browser/dropdown.spec.js)) |
+| Form validation (`required`, field error classes) | ✓ | Done ([forms.spec.js](../tests/browser/forms.spec.js)) |
+| `sm` and `lg` sizes | ✓ | Done ([styles.spec.js](../tests/browser/styles.spec.js)) |
 
-## 2. Ricerca remota (select2 4.0.13)
+## 2. Remote search (select2 4.0.13)
 
-Con #7. I test sono [remote.test.js](../tests/unit/remote.test.js) (motore delle richieste),
-[remote-dom.test.js](../tests/unit/remote-dom.test.js) (logica senza layout) e
-[remote.spec.js](../tests/browser/remote.spec.js) (Chromium, Firefox e WebKit). Il
-comportamento è nel [contratto di interazione](interaction-contract.md#ricerca-remota-remote-7).
+With #7. The tests are [remote.test.js](../tests/unit/remote.test.js) (request engine),
+[remote-dom.test.js](../tests/unit/remote-dom.test.js) (logic without layout) and
+[remote.spec.js](../tests/browser/remote.spec.js) (Chromium, Firefox and WebKit). The
+behavior is in the [interaction contract](interaction-contract.md#remote-search-remote-7).
 
-### Opzioni
+### Options
 
-| Opzione originale | Comportamento | Manager | Stato | Note |
+| Original option | Behavior | Manager | Status | Notes |
 | --- | --- | --- | --- | --- |
-| `ajax.url` | URL (o funzione) della ricerca | ✓ | Fatto | `remote.url`; anche `wildcard` di Bloodhound |
-| `ajax.delay` | Attesa dopo la digitazione | ✓ (300 ms) | Fatto | `remote.delay`; con `remote.rateLimitBy: 'throttle'` al massimo una richiesta ogni `delay` |
-| `ajax.data` | Parametri della richiesta (default `term`, `q`, `_type`, `page`) | ✓ (`term`) | Fatto | `term` è sempre presente, anche vuoto all'apertura |
-| `ajax.processResults` | Adatta la risposta a `[{id, text}]`, con `pagination.more` | ✓ | Fatto | Senza, si accetta anche un elenco: il formato del Manager funziona senza adattatore |
-| `ajax.cache`, `ajax.dataType`, `ajax.transport` | Cache, formato, trasporto personalizzato | ✓ (`cache`, `json`) | Fatto | `fetch` con `AbortController`; `cache` tiene i risultati in memoria per istanza (in jQuery era la cache HTTP); solo JSON, senza `dataType`; `transport(request, success, failure)` riceve la richiesta già pronta |
-| Header e credenziali | `X-Requested-With` di jQuery, header aggiuntivi | ✓ | Fatto | `remote.headers`, `remote.credentials` (`same-origin`), `remote.method`; `X-Requested-With: XMLHttpRequest` aggiunto alla stessa origine, come jQuery |
-| Paginazione | Caricamento della pagina successiva scorrendo i risultati | | Fatto | Il messaggio `loadingMore` sta sotto il listbox, non è un'option |
-| `minimumInputLength`, `maximumInputLength` | Lunghezza minima e massima del testo cercato | ✓ (minima) | Fatto | |
-| `minimumResultsForSearch` | Nasconde la ricerca sotto N risultati | | Fatto | Nella tendina con `liveSearch`; nella ricerca remota il campo serve sempre |
-| `maximumSelectionLength` | Massimo di valori nelle multiple | | Fatto | Si usa `maxOptions` di bootstrap-select, con il suo messaggio; i risultati restano visibili per poter togliere una scelta |
-| `placeholder`, `allowClear` | Placeholder e pulsante per svuotare | ✓ | Fatto | Il segnaposto è `title` di bootstrap-select; `allowClear` anche nella tendina |
-| `templateResult`, `templateSelection` | Rendering di risultati e selezione, anche HTML | ✓ (`html` nei risultati) | Fatto | HTML sempre passato dal sanitizer; anche nella tendina |
-| `escapeMarkup` | Escape del markup | ✓ (disattivato oggi) | Non serve | Sostituito dal sanitizer: il testo è sempre testo, l'HTML (`html` dei risultati, template) è sempre ripulito |
-| `matcher`, `sorter` | Filtro e ordinamento dei dati locali | | Fatto | `matcher(params, data)` restituisce un valore vero o falso, chiamato per ogni option (non per i gruppi) |
-| `data` | Dati iniziali da JS (`id`, `text`, `selected`, `disabled`, `children`) | ✓ (`data-data`) | Fatto | `data-super-select-data`; anche nella tendina |
-| `tags`, `createTag`, `insertTag`, `tokenSeparators`, `tokenizer` | Valori creati dall'utente | | Fatto | Nella modalità tag (#8), dove le scelte sono chip: `tags.createTag`, `tags.insertTag` (posizione tra i tag), `tags.tokenSeparators`, `tags.tokenizer(testo, separatori)` per il testo incollato |
-| `closeOnSelect`, `selectOnClose`, `scrollAfterSelect` | Comportamento dopo la scelta | | Fatto | Anche nella tendina; `closeOnSelect` di default segue l'originale della modalità |
-| `dropdownParent` | Contenitore del menu (modali) | ✓ | Fatto | Coincide con `container`; il top layer lo rende di rado necessario |
-| `dropdownAutoWidth`, `width` | Larghezza del menu e del campo | ✓ (`width: 100%`) | Fatto | `width` di bootstrap-select; il menu remoto è largo come il campo, con `dropdownAutoWidth` segue i risultati |
-| `language` | Testi: errore, testo troppo corto o lungo, caricamento, nessun risultato, ricerca, limite | ✓ | Fatto | Dizionari italiano e inglese inclusi, testi sostituibili con `labels`, come Tick Tock Picker |
-| `dir`, `disabled`, `multiple`, `theme`, `debug` | Direzione, stato, tema | | Fatto | Dalla `<select>` (`dir`, `disabled`, `multiple`) e dal tema di Super Select, con la vista della tendina; `debug` non serve |
+| `ajax.url` | Search URL (or function) | ✓ | Done | `remote.url`; also Bloodhound's `wildcard` |
+| `ajax.delay` | Wait after typing | ✓ (300 ms) | Done | `remote.delay`; with `remote.rateLimitBy: 'throttle'` at most one request every `delay` |
+| `ajax.data` | Request parameters (default `term`, `q`, `_type`, `page`) | ✓ (`term`) | Done | `term` is always present, empty on opening too |
+| `ajax.processResults` | Adapts the response to `[{id, text}]`, with `pagination.more` | ✓ | Done | Without it, a plain list is also accepted: the Manager's format works without an adapter |
+| `ajax.cache`, `ajax.dataType`, `ajax.transport` | Cache, format, custom transport | ✓ (`cache`, `json`) | Done | `fetch` with `AbortController`; `cache` keeps results in memory per instance (in jQuery it was the HTTP cache); JSON only, without `dataType`; `transport(request, success, failure)` receives the request already built |
+| Headers and credentials | jQuery's `X-Requested-With`, additional headers | ✓ | Done | `remote.headers`, `remote.credentials` (`same-origin`), `remote.method`; `X-Requested-With: XMLHttpRequest` added for the same origin, like jQuery |
+| Pagination | Loading the next page while scrolling the results | | Done | The `loadingMore` message sits below the listbox, it is not an option |
+| `minimumInputLength`, `maximumInputLength` | Minimum and maximum length of the searched text | ✓ (minimum) | Done | |
+| `minimumResultsForSearch` | Hides the search below N results | | Done | In the dropdown with `liveSearch`; in remote search the field is always needed |
+| `maximumSelectionLength` | Maximum number of values in multiple selects | | Done | bootstrap-select's `maxOptions` is used, with its message; results stay visible so a choice can be removed |
+| `placeholder`, `allowClear` | Placeholder and button to clear | ✓ | Done | The placeholder is bootstrap-select's `title`; `allowClear` in the dropdown too |
+| `templateResult`, `templateSelection` | Rendering of results and selection, HTML included | ✓ (`html` in the results) | Done | HTML always passed through the sanitizer; in the dropdown too |
+| `escapeMarkup` | Markup escaping | ✓ (disabled today) | Not needed | Replaced by the sanitizer: text is always text, HTML (`html` of the results, templates) is always sanitized |
+| `matcher`, `sorter` | Filtering and sorting of local data | | Done | `matcher(params, data)` returns a truthy or falsy value, called for each option (not for groups) |
+| `data` | Initial data from JS (`id`, `text`, `selected`, `disabled`, `children`) | ✓ (`data-data`) | Done | `data-super-select-data`; in the dropdown too |
+| `tags`, `createTag`, `insertTag`, `tokenSeparators`, `tokenizer` | User-created values | | Done | In the tags mode (#8), where choices are chips: `tags.createTag`, `tags.insertTag` (position among the tags), `tags.tokenSeparators`, `tags.tokenizer(text, separators)` for pasted text |
+| `closeOnSelect`, `selectOnClose`, `scrollAfterSelect` | Behavior after a choice | | Done | In the dropdown too; `closeOnSelect` defaults to the original of the mode |
+| `dropdownParent` | Menu container (modals) | ✓ | Done | Same as `container`; the top layer makes it rarely necessary |
+| `dropdownAutoWidth`, `width` | Width of the menu and of the field | ✓ (`width: 100%`) | Done | bootstrap-select's `width`; the remote menu is as wide as the field, with `dropdownAutoWidth` it follows the results |
+| `language` | Texts: error, text too short or too long, loading, no results, searching, limit | ✓ | Done | Italian and English dictionaries included, texts replaceable with `labels`, like Tick Tock Picker |
+| `dir`, `disabled`, `multiple`, `theme`, `debug` | Direction, state, theme | | Done | From the `<select>` (`dir`, `disabled`, `multiple`) and from the Super Select theme, with the dropdown view; `debug` is not needed |
 
-### Metodi ed eventi
+### Methods and events
 
-| Originale | Comportamento | Manager | Stato |
+| Original | Behavior | Manager | Status |
 | --- | --- | --- | --- |
-| `open`, `close`, `destroy` | Apertura, chiusura, distruzione | | Fatto (`show`, `hide`, `dispose`) |
-| `data` | Oggetti selezionati (`id`, `text` e dati aggiuntivi) | ✓ (`shopping-bag.js`) | Fatto (`data()`) |
-| Nuove option da script (`new Option(...)` + `change`) | Aggiunta di valori dall'esterno | | Fatto (`change` o `render()`) |
-| `opening`, `open`, `closing`, `close` | Apertura e chiusura, prima e dopo | | Fatto (`show`, `shown`, `hide`, `hidden`) |
-| `selecting`, `select`, `unselecting`, `unselect` | Scelta e rimozione, prima (annullabile) e dopo | | Fatto (`select`, `selected`, `unselect`, `unselected`) |
-| `clearing`, `clear` | Svuotamento, prima e dopo | | Fatto (`clear`, `cleared`) |
-| Richieste | Inizio, risposta, annullamento, errore | | Fatto (`request` annullabile, `response`, `requestAbort`, `requestError`); select2 non ha questi eventi |
+| `open`, `close`, `destroy` | Opening, closing, destruction | | Done (`show`, `hide`, `dispose`) |
+| `data` | Selected objects (`id`, `text` and additional data) | ✓ (`shopping-bag.js`) | Done (`data()`) |
+| New options from scripts (`new Option(...)` + `change`) | Adding values from outside | | Done (`change` or `render()`) |
+| `opening`, `open`, `closing`, `close` | Opening and closing, before and after | | Done (`show`, `shown`, `hide`, `hidden`) |
+| `selecting`, `select`, `unselecting`, `unselect` | Choice and removal, before (cancelable) and after | | Done (`select`, `selected`, `unselect`, `unselected`) |
+| `clearing`, `clear` | Clearing, before and after | | Done (`clear`, `cleared`) |
+| Requests | Start, response, abort, error | | Done (cancelable `request`, `response`, `requestAbort`, `requestError`); select2 does not have these events |
 
-## 3. Tag (bootstrap-tagsinput 0.7.1)
+## 3. Tags (bootstrap-tagsinput 0.7.1)
 
-Con #8. Le opzioni stanno nel gruppo `tags`. I test sono [tags.test.js](../tests/unit/tags.test.js)
-(logica pura), [tags-dom.test.js](../tests/unit/tags-dom.test.js) (senza layout) e
-[tags.spec.js](../tests/browser/tags.spec.js) (Chromium, Firefox e WebKit). Il comportamento è
-nel [contratto di interazione](interaction-contract.md#tag-tags-8).
+With #8. The options are in the `tags` group. The tests are [tags.test.js](../tests/unit/tags.test.js)
+(pure logic), [tags-dom.test.js](../tests/unit/tags-dom.test.js) (without layout) and
+[tags.spec.js](../tests/browser/tags.spec.js) (Chromium, Firefox and WebKit). The behavior is
+in the [interaction contract](interaction-contract.md#tags-tags-8).
 
-| Originale | Comportamento | Manager | Stato | Note |
+| Original | Behavior | Manager | Status | Notes |
 | --- | --- | --- | --- | --- |
-| `tagClass` | Classi del tag (anche funzione dell'elemento) | ✓ (badge con taglia e colore) | Fatto | |
-| `itemValue`, `itemText`, `itemTitle` | Tag come oggetti: valore, testo, titolo | ✓ (con suggerimenti) | Fatto | Nomi di campo o funzioni; senza, un oggetto dà `value` o `id` e `text` o `label` (l'originale solleva un errore) |
-| `freeInput` | Tag liberi oppure solo dai suggerimenti | ✓ | Fatto | Con gli oggetti il testo libero richiede `createTag`, come l'originale li vieta; i suggerimenti arrivano con #9 |
-| `addOnBlur` | Aggiunge il testo quando il campo perde il focus | | Fatto | |
-| `maxTags`, `maxChars` | Numero massimo di tag e di caratteri per tag | ✓ (`maxTags`) | Fatto | Il limite è annunciato ed emette `maxReached` |
-| `confirmKeys` | Tasti che confermano il tag | ✓ (Invio, virgola, spazio) | Fatto | Con `KeyboardEvent.key` (`['Enter', ',']` di default); Invio non invia il form |
-| `delimiter`, `delimiterRegex` | Separatore del valore inviato | ✓ (virgola) | Fatto | Il valore è unito con `delimiter`; `delimiterRegex` anche come testo nell'HTML |
-| `cancelConfirmKeysOnEmpty` | I tasti di conferma non agiscono a campo vuoto | ✓ | Fatto | |
-| `onTagExists` | Reazione a un tag già presente (evidenziazione) | | Fatto | Di default un'evidenziazione di 1 s, senza movimento con `prefers-reduced-motion`, e un annuncio |
-| `trimValue` | Toglie gli spazi | ✓ | Fatto | |
-| `allowDuplicates` | Tag ripetuti | ✓ | Fatto | |
-| `typeahead`, `typeaheadjs` | Suggerimenti durante la digitazione | ✓ | Fatto | L'opzione `autocomplete` sui tag (#9): un suggerimento diventa un tag; con `freeInput: false` solo dai suggerimenti |
-| Su `<select multiple>` | I tag diventano le option selezionate | | Fatto | Tag iniziali dalle option scelte (l'originale le sceglie tutte); togliere un tag deseleziona la sua option, e rimuove quelle create per i tag |
-| `add`, `remove`, `removeAll`, `refresh`, `items`, `focus`, `input`, `destroy` | Metodi | ✓ (`add`, `remove`) | Fatto | `destroy` è `dispose()`; `refresh()` rilegge anche il valore dell'elemento |
-| `beforeItemAdd`, `itemAdded`, `beforeItemRemove`, `itemRemoved`, `itemAddedOnInit` | Eventi; i `before*` sono annullabili | | Fatto | `tagAdd` (annullabile) e `tagAdded`, `tagRemove` (annullabile) e `tagRemoved`; `itemAddedOnInit` è `tagAdded` con `initial: true` |
-| Valori iniziali | Tag presenti al caricamento | ✓ (`data-tagsvalues`) | Fatto | Dal valore dell'elemento o da `tags.items` (valori o oggetti); il reset del form li ripristina |
-| Tag in blocco | Un tag per riga (`setBlockTags` nel Manager) | ✓ | Fatto | `tags.block` |
+| `tagClass` | Tag classes (also a function of the item) | ✓ (badge with size and color) | Done | |
+| `itemValue`, `itemText`, `itemTitle` | Tags as objects: value, text, title | ✓ (with suggestions) | Done | Field names or functions; without them, an object gives `value` or `id` and `text` or `label` (the original throws an error) |
+| `freeInput` | Free tags or only from suggestions | ✓ | Done | With objects, free text requires `createTag`, just as the original forbids it; suggestions come with #9 |
+| `addOnBlur` | Adds the text when the field loses focus | | Done | |
+| `maxTags`, `maxChars` | Maximum number of tags and of characters per tag | ✓ (`maxTags`) | Done | The limit is announced and emits `maxReached` |
+| `confirmKeys` | Keys that confirm the tag | ✓ (Enter, comma, space) | Done | With `KeyboardEvent.key` (`['Enter', ',']` by default); Enter does not submit the form |
+| `delimiter`, `delimiterRegex` | Separator of the submitted value | ✓ (comma) | Done | The value is joined with `delimiter`; `delimiterRegex` also as text in the HTML |
+| `cancelConfirmKeysOnEmpty` | Confirm keys do nothing on an empty field | ✓ | Done | |
+| `onTagExists` | Reaction to a tag already present (highlight) | | Done | By default a 1 s highlight, without motion under `prefers-reduced-motion`, and an announcement |
+| `trimValue` | Trims spaces | ✓ | Done | |
+| `allowDuplicates` | Repeated tags | ✓ | Done | |
+| `typeahead`, `typeaheadjs` | Suggestions while typing | ✓ | Done | The `autocomplete` option on tags (#9): a suggestion becomes a tag; with `freeInput: false` only from suggestions |
+| On `<select multiple>` | Tags become the selected options | | Done | Initial tags from the chosen options (the original chooses them all); removing a tag deselects its option, and removes those created for tags |
+| `add`, `remove`, `removeAll`, `refresh`, `items`, `focus`, `input`, `destroy` | Methods | ✓ (`add`, `remove`) | Done | `destroy` is `dispose()`; `refresh()` also re-reads the element's value |
+| `beforeItemAdd`, `itemAdded`, `beforeItemRemove`, `itemRemoved`, `itemAddedOnInit` | Events; the `before*` ones are cancelable | | Done | `tagAdd` (cancelable) and `tagAdded`, `tagRemove` (cancelable) and `tagRemoved`; `itemAddedOnInit` is `tagAdded` with `initial: true` |
+| Initial values | Tags present on load | ✓ (`data-tagsvalues`) | Done | From the element's value or from `tags.items` (values or objects); form reset restores them |
+| Block tags | One tag per line (`setBlockTags` in the Manager) | ✓ | Done | `tags.block` |
 
-## 4. Autocompletamento (typeahead.js 0.11.1 e Bloodhound)
+## 4. Autocomplete (typeahead.js 0.11.1 and Bloodhound)
 
-Con #9. Le opzioni stanno nel gruppo `autocomplete`: quelle di typeahead e, per ogni
-dataset, quelle di Bloodhound. I test sono [autocomplete.test.js](../tests/unit/autocomplete.test.js)
-(motore e opzioni), [autocomplete-dom.test.js](../tests/unit/autocomplete-dom.test.js) (senza
-layout) e [autocomplete.spec.js](../tests/browser/autocomplete.spec.js) (Chromium, Firefox e
-WebKit). Il comportamento è nel [contratto di interazione](interaction-contract.md#autocompletamento-autocomplete-9).
+With #9. The options are in the `autocomplete` group: those of typeahead and, for each
+dataset, those of Bloodhound. The tests are [autocomplete.test.js](../tests/unit/autocomplete.test.js)
+(engine and options), [autocomplete-dom.test.js](../tests/unit/autocomplete-dom.test.js) (without
+layout) and [autocomplete.spec.js](../tests/browser/autocomplete.spec.js) (Chromium, Firefox and
+WebKit). The behavior is in the [interaction contract](interaction-contract.md#autocomplete-autocomplete-9).
 
-| Originale | Comportamento | Manager | Stato | Note |
+| Original | Behavior | Manager | Status | Notes |
 | --- | --- | --- | --- | --- |
-| `minLength` | Caratteri minimi prima dei suggerimenti | ✓ | Fatto | |
-| `highlight` | Evidenzia nel suggerimento il testo cercato | ✓ | Fatto | Con nodi di testo, mai HTML; anche senza accenti |
-| `hint` | Completamento in grigio nel campo | ✓ | Fatto | Accettato con `Tab` o con la freccia verso la fine; evento `autocomplete` |
-| `classNames` | Classi dei pezzi del menu | | Fatto | Le classi restano `super-select-*`; `classNames` aggiunge classi, non le sostituisce |
-| Più dataset | Gruppi di suggerimenti da sorgenti diverse, con `name` | | Fatto | `autocomplete.datasets`; ogni dataset è un gruppo del listbox |
-| `source`, `async` | Sorgente sincrona o asincrona | ✓ | Fatto | `source` è un elenco o una funzione `(query, sync, async)` |
-| `limit` | Numero massimo di suggerimenti | ✓ (`Infinity` nei tag) | Fatto | Un numero intero positivo |
-| `display` / `displayKey` | Testo mostrato e inserito | ✓ | Fatto | Solo `display`; senza, un oggetto dà `value`, `text` o `label`, e un `{ label, value }` mostra `label` |
-| `templates`: `notFound`, `pending`, `header`, `footer`, `suggestion` | Contenuti del menu | | Fatto | Testo, HTML ripulito o un nodo |
-| `val`, `open`, `close`, `destroy` | Metodi | | Fatto | `val`, `show`, `hide`, `dispose` |
-| `active`, `idle`, `open`, `close`, `change`, `render`, `select`, `autocomplete`, `cursorchange`, `asyncrequest`, `asynccancel`, `asyncreceive` | Eventi | ✓ (`select`, come `autocompleteselect` di jQuery UI) | Fatto | `focus` e `blur` nativi; `show`/`shown`/`hide`/`hidden`; `change` nativo; `rendered`; `select` (annullabile) e `selected`; `autocomplete`; `highlight`; `request`, `requestAbort`, `response` |
-| Bloodhound `remote`: `url`, `wildcard`, `prepare`, `rateLimitBy`, `rateLimitWait`, `transform`, `transport` | Ricerca remota con attesa (debounce o throttle) | ✓ (testo concatenato all'URL, `transform`) | Fatto | Stesso motore della ricerca remota; `delay` al posto di `rateLimitWait` (default 0); senza `wildcard` né `prepare` il testo va in `term` e `q` |
-| Bloodhound `local`, `prefetch` (con `cache`, `ttl`, `thumbprint`) | Dati locali o scaricati una volta e conservati | | Fatto | localStorage letto e scritto in un `try/catch` |
-| Bloodhound `datumTokenizer`, `queryTokenizer`, `identify`, `sufficient`, `sorter` | Indicizzazione e ordinamento | | Fatto | Tokenizer `'whitespace'`, `'nonword'`, `{ type, keys }` o funzioni; confronto anche senza accenti |
-| "Selezione obbligata" (`forceSelection` di `AutocompleteField`) | Il testo non scelto dai suggerimenti si svuota | ✓ | Fatto | All'uscita dal campo, con `input` e `change` |
+| `minLength` | Minimum characters before suggestions | ✓ | Done | |
+| `highlight` | Highlights the searched text in the suggestion | ✓ | Done | With text nodes, never HTML; accent-insensitive too |
+| `hint` | Grayed-out completion in the field | ✓ | Done | Accepted with `Tab` or with the arrow toward the end; `autocomplete` event |
+| `classNames` | Classes of the menu parts | | Done | Classes stay `super-select-*`; `classNames` adds classes, it does not replace them |
+| Multiple datasets | Groups of suggestions from different sources, with `name` | | Done | `autocomplete.datasets`; each dataset is a group of the listbox |
+| `source`, `async` | Synchronous or asynchronous source | ✓ | Done | `source` is a list or a `(query, sync, async)` function |
+| `limit` | Maximum number of suggestions | ✓ (`Infinity` in tags) | Done | A positive integer |
+| `display` / `displayKey` | Text shown and inserted | ✓ | Done | Only `display`; without it, an object gives `value`, `text` or `label`, and a `{ label, value }` shows `label` |
+| `templates`: `notFound`, `pending`, `header`, `footer`, `suggestion` | Menu contents | | Done | Text, sanitized HTML or a node |
+| `val`, `open`, `close`, `destroy` | Methods | | Done | `val`, `show`, `hide`, `dispose` |
+| `active`, `idle`, `open`, `close`, `change`, `render`, `select`, `autocomplete`, `cursorchange`, `asyncrequest`, `asynccancel`, `asyncreceive` | Events | ✓ (`select`, like jQuery UI's `autocompleteselect`) | Done | Native `focus` and `blur`; `show`/`shown`/`hide`/`hidden`; native `change`; `rendered`; `select` (cancelable) and `selected`; `autocomplete`; `highlight`; `request`, `requestAbort`, `response` |
+| Bloodhound `remote`: `url`, `wildcard`, `prepare`, `rateLimitBy`, `rateLimitWait`, `transform`, `transport` | Remote search with a wait (debounce or throttle) | ✓ (text appended to the URL, `transform`) | Done | Same engine as remote search; `delay` instead of `rateLimitWait` (default 0); without `wildcard` or `prepare` the text goes in `term` and `q` |
+| Bloodhound `local`, `prefetch` (with `cache`, `ttl`, `thumbprint`) | Local data or data downloaded once and stored | | Done | localStorage read and written in a `try/catch` |
+| Bloodhound `datumTokenizer`, `queryTokenizer`, `identify`, `sufficient`, `sorter` | Indexing and sorting | | Done | Tokenizers `'whitespace'`, `'nonword'`, `{ type, keys }` or functions; accent-insensitive matching too |
+| "Forced selection" (`forceSelection` of `AutocompleteField`) | Text not chosen from the suggestions is cleared | ✓ | Done | On leaving the field, with `input` and `change` |
 
-## 5. Comune a tutte le modalità
+## 5. Common to all modes
 
-| Requisito | Manager | Stato |
+| Requirement | Manager | Status |
 | --- | --- | --- |
-| Valore sempre nell'elemento nativo, `input` e `change` nativi, invio, `FormData`, reset | ✓ | Fatto: tendina ([forms.spec.js](../tests/browser/forms.spec.js)), ricerca remota ([remote.spec.js](../tests/browser/remote.spec.js)), tag ([tags.spec.js](../tests/browser/tags.spec.js)), autocompletamento ([autocomplete.spec.js](../tests/browser/autocomplete.spec.js), [autocomplete-dom.test.js](../tests/unit/autocomplete-dom.test.js)) |
-| Header aggiuntivi nelle richieste (`X-Requested-With: XMLHttpRequest`) | ✓ | Fatto: ricerca remota (#7), autocompletamento e suggerimenti dei tag (#9) con lo stesso motore |
-| Testi in italiano e inglese inclusi, sostituibili con l'opzione `labels` | ✓ | Fatto: ogni modalità usa i `labels` ([labels.test.js](../tests/unit/labels.test.js) e le prove di ogni modalità, in italiano) |
-| Tema chiaro e scuro, variante Bootstrap, RTL | ✓ | Fatto: axe nelle due varianti, chiaro e scuro, per ogni modalità ([accessibility.spec.js](../tests/browser/accessibility.spec.js)); entry RTL compilate ([styles.test.js](../tests/unit/styles.test.js)); frecce invertite in RTL nei tag e nell'autocompletamento |
-| Accessibilità: ARIA combobox, nomi, annunci, focus | ✓ | Fatto: combobox, nomi, annunci e focus provati per ogni modalità; axe senza violazioni |
-| Plugin jQuery `superSelect` nell'adapter facoltativo, registrato da solo quando jQuery è presente, con eventi anche per i listener jQuery; nucleo senza jQuery (modello finale della #8 di Tick Tock Picker) | ✓ | Fatto (#10): ogni metodo di ogni modalità, con i valori restituiti e il chaining, ogni evento ai gestori jQuery e nativi, gli eventi cancellabili annullati da jQuery, con jQuery 4 e 3 sui tre motori ([jquery.spec.js](../tests/browser/jquery.spec.js)); corrispondenze nella [guida di migrazione](migration.md) |
+| Value always in the native element, native `input` and `change`, submit, `FormData`, reset | ✓ | Done: dropdown ([forms.spec.js](../tests/browser/forms.spec.js)), remote search ([remote.spec.js](../tests/browser/remote.spec.js)), tags ([tags.spec.js](../tests/browser/tags.spec.js)), autocomplete ([autocomplete.spec.js](../tests/browser/autocomplete.spec.js), [autocomplete-dom.test.js](../tests/unit/autocomplete-dom.test.js)) |
+| Additional headers in requests (`X-Requested-With: XMLHttpRequest`) | ✓ | Done: remote search (#7), autocomplete and tag suggestions (#9) with the same engine |
+| Italian and English texts included, replaceable with the `labels` option | ✓ | Done: every mode uses the `labels` ([labels.test.js](../tests/unit/labels.test.js) and the tests of each mode, in Italian) |
+| Light and dark theme, Bootstrap variant, RTL | ✓ | Done: axe in both variants, light and dark, for each mode ([accessibility.spec.js](../tests/browser/accessibility.spec.js)); RTL entries compiled ([styles.test.js](../tests/unit/styles.test.js)); arrows reversed in RTL in tags and autocomplete |
+| Accessibility: ARIA combobox, names, announcements, focus | ✓ | Done: combobox, names, announcements and focus tested for each mode; axe without violations |
+| jQuery plugin `superSelect` in the optional adapter, registered automatically when jQuery is present, with events for jQuery listeners too; core without jQuery (final model of Tick Tock Picker's #8) | ✓ | Done (#10): every method of every mode, with return values and chaining, every event to jQuery and native handlers, cancelable events canceled from jQuery, with jQuery 4 and 3 on the three engines ([jquery.spec.js](../tests/browser/jquery.spec.js)); mappings in the [migration guide](migration.md) |
 
-Con la M2 ogni modalità ha la sua interfaccia: le righe comuni sono provate su tutte e quattro.
+With M2 each mode has its own interface: the common rows are tested on all four.
 
-## Differenze volute
+## Intentional differences
 
-Oltre alle note nelle tabelle:
+Besides the notes in the tables:
 
-- Nessuna dipendenza da jQuery, Bootstrap JS o Popper 1; eventi nativi. Il plugin jQuery
-  `superSelect` esiste solo caricando l'adapter facoltativo (`./jquery` o il bundle
-  `*.jquery.*`). Rispetto ai plugin jQuery originali (#10):
-  - i metodi che leggono un valore restituiscono quello del primo elemento, come `.val()`
-    di jQuery (gli originali quello dell'ultimo); `input` restituisce l'elemento DOM;
-  - le opzioni passate a un elemento già attivo non si applicano: c'è `update`;
-  - `dispose` non toglie i gestori della pagina, come non toglie i listener nativi;
-  - il payload è sull'evento e anche secondo argomento dei gestori jQuery, `(event, payload)`;
-  - un gestore di `select.super-select` riceve solo l'evento della libreria, non il `select`
-    nativo della selezione di testo.
-- Un solo componente con più modalità, scelte dall'elemento e dalle opzioni
-  (`remote`, `tags`, `autocomplete`), al posto di quattro plugin.
-- Namespace propri per classi, custom property, attributi ed eventi (`super-select`).
-- Il posizionamento usa Popper 2, come Tick Tock Picker; `container` (e il `dropdownParent`
-  di select2) diventano un'unica opzione.
-- Le icone sono SVG del tema, non font di icone.
-- Tendina (#2), rispetto a bootstrap-select:
-  - il focus resta sul bottone (combobox ARIA con `aria-activedescendant`) invece di
-    passare al menu;
-  - a menu chiuso le frecce aprono senza spostare l'option attiva;
-  - il menu sta nel top layer (Popover API) con la strategia `fixed` di Popper, invece
-    del `container` per uscire da modali e tabelle;
-  - gli eventi `show`/`hide` portano `reason` oltre a `relatedTarget`;
-  - la scelta lancia `input` oltre a `change`;
-  - le classi della `<select>` che danno l'aspetto di un campo nativo (`form-control`,
-    `custom-select`…) non passano al contenitore.
-- Ricerca interna (#3), rispetto a bootstrap-select:
-  - senza accenti di default (`liveSearchNormalize: true`);
-  - con `startsWith` ogni parola chiave vale da sola;
-  - il numero di risultati è annunciato ai lettori di schermo;
-  - nella lista virtuale i gruppi non hanno `role="group"`, ma l'etichetta e le option
-    rientrate.
-- Tema (#6), rispetto a bootstrap-select con Bootstrap 4:
-  - il bottone ha l'aspetto di `.form-control`, non di `btn-light`;
-  - l'option attiva è `#0069d9` invece di `#007bff`, per il contrasto AA;
-  - con `size: false` il menu resta nella finestra e scorre;
-  - i separatori non sono annunciati e il nome delle option con HTML è il testo visibile.
-- Form e ciclo di vita (#5), rispetto a bootstrap-select:
-  - `val(valore)` lancia `input` e `change` nativi;
-  - ci sono `update()`, `enable()` e `disable()`;
-  - il menu aperto si chiude se il campo viene tolto dalla pagina o disabilitato.
-- Ricerca remota (#7), rispetto a select2:
-  - richieste con `fetch` e `AbortController` invece di `$.ajax`; la chiusura del menu
-    annulla la richiesta in corso;
-  - senza `processResults` si accetta anche una risposta che è già un elenco;
-  - nomi di bootstrap-select dove il concetto è lo stesso: `title` (placeholder),
+- No dependency on jQuery, Bootstrap JS or Popper 1; native events. The jQuery plugin
+  `superSelect` exists only when the optional adapter is loaded (`./jquery` or the
+  `*.jquery.*` bundle). Compared to the original jQuery plugins (#10):
+  - methods that read a value return the value of the first element, like jQuery's
+    `.val()` (the originals return that of the last one); `input` returns the DOM element;
+  - options passed to an already active element are not applied: there is `update`;
+  - `dispose` does not remove the page's handlers, just as it does not remove native listeners;
+  - the payload is on the event and also the second argument of jQuery handlers, `(event, payload)`;
+  - a `select.super-select` handler receives only the library event, not the native
+    `select` event of text selection.
+- A single component with several modes, chosen by the element and the options
+  (`remote`, `tags`, `autocomplete`), instead of four plugins.
+- Own namespaces for classes, custom properties, attributes and events (`super-select`).
+- Positioning uses Popper 2, like Tick Tock Picker; `container` (and select2's
+  `dropdownParent`) become a single option.
+- Icons are theme SVGs, not icon fonts.
+- Dropdown (#2), compared to bootstrap-select:
+  - focus stays on the button (ARIA combobox with `aria-activedescendant`) instead of
+    moving to the menu;
+  - with the menu closed, the arrows open it without moving the active option;
+  - the menu is in the top layer (Popover API) with Popper's `fixed` strategy, instead
+    of the `container`, to escape modals and tables;
+  - the `show`/`hide` events carry `reason` besides `relatedTarget`;
+  - a choice fires `input` besides `change`;
+  - the `<select>` classes that give the look of a native field (`form-control`,
+    `custom-select`…) are not passed to the container.
+- Live search (#3), compared to bootstrap-select:
+  - accent-insensitive by default (`liveSearchNormalize: true`);
+  - with `startsWith` each keyword counts on its own;
+  - the number of results is announced to screen readers;
+  - in the virtual list the groups do not have `role="group"`, but the label and indented
+    options.
+- Theme (#6), compared to bootstrap-select with Bootstrap 4:
+  - the button looks like `.form-control`, not `btn-light`;
+  - the active option is `#0069d9` instead of `#007bff`, for AA contrast;
+  - with `size: false` the menu stays inside the window and scrolls;
+  - dividers are not announced and the name of options with HTML is the visible text.
+- Forms and lifecycle (#5), compared to bootstrap-select:
+  - `val(value)` fires native `input` and `change`;
+  - there are `update()`, `enable()` and `disable()`;
+  - the open menu closes if the field is removed from the page or disabled.
+- Remote search (#7), compared to select2:
+  - requests with `fetch` and `AbortController` instead of `$.ajax`; closing the menu
+    aborts the pending request;
+  - without `processResults` a response that is already a list is also accepted;
+  - bootstrap-select names where the concept is the same: `title` (placeholder),
     `maxOptions` (`maximumSelectionLength`), `container` (`dropdownParent`), `width`;
-  - al limite di `maxOptions` i risultati restano visibili con il messaggio del limite,
-    invece del solo messaggio `maximumSelected`;
-  - `escapeMarkup` non esiste: testo sempre come testo, HTML sempre ripulito, anche quello
-    dei template;
-  - eventi con il modello di Bootstrap (`select`/`selected` al posto di
-    `selecting`/`select`) ed eventi delle richieste, che select2 non ha;
-  - "Seleziona tutto" e il menu nativo di `mobile` non valgono nella ricerca remota;
-  - i chip delle scelte della multipla arrivano con la modalità tag (#8): fino ad allora il
-    bottone mostra il testo delle scelte, come la tendina multipla.
-- Tag (#8), rispetto a bootstrap-tagsinput:
-  - le frecce spostano il focus sui pulsanti dei tag, dove `Backspace` e `Canc` li tolgono,
-    invece di spostare il campo di testo tra i tag; i nuovi tag vanno in fondo (o dove dice
-    `insertTag`);
-  - `Backspace` toglie l'ultimo tag solo a campo di testo vuoto;
-  - i pulsanti dei tag hanno un nome ("Rimuovi …") e non sono nella sequenza di
-    tabulazione; aggiunte, rimozioni, duplicati e limite sono annunciati;
-  - il testo incollato con separatori (anche gli a capo) diventa più tag;
-  - `removeAll()` emette gli eventi per ogni tag;
-  - su una `<select multiple>` le option non scelte restano disponibili e non vengono
-    tutte scelte alla creazione.
-- Autocompletamento (#9), rispetto a typeahead.js e Bloodhound:
-  - un solo gruppo di opzioni (`autocomplete`) con i dataset, che includono le opzioni di
-    Bloodhound: niente oggetto `Bloodhound` da creare;
-  - confronto senza maiuscole e senza accenti; i tokenizer hanno un default (gli spazi);
-  - `Invio` con il menu aperto non invia il form anche senza un suggerimento attivo;
-  - la scelta e l'hint accettato lanciano `input` e `change` nativi;
-  - `classNames` aggiunge classi; le classi del componente restano `super-select-*`;
-  - `remote` senza `wildcard` né `prepare` manda il testo come `term` e `q`;
-  - il menu non si apre senza contenuto e i dati di `prefetch` arrivati con il campo in uso
-    aggiornano i suggerimenti.
-- Tendina multipla (#4), rispetto a bootstrap-select:
-  - "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi;
-  - `Ctrl`+`A` sceglie o toglie tutte le option visibili;
-  - il nome del bottone include il numero di scelte e il limite raggiunto viene annunciato;
-  - il testo predefinito del pulsante di chiusura è "Done"/"Fatto" (nell'originale "Close").
+  - at the `maxOptions` limit the results stay visible with the limit message,
+    instead of only the `maximumSelected` message;
+  - `escapeMarkup` does not exist: text always as text, HTML always sanitized, including
+    that of templates;
+  - events follow the Bootstrap model (`select`/`selected` instead of
+    `selecting`/`select`) and there are request events, which select2 does not have;
+  - "Select all" and the native `mobile` menu do not apply to remote search;
+  - chips for the choices of the multiple select come with the tags mode (#8): until then the
+    button shows the text of the choices, like the multiple dropdown.
+- Tags (#8), compared to bootstrap-tagsinput:
+  - the arrows move focus to the tag buttons, where `Backspace` and `Delete` remove them,
+    instead of moving the text field between the tags; new tags go at the end (or where
+    `insertTag` says);
+  - `Backspace` removes the last tag only when the text field is empty;
+  - the tag buttons have a name ("Remove …") and are not in the tab
+    sequence; additions, removals, duplicates and the limit are announced;
+  - pasted text with separators (line breaks included) becomes several tags;
+  - `removeAll()` emits the events for each tag;
+  - on a `<select multiple>` the unchosen options stay available and are not all
+    chosen on creation.
+- Autocomplete (#9), compared to typeahead.js and Bloodhound:
+  - a single option group (`autocomplete`) with the datasets, which include the Bloodhound
+    options: no `Bloodhound` object to create;
+  - case-insensitive and accent-insensitive matching; tokenizers have a default (whitespace);
+  - `Enter` with the menu open does not submit the form even without an active suggestion;
+  - the choice and the accepted hint fire native `input` and `change`;
+  - `classNames` adds classes; the component's classes stay `super-select-*`;
+  - `remote` without `wildcard` or `prepare` sends the text as `term` and `q`;
+  - the menu does not open without content, and `prefetch` data arriving while the field is in use
+    updates the suggestions.
+- Multiple dropdown (#4), compared to bootstrap-select:
+  - "Select all" and `selectAll()` respect `maxOptions` and the group limits;
+  - `Ctrl`+`A` chooses or removes all visible options;
+  - the button name includes the number of choices and reaching the limit is announced;
+  - the default text of the close button is "Done"/"Fatto" (in the original "Close").

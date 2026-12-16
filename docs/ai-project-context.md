@@ -1,352 +1,352 @@
-# Contesto e stato del progetto per gli agent AI
+# Project context and state for AI agents
 
-Questo documento raccoglie decisioni, stato dei lavori e problemi aperti, così che gli
-agent possano riprendere il lavoro senza dipendere dalla cronologia di una chat. Le
-istruzioni operative sono in [AGENTS.md](../AGENTS.md); comandi e output della build nel
-[README](../README.md); le funzioni da replicare nel [documento dei requisiti](feature-parity.md).
+This document collects decisions, work status and open issues, so that agents can pick
+up the work without depending on a chat history. Operating instructions are in
+[AGENTS.md](../AGENTS.md); commands and build output in the
+[README](../README.md); the features to replicate in the [requirements document](feature-parity.md).
 
-## Obiettivo e decisioni concordate
+## Goal and agreed decisions
 
-Super Select sostituisce, nel Manager Shellrent e in altri progetti, quattro plugin
-jQuery con un componente JavaScript senza jQuery. Nasce dalla roadmap del frontend del
-Manager ([manager-shellrent#6003](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6003)):
+Super Select replaces four jQuery plugins, in the Shellrent Manager and in other
+projects, with a JavaScript component without jQuery. It comes from the Manager frontend
+roadmap ([manager-shellrent#6003](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6003)):
 [#6195](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6195)
-descrive il componente, [#6017](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6017)
-la sua adozione nel Manager.
+describes the component, [#6017](https://dev-git.shellrent.com/shellrent-development/manager-shellrent/-/work_items/6017)
+its adoption in the Manager.
 
-- **Perché un componente nostro.** bootstrap-select piace molto ed è usato ovunque nel
-  Manager: HTML nelle option, sia nel menu sia sul bottone; ricerca interna; aspetto
-  curato e comodo. Tom Select è stato provato e non ha convinto. select2 serve quando le
-  option sono tante e si cercano via ajax. La UX a due box affiancati di multi-select
-  non piace: nel Manager diventa una tendina multipla.
-- **Obiettivo:** replicare **completamente** bootstrap-select 1.13.14 e includere select2
-  4.0.13 (ricerca remota), bootstrap-tagsinput 0.7.1 (tag) e typeahead.js 0.11.1 con
-  Bloodhound (autocompletamento). Un solo componente con più modalità.
-- Pacchetto `@shellrent/super-select`, versione iniziale `0.0.1`.
-- Autore: Tobia Zanarella. Licenza: MIT, con `LICENSE` nella root.
-- Repository pubblico [shellrent/super-select](https://github.com/shellrent/super-select)
-  su GitHub, ramo predefinito `main`; fino al 2026-12-16 era sul GitLab interno
-  (`shellrent-library/super-select`), vedi le decisioni del 2026-12-16.
-- **Distribuzione pubblica** sul registry di npm, organizzazione `shellrent`:
-  `publishConfig.access: public`, rilascio dai tag con trusted publishing e staged
-  publishing (README, "Rilascio").
-- **Struttura e stile come Tick Tock Picker:** sorgenti in `js/` e `scss/`, build con
-  Rollup e Sass (`build/`), tema autonomo con variabili Sass `!default` e custom property
-  `--super-select-*`, varianti predefinita, Bootstrap e RTL, test Vitest e Playwright,
-  CI con build, prove sui tre motori e pubblicazione da tag.
-- **Sviluppo in vibe coding** da parte di persone diverse: le regole stanno in
-  `AGENTS.md` e in questi documenti, non nella memoria di una chat.
-- **Plugin originali consultabili:** `npm run originals` ne scarica una copia in
-  `.cache/originals/` per studiarli. Si replica il comportamento con codice nostro,
-  secondo gli standard di questo repository (vedi `AGENTS.md`, "Plugin originali").
-- **Regole tecniche** già decise in manager-shellrent#6195: elemento nativo come fonte
-  del valore, eventi nativi, menu che non viene tagliato da modali e tabelle, pattern
-  ARIA combobox, HTML solo dal server e passato dal sanitizer, parte di rendering
-  separata per poter adottare più avanti `appearance: base-select`.
+- **Why our own component.** bootstrap-select is well liked and used everywhere in the
+  Manager: HTML in the options, both in the menu and on the button; live search; a
+  polished, convenient look. Tom Select was tried and did not convince. select2 is needed
+  when there are many options, searched via ajax. The two side-by-side boxes UX of
+  multi-select is not liked: in the Manager it becomes a multiple dropdown.
+- **Goal:** **fully** replicate bootstrap-select 1.13.14 and include select2
+  4.0.13 (remote search), bootstrap-tagsinput 0.7.1 (tags) and typeahead.js 0.11.1 with
+  Bloodhound (autocomplete). A single component with several modes.
+- Package `@shellrent/super-select`, initial version `0.0.1`.
+- Author: Tobia Zanarella. License: MIT, with `LICENSE` in the root.
+- Public repository [shellrent/super-select](https://github.com/shellrent/super-select)
+  on GitHub, default branch `main`; until 2026-12-16 it was on the internal GitLab
+  (`shellrent-library/super-select`), see the decisions of 2026-12-16.
+- **Public distribution** on the npm registry, organization `shellrent`:
+  `publishConfig.access: public`, release from tags with trusted publishing and staged
+  publishing (README, "Release").
+- **Structure and style like Tick Tock Picker:** sources in `js/` and `scss/`, build with
+  Rollup and Sass (`build/`), standalone theme with `!default` Sass variables and
+  `--super-select-*` custom properties, default, Bootstrap and RTL variants, Vitest and
+  Playwright tests, CI with build, tests on the three engines and publishing from tags.
+- **Developed in vibe coding** by different people: the rules live in
+  `AGENTS.md` and in these documents, not in the memory of a chat.
+- **Original plugins available for study:** `npm run originals` downloads a copy into
+  `.cache/originals/` for studying them. The behavior is replicated with our own code,
+  following the standards of this repository (see `AGENTS.md`, "Original plugins").
+- **Technical rules** already decided in manager-shellrent#6195: native element as the
+  source of the value, native events, menu not clipped by modals and tables, ARIA
+  combobox pattern, HTML only from the server and passed through the sanitizer, separate
+  rendering part so that `appearance: base-select` can be adopted later.
 
-### Decisioni del 2026-11-20
+### Decisions of 2026-11-20
 
-Prese dal manutentore dopo l'inizializzazione del repository. Non restano proposte aperte.
+Made by the maintainer after the repository was initialized. No proposals remain open.
 
-| Tema | Decisione |
+| Topic | Decision |
 | --- | --- |
-| Identità | Classe `SuperSelect`, `NAME = 'super-select'`, globale UMD `window.superSelect` |
-| Attributi HTML | `data-super-select` attiva il componente; `data-super-select-*` e `data-super-select-config` (JSON) lo configurano; sulle option `data-super-select-content`, `-subtext`, `-icon`, `-tokens`, `-divider`. Nessun alias degli attributi di bootstrap-select: nel Manager si aggiornano i partial |
-| Eventi | Come Tick Tock Picker: `<evento>.super-select`, payload come proprietà dell'evento, `show`, `hide` e gli eventi "prima" cancellabili. Cathedral, nel Manager, verrà staccata da jQuery (manager-shellrent#6025): non pone vincoli sui nomi |
-| jQuery | Il modello finale della [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8) di Tick Tock Picker (confermato il 2026-11-30, sostituisce la registrazione dentro il nucleo): nucleo senza codice jQuery, con il solo punto di estensione `setEventBridge`; adapter facoltativo `js/jquery.js` (entry `./jquery`, bundle `*.jquery.*`) che registra da solo il plugin `superSelect` se `window.jQuery` è presente, opt-out `data-super-select-no-jquery`, `registerJQuery($)`, eventi anche ai listener jQuery, nessuna dipendenza obbligatoria |
-| Inizializzazione | Il modello della [#24](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/24) di Tick Tock Picker: `init(root)`, automatica al `DOMContentLoaded`, opt-out `data-super-select-no-auto-init`, listener globali alla prima istanza |
-| Posizionamento | Come Tick Tock Picker: Popper (`@popperjs/core`) come peer dependency, bundle UMD `.bundle` che lo include, opzione `container`. L'uso del top layer (Popover API) si valuta nel task del menu |
-| Codice di base | Ripreso da Tick Tock Picker e adattato, senza il codice morto della sua [#7](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/7). Più avanti diventa un pacchetto esterno comune ai due progetti, con un piccolo refactor anche di Tick Tock Picker ([tick-tock-picker#28](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/28)) |
-| Nomi delle opzioni | Quelli di bootstrap-select dove il concetto è lo stesso (`liveSearch`, `actionsBox`, `maxOptions`, `selectedTextFormat`…); quelli di select2, tagsinput e typeahead per le altre modalità, raggruppati (`remote`, `tags`, `autocomplete`) |
-| Modalità | Scelta dall'elemento e dalle opzioni, senza un'opzione `mode`: `<select>` = tendina; con `remote` = ricerca remota; `<input>` o `<select multiple>` con `tags` = tag (come tagsinput su una select); con `autocomplete` = autocompletamento |
-| Ricerca senza accenti | Attiva di default (`liveSearchNormalize: true`), diversamente dall'originale |
-| Taglia del campo | Opzione `fieldSize` (`'sm'`, `'lg'`), oltre alle classi di taglia di Bootstrap lette come l'originale; `size` resta il numero di option visibili nel menu, come in bootstrap-select |
+| Identity | Class `SuperSelect`, `NAME = 'super-select'`, UMD global `window.superSelect` |
+| HTML attributes | `data-super-select` activates the component; `data-super-select-*` and `data-super-select-config` (JSON) configure it; on options `data-super-select-content`, `-subtext`, `-icon`, `-tokens`, `-divider`. No aliases of the bootstrap-select attributes: the Manager updates its partials |
+| Events | Like Tick Tock Picker: `<event>.super-select`, payload as event properties, `show`, `hide` and the "before" events cancelable. Cathedral, in the Manager, will be detached from jQuery (manager-shellrent#6025): it places no constraints on the names |
+| jQuery | The final model of Tick Tock Picker's [#8](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/8) (confirmed on 2026-11-30, replaces registration inside the core): core without jQuery code, with only the `setEventBridge` extension point; optional adapter `js/jquery.js` (entry `./jquery`, bundle `*.jquery.*`) that registers the `superSelect` plugin by itself if `window.jQuery` is present, opt-out `data-super-select-no-jquery`, `registerJQuery($)`, events also delivered to jQuery listeners, no mandatory dependency |
+| Initialization | The model of Tick Tock Picker's [#24](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/24): `init(root)`, automatic on `DOMContentLoaded`, opt-out `data-super-select-no-auto-init`, global listeners on the first instance |
+| Positioning | Like Tick Tock Picker: Popper (`@popperjs/core`) as a peer dependency, UMD `.bundle` bundle that includes it, `container` option. The use of the top layer (Popover API) is evaluated in the menu task |
+| Base code | Taken from Tick Tock Picker and adapted, without the dead code of its [#7](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/7). Later it becomes an external package shared by the two projects, with a small refactor of Tick Tock Picker too ([tick-tock-picker#28](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/28)) |
+| Option names | Those of bootstrap-select where the concept is the same (`liveSearch`, `actionsBox`, `maxOptions`, `selectedTextFormat`…); those of select2, tagsinput and typeahead for the other modes, grouped (`remote`, `tags`, `autocomplete`) |
+| Modes | Chosen from the element and the options, without a `mode` option: `<select>` = dropdown; with `remote` = remote search; `<input>` or `<select multiple>` with `tags` = tags (like tagsinput on a select); with `autocomplete` = autocomplete |
+| Accent-insensitive search | On by default (`liveSearchNormalize: true`), unlike the original |
+| Field size | `fieldSize` option (`'sm'`, `'lg'`), in addition to the Bootstrap size classes read as in the original; `size` remains the number of options visible in the menu, as in bootstrap-select |
 
-### Decisioni prese con la M1
+### Decisions made with M1
 
-Proposte nelle merge request GitLab da !2 a !6 e confermate dal manutentore il 2026-11-30.
+Proposed in GitLab merge requests !2 to !6 and confirmed by the maintainer on 2026-11-30.
 
-| Tema | Decisione |
+| Topic | Decision |
 | --- | --- |
-| Top layer | Il menu usa la strategia `fixed` di Popper e, dove c'è la Popover API, diventa un popover `manual` nel top layer. Serve per le `<dialog>` modali, le modali con `transform` (Bootstrap 4 durante l'animazione), le tabelle e i contenitori con `overflow`: la sola strategia `fixed` non esce da un antenato con `transform`. Senza Popover API si usa solo `fixed`. `display: 'static'` non usa né Popper né top layer. `container` resta disponibile ma non serve più per uscire dai ritagli |
-| Focus | Pattern combobox "select-only": il focus resta sul bottone, l'option attiva è indicata da `aria-activedescendant`. Con la ricerca (#3) il focus va nel campo di ricerca, combobox modificabile |
-| Aspetto e tastiera (#2) | Il bottone ha l'aspetto di un campo del form, non di `btn-light`. A menu chiuso le frecce aprono senza spostare l'option attiva, come nel pattern ARIA |
-| Struttura | La `<select>` viene spostata dentro un contenitore che ne prende il posto; le sue classi di layout passano al contenitore, quelle di un campo nativo no (elenco nel [contratto di interazione](interaction-contract.md#struttura)) |
-| `allowList` | Nome di Bootstrap 5 al posto di `whiteList`; sostituisce la lista predefinita, come in Bootstrap |
-| Liste lunghe (#3) | Il listbox è in `dropdown/list.js`: rendering normale o virtuale con righe di altezza uniforme misurate alla prima apertura, finestra mai più alta della finestra del browser. Dalla #6 la lista virtuale vale con ogni `size`. Nella lista virtuale i gruppi diventano etichette seguite dalle option, senza `role="group"`. Con `liveSearchStyle: 'startsWith'` ogni parola di `data-super-select-tokens` vale da sola. Soglie di tempo delle prove larghe per la CI (100 ms su Chromium) |
-| Limiti della multipla (#4) | "Seleziona tutto" e `selectAll()` rispettano `maxOptions` e i limiti dei gruppi (l'originale li ignora); un gruppo con limite 1 sostituisce la scelta anche con il limite totale raggiunto. `Ctrl`+`A` sceglie o toglie tutte le option visibili, perché i pulsanti delle azioni non si raggiungono con `Tab`. Il pulsante di chiusura dice "Done"/"Fatto" (nell'originale "Close") |
-| Valore da script (#5) | `refresh()` non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione c'è `update()`. `val` passa dal plugin jQuery con #10, insieme agli altri metodi che restituiscono un valore |
-| Osservazione del DOM (#5) | Nessun osservatore del valore: uno script che cambia la `<select>` lancia `change` o chiama `render`/`refresh`/`val`, come nell'originale. Solo a menu aperto un `MutationObserver` chiude il menu se il campo esce dalla pagina o viene disabilitato, altrimenti Popper lascerebbe il menu senza riferimento |
-| Tema (#6) | La variante Bootstrap riprende i valori di Bootstrap 4.6 (il Manager), con l'option attiva `#0069d9` per il contrasto AA. I token di componente si cambiano sull'host o sul menu esterno, i token semantici su qualsiasi antenato. Il menu non supera mai la finestra, anche con `size: false`, e la lista virtuale vale con ogni `size`. Niente screenshot di riferimento nella suite: font e antialiasing cambiano tra la CI e le macchine locali, e il confronto d'aspetto si fa nella pagina di confronto. Bootstrap 4 non è una devDependency (le sue dipendenze peer chiedono jQuery 3): la prova di convivenza con la 4.6 usa la copia di `npm run originals` e in CI viene saltata |
-| Correzioni trovate con #6 | Token di componente che rimandavano a se stessi (bordo del menu, sfondo delle azioni), ora vietati da un test; separatori con `role="separator"` dentro il listbox, ora solo grafici; nome delle option con HTML diverso dal testo visibile, ora uguale |
-| Test della logica DOM | jsdom come ambiente Vitest per i soli file che lo dichiarano (`// @vitest-environment jsdom`): la coverage unitaria comprende così anche la logica DOM, mentre layout e input reali restano nelle prove Playwright |
+| Top layer | The menu uses Popper's `fixed` strategy and, where the Popover API is available, becomes a `manual` popover in the top layer. This is needed for modal `<dialog>` elements, modals with `transform` (Bootstrap 4 during the animation), tables and containers with `overflow`: the `fixed` strategy alone does not escape an ancestor with `transform`. Without the Popover API only `fixed` is used. `display: 'static'` uses neither Popper nor the top layer. `container` remains available but is no longer needed to escape clipping |
+| Focus | "Select-only" combobox pattern: focus stays on the button, the active option is indicated by `aria-activedescendant`. With search (#3) focus goes into the search field, editable combobox |
+| Look and keyboard (#2) | The button looks like a form field, not like `btn-light`. With the menu closed, the arrows open it without moving the active option, as in the ARIA pattern |
+| Structure | The `<select>` is moved inside a container that takes its place; its layout classes move to the container, those of a native field do not (list in the [interaction contract](interaction-contract.md#structure)) |
+| `allowList` | Bootstrap 5 name instead of `whiteList`; it replaces the default list, as in Bootstrap |
+| Long lists (#3) | The listbox is in `dropdown/list.js`: normal or virtual rendering with rows of uniform height measured on first open, window never taller than the browser window. Since #6 the virtual list applies with any `size`. In the virtual list groups become labels followed by the options, without `role="group"`. With `liveSearchStyle: 'startsWith'` each word of `data-super-select-tokens` counts on its own. Generous time thresholds in the tests for CI (100 ms on Chromium) |
+| Multiple limits (#4) | "Select all" and `selectAll()` respect `maxOptions` and the group limits (the original ignores them); a group with limit 1 replaces the choice even when the total limit has been reached. `Ctrl`+`A` selects or deselects all visible options, because the action buttons cannot be reached with `Tab`. The close button says "Done"/"Fatto" (in the original "Close") |
+| Value from script (#5) | `refresh()` does not re-read the `data-super-select-*` attributes: to change the configuration there is `update()`. `val` goes through the jQuery plugin with #10, together with the other methods that return a value |
+| DOM observation (#5) | No value observer: a script that changes the `<select>` fires `change` or calls `render`/`refresh`/`val`, as in the original. Only while the menu is open does a `MutationObserver` close the menu if the field leaves the page or is disabled, otherwise Popper would leave the menu without a reference |
+| Theme (#6) | The Bootstrap variant takes the values of Bootstrap 4.6 (the Manager), with the active option `#0069d9` for AA contrast. Component tokens are changed on the host or on the external menu, semantic tokens on any ancestor. The menu never exceeds the window, even with `size: false`, and the virtual list applies with any `size`. No reference screenshots in the suite: fonts and antialiasing differ between CI and local machines, and the visual comparison is done in the comparison page. Bootstrap 4 is not a devDependency (its peer dependencies require jQuery 3): the coexistence test with 4.6 uses the copy from `npm run originals` and is skipped in CI |
+| Fixes found with #6 | Component tokens that referred to themselves (menu border, actions background), now forbidden by a test; separators with `role="separator"` inside the listbox, now only graphical; names of options with HTML different from the visible text, now the same |
+| DOM logic tests | jsdom as the Vitest environment only for the files that declare it (`// @vitest-environment jsdom`): the unit coverage thus also includes the DOM logic, while layout and real input remain in the Playwright tests |
 
-### Decisioni prese con la M2
+### Decisions made with M2
 
-Proposte nelle merge request GitLab !7, !8 e !9 e confermate dal manutentore il 2026-11-30.
+Proposed in GitLab merge requests !7, !8 and !9 and confirmed by the maintainer on 2026-11-30.
 
-| Tema | Decisione |
+| Topic | Decision |
 | --- | --- |
-| Nomi nella ricerca remota (#7) | I nomi di bootstrap-select dove il concetto è lo stesso: `title` (segnaposto, `placeholder` di select2), `maxOptions` (`maximumSelectionLength`), `container` (`dropdownParent`), `width`. Le altre opzioni hanno i nomi di select2; quelle di `ajax` stanno nel gruppo `remote` |
-| Attesa delle richieste | Un solo nome, `delay` (default 0, come select2), anche per il `throttle` di `rateLimitBy`; nessun `rateLimitWait` separato. Le stesse opzioni valgono per #9 |
-| Formato e header | `X-Requested-With: XMLHttpRequest` aggiunto da solo alle richieste della stessa origine, sostituibile da `headers`. Senza `processResults` si accetta anche una risposta che è già un elenco (il formato del Manager) |
-| Multipla remota | Al limite di `maxOptions` i risultati restano visibili con il messaggio del limite, invece del solo messaggio di select2: il menu è l'unico modo per togliere una scelta finché i chip non arrivano con #8. Di default la multipla remota si chiude dopo ogni scelta, come select2 |
-| Ciclo delle richieste | La chiusura del menu annulla la richiesta in corso e svuota i risultati; ogni apertura chiede di nuovo (con `cache` dalla memoria). Le `<option>` dei risultati scelti restano nella `<select>`, anche dopo `dispose()`, come in select2 |
-| Opzioni di select2 nella tendina | `allowClear`, `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, `data`, i template, `sorter` e gli eventi `select`/`selected`, `unselect`/`unselected`, `clear`/`cleared` valgono anche nella tendina; `closeOnSelect: null` segue l'originale di ogni modalità. `matcher` e `minimumResultsForSearch` valgono solo nella tendina |
-| `data()` e jQuery | `data()` passa dal plugin jQuery con #10, insieme agli altri metodi che restituiscono un valore |
-| Messaggio della ricerca | `.super-select-no-results` è diventata `.super-select-message`, con il token `--super-select-message-color`: non c'era ancora una versione pubblicata |
-| Tastiera dei tag (#8) | Le frecce spostano il focus sui pulsanti dei tag (fuori dalla sequenza di tabulazione), dove `Backspace` e `Canc` li tolgono, invece di spostare il campo di testo tra i tag come bootstrap-tagsinput; i nuovi tag vanno in fondo, o dove dice `insertTag`. `Backspace` toglie l'ultimo tag solo a campo di testo vuoto |
-| Tag su `<select multiple>` | I tag iniziali sono le option scelte (l'originale le sceglie tutte); togliere un tag deseleziona la sua option e rimuove solo le option create per i tag. Una stringa mostra il testo della sua option |
-| Oggetti e opzioni dei tag | Senza `itemValue` un oggetto dà `value` o `id` e `text` o `label` (l'originale solleva un errore). `confirmKeys` di default Invio e virgola, come l'originale: lo spazio del Manager si configura. Nomi nuovi `tags.items` (valori iniziali) e `tags.block` (tag in blocco) |
-| Eventi dei tag | `tagAdd`/`tagAdded` e `tagRemove`/`tagRemoved` con `item` e `reason`; `tagAdded` con `initial: true` per i tag della creazione; `removeAll()` li emette per ogni tag; `maxTags` emette `maxReached`. Il testo incollato si divide anche sugli a capo |
-| Autocompletamento (#9) | Un solo gruppo `autocomplete` con le opzioni di typeahead e i dataset, che includono quelle di Bloodhound (senza `datasets` il gruppo è l'unico dataset). Confronto senza maiuscole e accenti; tokenizer con default (gli spazi del testo mostrato). `delay` al posto di `rateLimitWait` (default 0); senza `wildcard` né `prepare` il testo va in `term` e `q`; `remote.cache` attivo di default |
-| Comportamento dell'autocompletamento | `Invio` a menu aperto non invia mai il form; la scelta e l'hint accettato lanciano `input` e `change` nativi; `display` al posto di `displayKey`, con `{ label, value }` che mostra `label` e scrive `value`; `classNames` aggiunge classi senza sostituire le `super-select-*`; il menu si apre solo con contenuto e con il focus nel campo; il prefetch parte alla creazione |
-| Eventi dell'autocompletamento | `highlight` per `cursorchange`, `rendered` con `query` e `suggestions`, `focus`/`blur` nativi per `active`/`idle`, `select`/`selected` con `suggestion` e `dataset`, `autocomplete`, gli eventi delle richieste con `dataset` |
+| Names in remote search (#7) | The bootstrap-select names where the concept is the same: `title` (placeholder, select2's `placeholder`), `maxOptions` (`maximumSelectionLength`), `container` (`dropdownParent`), `width`. The other options have the select2 names; those of `ajax` are in the `remote` group |
+| Request delay | A single name, `delay` (default 0, as in select2), also for the `throttle` of `rateLimitBy`; no separate `rateLimitWait`. The same options apply to #9 |
+| Format and headers | `X-Requested-With: XMLHttpRequest` added automatically to same-origin requests, replaceable through `headers`. Without `processResults` a response that is already a list (the Manager format) is also accepted |
+| Remote multiple | At the `maxOptions` limit the results stay visible with the limit message, instead of select2's message alone: the menu is the only way to remove a choice until the chips arrive with #8. By default the remote multiple closes after each choice, as in select2 |
+| Request lifecycle | Closing the menu aborts the request in progress and clears the results; each open requests again (with `cache` from memory). The `<option>` elements of the chosen results stay in the `<select>`, even after `dispose()`, as in select2 |
+| select2 options in the dropdown | `allowClear`, `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, `data`, the templates, `sorter` and the `select`/`selected`, `unselect`/`unselected`, `clear`/`cleared` events also apply to the dropdown; `closeOnSelect: null` follows the original of each mode. `matcher` and `minimumResultsForSearch` apply only to the dropdown |
+| `data()` and jQuery | `data()` goes through the jQuery plugin with #10, together with the other methods that return a value |
+| Search message | `.super-select-no-results` became `.super-select-message`, with the `--super-select-message-color` token: there was no published version yet |
+| Tags keyboard (#8) | The arrows move focus onto the tag buttons (outside the tab sequence), where `Backspace` and `Delete` remove them, instead of moving the text field between the tags as bootstrap-tagsinput does; new tags go at the end, or where `insertTag` says. `Backspace` removes the last tag only when the text field is empty |
+| Tags on `<select multiple>` | The initial tags are the selected options (the original selects them all); removing a tag deselects its option and removes only the options created for tags. A string shows the text of its option |
+| Tag objects and options | Without `itemValue` an object gives `value` or `id` and `text` or `label` (the original throws an error). `confirmKeys` defaults to Enter and comma, like the original: the Manager's space is configured. New names `tags.items` (initial values) and `tags.block` (block tags) |
+| Tag events | `tagAdd`/`tagAdded` and `tagRemove`/`tagRemoved` with `item` and `reason`; `tagAdded` with `initial: true` for the tags created on initialization; `removeAll()` emits them for each tag; `maxTags` emits `maxReached`. Pasted text is also split on line breaks |
+| Autocomplete (#9) | A single `autocomplete` group with the typeahead options and the datasets, which include the Bloodhound ones (without `datasets` the group is the only dataset). Case- and accent-insensitive matching; tokenizer with a default (the whitespace of the displayed text). `delay` instead of `rateLimitWait` (default 0); without `wildcard` or `prepare` the text goes into `term` and `q`; `remote.cache` on by default |
+| Autocomplete behavior | `Enter` with the menu open never submits the form; the choice and the accepted hint fire native `input` and `change`; `display` instead of `displayKey`, with `{ label, value }` showing `label` and writing `value`; `classNames` adds classes without replacing the `super-select-*` ones; the menu opens only with content and with focus in the field; prefetch starts on creation |
+| Autocomplete events | `highlight` for `cursorchange`, `rendered` with `query` and `suggestions`, native `focus`/`blur` for `active`/`idle`, `select`/`selected` with `suggestion` and `dataset`, `autocomplete`, the request events with `dataset` |
 
-### Decisioni prese con la M3
+### Decisions made with M3
 
-Proposte nella merge request GitLab !10 e confermate dal manutentore il 2026-11-30.
+Proposed in GitLab merge request !10 and confirmed by the maintainer on 2026-11-30.
 
-| Tema | Decisione |
+| Topic | Decision |
 | --- | --- |
-| Opzioni su un elemento già attivo (#10) | `$(el).superSelect(opzioni)` su un elemento con un'istanza non applica le opzioni, senza avvisi, come in Tick Tock Picker. Si cambiano con `update(opzioni)`, che le unisce a quelle attuali; `update()` senza argomenti non rilegge gli attributi `data-super-select-*`, perché la configurazione attuale prevale sull'HTML |
-| Getter del plugin jQuery (#10) | `val()` senza argomenti, `data`, `items` e `input` restituiscono il valore del primo elemento; `input` restituisce l'elemento DOM, non un oggetto jQuery come bootstrap-tagsinput. Un getter su un elemento senza istanza la crea, come gli altri metodi |
-| `dispose` con jQuery | Toglie i gestori del componente; quelli della pagina, jQuery e nativi, restano e ricevono gli eventi di una nuova istanza (bootstrap-select e select2 toglievano anche quelli del loro namespace) |
-| Payload ai gestori jQuery | Sull'evento e anche come secondo argomento, `(event, payload)`: jQuery sovrascrive `event.data`, e Cathedral legge i dati dall'ultimo argomento |
-| `$.event.special.select` | L'adapter aggiunge gli agganci `handle` e `_default` al jQuery della pagina: un gestore di `select.super-select` non riceve il `select` nativo della selezione di testo, e l'evento della libreria non chiama `input.select()`. Agiscono solo sul namespace `super-select` e chiamano gli agganci già presenti |
+| Options on an already active element (#10) | `$(el).superSelect(options)` on an element with an instance does not apply the options, without warnings, as in Tick Tock Picker. They are changed with `update(options)`, which merges them with the current ones; `update()` without arguments does not re-read the `data-super-select-*` attributes, because the current configuration takes precedence over the HTML |
+| jQuery plugin getters (#10) | `val()` without arguments, `data`, `items` and `input` return the value of the first element; `input` returns the DOM element, not a jQuery object as in bootstrap-tagsinput. A getter on an element without an instance creates it, like the other methods |
+| `dispose` with jQuery | Removes the component's handlers; the page's handlers, jQuery and native, remain and receive the events of a new instance (bootstrap-select and select2 also removed those of their namespace) |
+| Payload to jQuery handlers | On the event and also as the second argument, `(event, payload)`: jQuery overwrites `event.data`, and Cathedral reads the data from the last argument |
+| `$.event.special.select` | The adapter adds the `handle` and `_default` hooks to the page's jQuery: a `select.super-select` handler does not receive the native `select` of text selection, and the library event does not call `input.select()`. They act only on the `super-select` namespace and call the hooks already present |
 
-Le issue ancora aperte di Tick Tock Picker cambiano il suo comportamento attuale: si
-segue il modello **di arrivo** descritto nelle issue, non il codice di oggi, e si
-controlla la loro evoluzione prima di riprendere una parte comune. Al 2026-11-30 le #7,
-#8 e #24 sono chiuse e il loro modello è il codice di `main`; resta aperta la #28.
+The still open issues of Tick Tock Picker change its current behavior: the **target**
+model described in the issues is followed, not today's code, and their evolution is
+checked before taking over a shared part. As of 2026-11-30 #7, #8 and #24 are closed and
+their model is the code on `main`; #28 remains open.
 
-### Decisioni del 2026-12-16: GitHub e npm pubblico
+### Decisions of 2026-12-16: GitHub and public npm
 
-Prese dal manutentore prima della #11 (task 11, GH-1).
+Made by the maintainer before #11 (task 11, GH-1).
 
-| Tema | Decisione |
+| Topic | Decision |
 | --- | --- |
-| Repository | Pubblico su GitHub, [shellrent/super-select](https://github.com/shellrent/super-select); il progetto GitLab verrà dismesso. In locale il repository sta in `~/projects/github/super-select/` |
-| Storia | Portata invariata, con gli stessi commit: restano nei messaggi i riferimenti `#n` ai task e `!n` alle merge request di GitLab |
-| Issue | Migrate solo le aperte: i task 11, 12 e 13 sono [GH-1](https://github.com/shellrent/super-select/issues/1), [GH-2](https://github.com/shellrent/super-select/issues/2) e [GH-3](https://github.com/shellrent/super-select/issues/3); la migrazione è [GH-4](https://github.com/shellrent/super-select/issues/4) |
-| Pacchetto | `@shellrent/super-select` sul registry pubblico di npm, nell'organizzazione npm `shellrent` che esiste già |
-| Contenuti interni | La sezione "Uso nel Manager" e i riferimenti alle issue del Manager restano come sono |
-| Lingua | Tutta la documentazione del repository in inglese (README, `AGENTS.md`, `docs/`, `SECURITY.md`); la traduzione è [GH-7](https://github.com/shellrent/super-select/issues/7) |
-| Sito | GitHub Pages con un sottodominio per progetto, `super-select.shellrent.dev` (CNAME verso `shellrent.github.io`); il sito con documentazione e demo è un task a parte |
+| Repository | Public on GitHub, [shellrent/super-select](https://github.com/shellrent/super-select); the GitLab project will be decommissioned. Locally the repository is in `~/projects/github/super-select/` |
+| History | Carried over unchanged, with the same commits: the `#n` references to tasks and `!n` references to GitLab merge requests remain in the messages |
+| Issues | Only the open ones migrated: tasks 11, 12 and 13 are [GH-1](https://github.com/shellrent/super-select/issues/1), [GH-2](https://github.com/shellrent/super-select/issues/2) and [GH-3](https://github.com/shellrent/super-select/issues/3); the migration is [GH-4](https://github.com/shellrent/super-select/issues/4) |
+| Package | `@shellrent/super-select` on the public npm registry, in the existing `shellrent` npm organization |
+| Internal content | The "Use in the Manager" section and the references to Manager issues stay as they are |
+| Language | All repository documentation is in English (README, `AGENTS.md`, `docs/`, `SECURITY.md`); it was translated in [GH-7](https://github.com/shellrent/super-select/issues/7) |
+| Site | GitHub Pages with one subdomain per project, `super-select.shellrent.dev` (CNAME to `shellrent.github.io`); the site with documentation and demo is a separate task |
 
-### Codice di base ripreso da Tick Tock Picker
+### Base code taken from Tick Tock Picker
 
-Ripreso con #1 dal `main` di Tick Tock Picker (dopo #7, #8, #24) e adattato al namespace
-`super-select`. Differenze da riportare nel pacchetto comune (tick-tock-picker#28):
+Taken with #1 from Tick Tock Picker's `main` (after #7, #8, #24) and adapted to the
+`super-select` namespace. Differences to carry over into the shared package (tick-tock-picker#28):
 
-- `DATA_KEY` è il solo `NAME` (`super-select`), non `<prefisso>.<NAME>`: prefisso e nome
-  coincidono, così gli eventi sono `<evento>.super-select`.
-- `BaseComponent#_renderView` chiama `_focustrap?.activate()` e `_popper?.update()`:
-  Super Select tiene il focus sul proprio controllo (combobox ARIA), senza focus trap, e
-  con `display: 'static'` non ha un'istanza di Popper.
-- `util/focus-state.js` è generico (id, `data-super-select-focus-key` o posizione tra i
-  controlli), al posto della versione con celle del calendario e rulli degli orari.
-- `util/labels.js` ha i testi di Super Select e non ha `formatDuration`; `validateLabels`
-  verifica anche `locale`.
-- Da `util/index.js` restano solo le funzioni usate (`getElement`, `getUID`, `isDisabled`,
-  `isElement`, `isVisible`, `toType`); `focustrap.js` e le utilità di date e orari non
-  sono copiati.
-- `data-api.js` è scritto per un solo componente attivato da `data-super-select`, con la
-  stessa struttura di quello di Tick Tock Picker.
-- **Attributo vuoto** (decisione del 2026-11-30): indica la presenza dell'opzione, come gli
-  attributi booleani di HTML. `Manipulator` lo lascia stringa vuota e `Config` lo traduce
-  in base al tipo dichiarato (`true`, `null` o `''`). In Tick Tock Picker vale sempre `null`.
-- **JSON con `%`** (#9): `Manipulator` prova `JSON.parse` sul valore prima di
-  `decodeURIComponent`, che rifiuta i `%` di un URL come `/cerca/%QUERY`; la forma codificata
-  di Bootstrap resta come ripiego. Confermata il 2026-11-30, da riportare in Tick Tock Picker
-  (nota su tick-tock-picker#30).
-- **JSON non valido** in `data-super-select-config` (decisione del 2026-11-30): solleva
-  `TypeError` con il motivo (`Manipulator.getJsonAttribute`), invece di essere ignorato
-  come in Tick Tock Picker.
-- Le stesse due correzioni sono previste per Tick Tock Picker in
+- `DATA_KEY` is just `NAME` (`super-select`), not `<prefix>.<NAME>`: prefix and name
+  coincide, so the events are `<event>.super-select`.
+- `BaseComponent#_renderView` calls `_focustrap?.activate()` and `_popper?.update()`:
+  Super Select keeps focus on its own control (ARIA combobox), without a focus trap, and
+  with `display: 'static'` it has no Popper instance.
+- `util/focus-state.js` is generic (id, `data-super-select-focus-key` or position among
+  the controls), instead of the version with calendar cells and time wheels.
+- `util/labels.js` has the Super Select texts and has no `formatDuration`; `validateLabels`
+  also checks `locale`.
+- From `util/index.js` only the functions in use remain (`getElement`, `getUID`, `isDisabled`,
+  `isElement`, `isVisible`, `toType`); `focustrap.js` and the date and time utilities are
+  not copied.
+- `data-api.js` is written for a single component activated by `data-super-select`, with the
+  same structure as Tick Tock Picker's.
+- **Empty attribute** (decision of 2026-11-30): indicates the presence of the option, like
+  HTML boolean attributes. `Manipulator` leaves it as an empty string and `Config` translates
+  it according to the declared type (`true`, `null` or `''`). In Tick Tock Picker it is always `null`.
+- **JSON with `%`** (#9): `Manipulator` tries `JSON.parse` on the value before
+  `decodeURIComponent`, which rejects the `%` of a URL such as `/cerca/%QUERY`; Bootstrap's
+  encoded form remains as a fallback. Confirmed on 2026-11-30, to be carried over to Tick
+  Tock Picker (note on tick-tock-picker#30).
+- **Invalid JSON** in `data-super-select-config` (decision of 2026-11-30): throws
+  `TypeError` with the reason (`Manipulator.getJsonAttribute`), instead of being ignored
+  as in Tick Tock Picker.
+- The same two fixes are planned for Tick Tock Picker in
   [tick-tock-picker#30](https://dev-git.shellrent.com/shellrent-library/tick-tock-picker/-/work_items/30),
-  indipendente dalla #28 (che potrebbe non farsi); sulla #28 c'è una nota con tutte queste
-  differenze.
+  independent of #28 (which might not be done); #28 has a note with all these
+  differences.
 
-## Mappa dei sorgenti
+## Source map
 
-| Percorso | Contenuto |
+| Path | Content |
 | --- | --- |
-| `js/index.esm.js` | Entry point ESM/CommonJS: `SuperSelect`, `init`, `VERSION`; avvia l'inizializzazione automatica |
-| `js/index.umd.js` | Entry point UMD, oggetto `window.superSelect` |
-| `js/jquery.js`, `js/index.jquery.umd.js` | Adapter jQuery facoltativo (`registerJQuery`) e bundle `window.superSelectJQuery` |
-| `js/src/super-select.js` | Classe `SuperSelect`: configurazione, modalità, ciclo di vita, eventi, metodi, tastiera e scelta; la ricerca remota usa la stessa vista della tendina |
-| `js/src/dropdown/` | Tendina e ricerca remota: `model.js` (lettura della `<select>`, oggetti delle option, risultati remoti, `sorter`), `view.js` (nodi e template), `list.js` (listbox normale e virtuale), `keyboard.js` (navigazione pura), `position.js` (configurazione di Popper) |
-| `js/src/tags/` | Tag (#8): `parse.js` (opzioni, divisione del testo, accessori, logica pura), `view.js` (nodi del campo e dei tag), `tags-mode.js` (metodi della modalità tag, uniti a `SuperSelect`) |
-| `js/src/autocomplete/` | Autocompletamento (#9): `options.js` (gruppo `autocomplete` e dataset), `bloodhound.js` (tokenizer, indice, `prefetch` con localStorage, sorgente con `sufficient` e remoto), `view.js` (menu, hint, evidenziazione), `autocomplete-mode.js` (metodi uniti a `SuperSelect`, usati anche dai tag) |
-| `js/src/util/remote.js` | Motore delle richieste remote, indipendente dalla modalità (#7, poi #8 e #9): opzioni, parametri, `fetch` con `AbortController`, attesa, cache, adattatori, errori |
-| `js/src/data-api.js` | `init(root)`, inizializzazione automatica, listener globali alla prima istanza |
-| `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Codice di base ripreso da Tick Tock Picker (futuro pacchetto comune), più `util/mode.js` (`resolveMode`), `util/labels.js` (testi) e `util/search.js` (confronto e filtro della ricerca) |
-| `js/src/version.js` | Versione da `package.json` |
-| `types/` | Dichiarazioni TypeScript scritte a mano, copiate in `dist/types/` dalla build |
-| `scss/super-select.scss`, `.rtl.scss` | Entry point del tema |
-| `scss/_variables.scss` | Default Sass e fallback dei token |
-| `scss/_base.scss` | Normalizzazione dei soli elementi con namespace e attributo del tema |
-| `scss/_dropdown.scss`, `scss/_tags.scss`, `scss/_autocomplete.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Tendina, tag e autocompletamento con i loro token, colori forzati, codifica degli SVG |
-| `scss/themes/bootstrap/` | Variante con i valori di Bootstrap 4.6 |
-| `build/` | Build JS (Rollup), CSS (Sass, PostCSS), tipi, banner, rilascio, download degli originali |
-| `examples/` | Pagina di sviluppo servita da Vite, base delle prove browser; `examples/compare/` confronto con gli originali (fuori dalla CI); `examples/mock-api.mjs` rotte simulate della ricerca remota (`/examples/api/`), plugin di Vite |
-| `tests/unit/`, `tests/browser/` | Test Vitest (i file `*-dom.test.js` in jsdom) e Playwright (`support/` con la pagina di prova e axe) |
+| `js/index.esm.js` | ESM/CommonJS entry point: `SuperSelect`, `init`, `VERSION`; starts the automatic initialization |
+| `js/index.umd.js` | UMD entry point, `window.superSelect` object |
+| `js/jquery.js`, `js/index.jquery.umd.js` | Optional jQuery adapter (`registerJQuery`) and `window.superSelectJQuery` bundle |
+| `js/src/super-select.js` | `SuperSelect` class: configuration, modes, lifecycle, events, methods, keyboard and selection; remote search uses the same view as the dropdown |
+| `js/src/dropdown/` | Dropdown and remote search: `model.js` (reading the `<select>`, option objects, remote results, `sorter`), `view.js` (nodes and templates), `list.js` (normal and virtual listbox), `keyboard.js` (pure navigation), `position.js` (Popper configuration) |
+| `js/src/tags/` | Tags (#8): `parse.js` (options, text splitting, accessors, pure logic), `view.js` (field and tag nodes), `tags-mode.js` (tags mode methods, merged into `SuperSelect`) |
+| `js/src/autocomplete/` | Autocomplete (#9): `options.js` (`autocomplete` group and datasets), `bloodhound.js` (tokenizer, index, `prefetch` with localStorage, source with `sufficient` and remote), `view.js` (menu, hint, highlighting), `autocomplete-mode.js` (methods merged into `SuperSelect`, also used by tags) |
+| `js/src/util/remote.js` | Remote request engine, independent of the mode (#7, then #8 and #9): options, parameters, `fetch` with `AbortController`, delay, cache, adapters, errors |
+| `js/src/data-api.js` | `init(root)`, automatic initialization, global listeners on the first instance |
+| `js/src/base-component.js`, `js/src/dom/`, `js/src/util/` | Base code taken from Tick Tock Picker (future shared package), plus `util/mode.js` (`resolveMode`), `util/labels.js` (texts) and `util/search.js` (search matching and filtering) |
+| `js/src/version.js` | Version from `package.json` |
+| `types/` | Hand-written TypeScript declarations, copied to `dist/types/` by the build |
+| `scss/super-select.scss`, `.rtl.scss` | Theme entry points |
+| `scss/_variables.scss` | Sass defaults and token fallbacks |
+| `scss/_base.scss` | Normalization of only the namespaced elements and the theme attribute |
+| `scss/_dropdown.scss`, `scss/_tags.scss`, `scss/_autocomplete.scss`, `scss/_forced-colors.scss`, `scss/functions/` | Dropdown, tags and autocomplete with their tokens, forced colors, SVG encoding |
+| `scss/themes/bootstrap/` | Variant with the Bootstrap 4.6 values |
+| `build/` | JS build (Rollup), CSS (Sass, PostCSS), types, banner, release, download of the originals |
+| `examples/` | Development page served by Vite, basis of the browser tests; `examples/compare/` comparison with the originals (outside CI); `examples/mock-api.mjs` simulated remote search routes (`/examples/api/`), Vite plugin |
+| `tests/unit/`, `tests/browser/` | Vitest tests (the `*-dom.test.js` files in jsdom) and Playwright tests (`support/` with the test page and axe) |
 
-## Stato corrente
+## Current state
 
-- Repository inizializzato: strumenti, build, tema base, pagina di prova, CI e documentazione.
-- #1 (fondamenta): codice di base, classe `SuperSelect` senza interfaccia, configurazione,
-  modalità, testi, `init(root)`, adapter jQuery, build con Popper e bundle, pagina di
-  confronto con gli originali, [contratto del componente](component-contract.md).
-  Nessuna versione pubblicata. Piano completo nelle issue #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (sospesa finché i browser non supportano la select personalizzabile).
-- #2 (tendina singola): bottone e menu come bootstrap-select, option, gruppi, separatori,
-  sottotesti, icone, HTML ripulito, segnaposto, tastiera e ARIA combobox, Popper con top
-  layer, opzioni di aspetto e posizionamento, eventi e metodi; multipla di base, completata
-  con #4.
-  Contratti di [interazione](interaction-contract.md) e del [tema](style-contract.md).
-  I test unitari della logica DOM girano in jsdom (devDependency).
-- #3 (ricerca interna e liste lunghe): `liveSearch` con le opzioni dell'originale,
-  normalizzazione di default, token, messaggio senza risultati, annuncio `aria-live`,
-  scorrimento virtuale da 600 option; con 5.000 option l'apertura richiede circa 15 ms su
-  Chromium in locale e il filtro resta sotto la soglia di 100 ms del test.
-- #4 (tendina multipla): `selectedTextFormat`, `countSelectedText`, `maxOptions` anche per
-  gruppo con messaggi ed eventi, "Seleziona tutto"/"Deseleziona tutto", `doneButton`,
-  `selectAll()`/`deselectAll()`, `Ctrl`+`A`, nome del bottone con il conteggio.
-- #5 (form e ciclo di vita): `val`, `refresh`, `update`, `setStyle`, `enable`/`disable`,
-  validazione nativa e classi di stato, reset, `tabindex`/`autofocus`, chiusura del menu
-  per campo rimosso o disabilitato; [contratto del ciclo di vita](lifecycle-contract.md).
-- #6 (tema):
-  - variabili e token per ogni parte, documentati e verificati;
-  - variante Bootstrap con i valori di Bootstrap 4.6;
-  - chiaro, scuro e auto; taglie da `fieldSize` e dalle classi di Bootstrap;
-  - contrasto elevato, movimento ridotto, puntatore `coarse`, finestra di 320px;
-  - axe WCAG 2.2 AA; convivenza con Bootstrap 5.3 (e 4.6 in locale);
-  - [contratto del tema](style-contract.md) completo.
-- #10 (jQuery, in corso nella MR): il plugin dell'adapter raggiunge ogni metodo pubblico,
-  con i getter (`val()`, `data`, `items`, `input`) che restituiscono il valore del primo
-  elemento; eventi ai gestori jQuery con il payload anche come secondo argomento; agganci
-  in `$.event.special.select` perché `select.super-select` non riceva il `select` nativo e
-  non chiami `input.select()`; prove con jQuery 4 e 3 per ogni modalità;
-  [guida di migrazione](migration.md) con gli esempi del Manager.
-- Review della M2 (2026-11-30): confronto delle issue #7–#9 con codice, prove e documenti e
-  review indipendente del codice. Correzioni nella MR della #9:
-  - incompletezze: `limit: Infinity` (tag del Manager), `display: 'static'`
-    nell'autocompletamento, taglie dei tag allineate alla tendina (pulsante in `em`),
-    righe comuni dei requisiti aggiornate, hint in RTL provato;
-  - 11 difetti con una prova ciascuno in `m2-regressions-dom.test.js` (risultato remoto senza
-    `id`, `data()` dell'autocompletamento dopo `val()` e reset, tag tolto con il mouse
-    durante la scrittura, `Invio` nei tag con i suggerimenti aperti, valore dei tag non
-    riscritto, regione `aria-live` staccata dopo `refresh`, `render()` dell'autocompletamento,
-    motori dei suggerimenti aggiunti con `update()`, menu chiuso e riaperto da una risposta
-    immediata, `update({ data })`, oggetto di `select` di un risultato remoto) e 3 minori
-    (`hide` annullato durante una scelta, campo rimosso a menu aperto, option create per i
-    tag rimaste nella `<select>`).
-- #9 (autocompletamento, in corso nella MR): modalità `autocomplete` su un `<input>` come
-  typeahead.js con Bloodhound (dataset, sorgenti sincrone e asincrone, `local`, `prefetch`
-  con localStorage, `remote` sul motore di #7 con `prepare` e `transform`, tokenizer,
-  `sufficient`, `sorter`, template ripuliti, evidenziazione, hint, `forceSelection`), eventi,
-  formati del Manager (TypeaheadField, AutocompleteField, tag), suggerimenti dei tag con
-  `freeInput: false`, tema e axe.
-- #8 (tag, MR !8): modalità tag su `<input>` e `<select multiple>` come
-  bootstrap-tagsinput, con le opzioni nel gruppo `tags` (oggetti, limiti, duplicati,
-  separatori, incolla, `createTag`/`insertTag`/`tokenizer` di select2, tag in blocco),
-  frecce sui pulsanti dei tag, metodi `add`/`remove`/`removeAll`/`items`/`input`/`focus`
-  (anche dal plugin jQuery, tranne quelli che restituiscono un valore), eventi
-  `tagAdd`/`tagAdded`/`tagRemove`/`tagRemoved`, form, annunci, tema e axe.
-- #7 (ricerca remota, MR !7): motore delle richieste in `util/remote.js`
-  (`fetch`, `AbortController`, `delay` con debounce o throttle, `wildcard`, parametri di
-  select2, `processResults`, `transport`, `cache`, header con `X-Requested-With`, eventi
-  delle richieste); modalità `remote` con stati del menu, lunghezze minima e massima,
-  paginazione, gruppi, HTML e template ripuliti, `data()`, `data`, `allowClear`,
-  `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, eventi della scelta; `matcher`,
-  `sorter` e `minimumResultsForSearch` nella tendina. Rotte simulate per gli esempi e il
-  confronto con select2.
-- CI verificata su GitLab con la prima pipeline della MR !1 (2026-11-30): `build`, con
-  l'accesso al registry, e `test:browser` sui tre motori passano.
-- Review della M1 (2026-11-30): confronto delle issue #1–#6 con codice, prove e documenti e
-  review indipendente del codice. Correzioni nella MR della #6:
-  - metodo `mobile()`, che mancava;
-  - `<select>` raggiungibile dopo il passaggio a `mobile`;
-  - 9 difetti con una prova ciascuno in `dropdown-regressions-dom.test.js`: menu riaperto
-    su un campo disabilitato, `dispose` dentro un listener, valore scelto prima della
-    creazione perso con `title`, istanza sostituita senza nome, Popper non ricollegato
-    agli antenati che scorrono, un solo limite segnalato da "Seleziona tutto", `Alt`+`↑`
-    sulla multipla, option rimossa a menu aperto, `aria-activedescendant` verso una riga
-    non disegnata;
-  - documenti allineati.
+- Repository initialized: tooling, build, base theme, test page, CI and documentation.
+- #1 (foundations): base code, `SuperSelect` class without UI, configuration,
+  modes, texts, `init(root)`, jQuery adapter, build with Popper and bundle, comparison
+  page with the originals, [component contract](component-contract.md).
+  No published version. Full plan in issues #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (on hold until browsers support the customizable select).
+- #2 (single dropdown): button and menu like bootstrap-select, options, groups, separators,
+  subtexts, icons, sanitized HTML, placeholder, keyboard and ARIA combobox, Popper with top
+  layer, look and positioning options, events and methods; basic multiple, completed
+  with #4.
+  [Interaction](interaction-contract.md) and [theme](style-contract.md) contracts.
+  The unit tests of the DOM logic run in jsdom (devDependency).
+- #3 (live search and long lists): `liveSearch` with the original's options,
+  normalization by default, tokens, no-results message, `aria-live` announcement,
+  virtual scrolling from 600 options; with 5,000 options opening takes about 15 ms on
+  Chromium locally and filtering stays below the test's 100 ms threshold.
+- #4 (multiple dropdown): `selectedTextFormat`, `countSelectedText`, `maxOptions` also per
+  group with messages and events, "Select all"/"Deselect all", `doneButton`,
+  `selectAll()`/`deselectAll()`, `Ctrl`+`A`, button name with the count.
+- #5 (forms and lifecycle): `val`, `refresh`, `update`, `setStyle`, `enable`/`disable`,
+  native validation and state classes, reset, `tabindex`/`autofocus`, menu closing
+  when the field is removed or disabled; [lifecycle contract](lifecycle-contract.md).
+- #6 (theme):
+  - variables and tokens for every part, documented and verified;
+  - Bootstrap variant with the Bootstrap 4.6 values;
+  - light, dark and auto; sizes from `fieldSize` and from the Bootstrap classes;
+  - high contrast, reduced motion, `coarse` pointer, 320px window;
+  - axe WCAG 2.2 AA; coexistence with Bootstrap 5.3 (and 4.6 locally);
+  - complete [theme contract](style-contract.md).
+- #10 (jQuery, in progress in the MR): the adapter's plugin reaches every public method,
+  with the getters (`val()`, `data`, `items`, `input`) returning the value of the first
+  element; events to jQuery handlers with the payload also as the second argument; hooks
+  in `$.event.special.select` so that `select.super-select` does not receive the native
+  `select` and does not call `input.select()`; tests with jQuery 4 and 3 for every mode;
+  [migration guide](migration.md) with the Manager examples.
+- M2 review (2026-11-30): comparison of issues #7–#9 with code, tests and documents and
+  independent code review. Fixes in the MR of #9:
+  - gaps: `limit: Infinity` (Manager tags), `display: 'static'`
+    in autocomplete, tag sizes aligned with the dropdown (button in `em`),
+    shared rows of the requirements updated, hint in RTL tested;
+  - 11 defects with one test each in `m2-regressions-dom.test.js` (remote result without
+    `id`, autocomplete `data()` after `val()` and reset, tag removed with the mouse
+    while typing, `Enter` in tags with the suggestions open, tags value not
+    rewritten, `aria-live` region detached after `refresh`, autocomplete `render()`,
+    suggestion engines added with `update()`, menu closed and reopened by an
+    immediate response, `update({ data })`, `select` object of a remote result) and 3 minor
+    ones (`hide` canceled during a choice, field removed with the menu open, options created
+    for tags left in the `<select>`).
+- #9 (autocomplete, in progress in the MR): `autocomplete` mode on an `<input>` like
+  typeahead.js with Bloodhound (datasets, synchronous and asynchronous sources, `local`, `prefetch`
+  with localStorage, `remote` on the #7 engine with `prepare` and `transform`, tokenizer,
+  `sufficient`, `sorter`, sanitized templates, highlighting, hint, `forceSelection`), events,
+  Manager formats (TypeaheadField, AutocompleteField, tags), tag suggestions with
+  `freeInput: false`, theme and axe.
+- #8 (tags, MR !8): tags mode on `<input>` and `<select multiple>` like
+  bootstrap-tagsinput, with the options in the `tags` group (objects, limits, duplicates,
+  separators, paste, select2's `createTag`/`insertTag`/`tokenizer`, block tags),
+  arrows on the tag buttons, `add`/`remove`/`removeAll`/`items`/`input`/`focus` methods
+  (also from the jQuery plugin, except those that return a value),
+  `tagAdd`/`tagAdded`/`tagRemove`/`tagRemoved` events, forms, announcements, theme and axe.
+- #7 (remote search, MR !7): request engine in `util/remote.js`
+  (`fetch`, `AbortController`, `delay` with debounce or throttle, `wildcard`, select2
+  parameters, `processResults`, `transport`, `cache`, headers with `X-Requested-With`, request
+  events); `remote` mode with menu states, minimum and maximum lengths,
+  pagination, groups, sanitized HTML and templates, `data()`, `data`, `allowClear`,
+  `closeOnSelect`, `selectOnClose`, `scrollAfterSelect`, choice events; `matcher`,
+  `sorter` and `minimumResultsForSearch` in the dropdown. Simulated routes for the examples
+  and the comparison with select2.
+- CI verified on GitLab with the first pipeline of MR !1 (2026-11-30): `build`, with
+  registry access, and `test:browser` on the three engines pass.
+- M1 review (2026-11-30): comparison of issues #1–#6 with code, tests and documents and
+  independent code review. Fixes in the MR of #6:
+  - `mobile()` method, which was missing;
+  - `<select>` reachable after switching to `mobile`;
+  - 9 defects with one test each in `dropdown-regressions-dom.test.js`: menu reopened
+    on a disabled field, `dispose` inside a listener, value chosen before
+    creation lost with `title`, instance replaced without a name, Popper not reattached
+    to scrolling ancestors, only one limit reported by "Select all", `Alt`+`↑`
+    on the multiple, option removed with the menu open, `aria-activedescendant` pointing
+    to a row not rendered;
+  - documents aligned.
 
-## Piano di lavoro
+## Work plan
 
-Task raggruppati in fasi, segnate nel titolo delle issue come in Tick Tock Picker
-(`[M1]`, `[M2]`…). Ogni task aggiorna il documento dei requisiti, i test e, quando il
-comportamento è stabile, il relativo contratto in `docs/`. Le issue si scrivono a gruppi:
-ogni task ha la sua issue. I task da 1 a 10 sono chiusi e sono stati svolti sul GitLab
-interno, con issue dello stesso numero (`#1`–`#10` nei documenti e nei commit); i task
-aperti sono issue GitHub con una numerazione propria, citate come `GH-n`.
+Tasks grouped into phases, marked in the issue titles as in Tick Tock Picker
+(`[M1]`, `[M2]`…). Each task updates the requirements document, the tests and, when the
+behavior is stable, the related contract in `docs/`. Issues are written in groups:
+each task has its own issue. Tasks 1 to 10 are closed and were carried out on the internal
+GitLab, with issues of the same number (`#1`–`#10` in the documents and commits); the open
+tasks are GitHub issues with their own numbering, cited as `GH-n`.
 
-| Fase | Task |
+| Phase | Tasks |
 | --- | --- |
-| M1 Fondamenta e tendina | 1–6 |
-| M2 Ricerca remota, tag, autocompletamento | 7–9 |
-| M3 jQuery e distribuzione | 10–11 |
-| M4 Release candidate e Manager | 12 |
-| M5 Più avanti (sospeso) | 13 |
+| M1 Foundations and dropdown | 1–6 |
+| M2 Remote search, tags, autocomplete | 7–9 |
+| M3 jQuery and distribution | 10–11 |
+| M4 Release candidate and Manager | 12 |
+| M5 Later (on hold) | 13 |
 
-1. **Fondamenta:** codice di base ripreso da Tick Tock Picker (`BaseComponent`, eventi,
-   registro delle istanze, configurazione da JS e da attributi, sanitizer, `ResourceScope`),
-   `init(root)`, adapter jQuery facoltativo, Popper; pagina di confronto locale con
-   gli originali.
-2. **Tendina singola:** bottone, menu, option con HTML, gruppi, separatori, sottotesti,
-   icone, placeholder, disabilitati; tastiera e ARIA; posizionamento e `windowPadding`.
-3. **Ricerca interna:** `liveSearch`, `contains`/`startsWith`, normalizzazione, `data-tokens`,
-   messaggio senza risultati.
-4. **Tendina multipla:** formati del testo selezionato, `maxOptions` anche per gruppo,
-   "Seleziona tutto", pulsante di chiusura, spunta.
-5. **Form e ciclo di vita:** sincronizzazione con la select, eventi nativi, `refresh`,
-   `render`, valore da script, reset, `disabled`, `required`, `dispose`, contenuto
-   aggiunto dopo.
-6. **Tema:** variabili Sass e token dei componenti, aspetto come bootstrap-select nel tema
-   Bootstrap, chiaro/scuro, RTL, taglie, movimento ridotto, axe.
-7. **Ricerca remota:** motore delle richieste (`fetch`, attesa, annullamento, cache,
-   paginazione, adattatori, header), risultati con HTML, svuotamento, valori iniziali.
-8. **Tag:** campo con tag, tasti di conferma, limiti, duplicati, oggetti, valore separato
-   da virgole, tag su `<select multiple>`, valori creati dall'utente di select2; i
-   suggerimenti arrivano con #9.
-9. **Autocompletamento:** suggerimenti locali e remoti, più dataset, template,
-    evidenziazione, hint, selezione obbligata, suggerimenti nella modalità tag.
-10. **jQuery:** plugin `superSelect` dell'adapter completo per tutte le modalità, provato con jQuery 3.7 e 4, e guida di migrazione dai plugin originali.
-11. [GH-1](https://github.com/shellrent/super-select/issues/1) **Distribuzione:** test dei tipi, prova del pacchetto installato, esempi di integrazione,
-    contratti in `docs/`, `CHANGELOG.md`.
-12. [GH-2](https://github.com/shellrent/super-select/issues/2) **Prima release candidate** e adozione nel Manager (manager-shellrent#6017).
-13. [GH-3](https://github.com/shellrent/super-select/issues/3) **Più avanti:** modalità tendina con `appearance: base-select` quando tutti i browser
-    usati la supportano.
+1. **Foundations:** base code taken from Tick Tock Picker (`BaseComponent`, events,
+   instance registry, configuration from JS and from attributes, sanitizer, `ResourceScope`),
+   `init(root)`, optional jQuery adapter, Popper; local comparison page with
+   the originals.
+2. **Single dropdown:** button, menu, options with HTML, groups, separators, subtexts,
+   icons, placeholder, disabled; keyboard and ARIA; positioning and `windowPadding`.
+3. **Live search:** `liveSearch`, `contains`/`startsWith`, normalization, `data-tokens`,
+   no-results message.
+4. **Multiple dropdown:** selected text formats, `maxOptions` also per group,
+   "Select all", close button, check mark.
+5. **Forms and lifecycle:** synchronization with the select, native events, `refresh`,
+   `render`, value from script, reset, `disabled`, `required`, `dispose`, content
+   added later.
+6. **Theme:** Sass variables and component tokens, look like bootstrap-select in the
+   Bootstrap theme, light/dark, RTL, sizes, reduced motion, axe.
+7. **Remote search:** request engine (`fetch`, delay, abort, cache,
+   pagination, adapters, headers), results with HTML, clearing, initial values.
+8. **Tags:** field with tags, confirm keys, limits, duplicates, objects, comma-separated
+   value, tags on `<select multiple>`, select2's user-created values; the
+   suggestions arrive with #9.
+9. **Autocomplete:** local and remote suggestions, multiple datasets, templates,
+    highlighting, hint, forced selection, suggestions in tags mode.
+10. **jQuery:** complete `superSelect` plugin of the adapter for all modes, tested with jQuery 3.7 and 4, and migration guide from the original plugins.
+11. [GH-1](https://github.com/shellrent/super-select/issues/1) **Distribution:** type tests, installed package test, integration examples,
+    contracts in `docs/`, `CHANGELOG.md`.
+12. [GH-2](https://github.com/shellrent/super-select/issues/2) **First release candidate** and adoption in the Manager (manager-shellrent#6017).
+13. [GH-3](https://github.com/shellrent/super-select/issues/3) **Later:** dropdown mode with `appearance: base-select` when all the browsers
+    in use support it.
 
-## Uso nel Manager
+## Use in the Manager
 
-Vincoli che arrivano da manager-shellrent#6017 e che il componente deve permettere:
+Constraints that come from manager-shellrent#6017 and that the component must allow:
 
-- **Formati delle richieste esistenti**, senza cambiare le rotte: `GET <url>?term=<testo>`
-  con risposta `[{id, text, html?}]` (select2); `?term=` con risposta di stringhe o
-  `{label, value}` (jQuery UI); testo concatenato all'URL con risposta
-  `{<campo>: [...]}` (typeahead e tagsinput).
-- **Header** `X-Requested-With: XMLHttpRequest` su ogni richiesta: senza, il router del
-  Manager non raggiunge le azioni ajax.
-- **Valore dei tag** inviato come stringa separata da virgole.
-- **Eventi ascoltati da Cathedral** (oggi `hidden.bs.select` e `autocompleteselect`):
-  Cathedral verrà staccata da jQuery (manager-shellrent#6025); nel frattempo gli eventi
-  arrivano anche ai listener jQuery se la pagina carica l'adapter (`./jquery` o il bundle
-  `*.jquery.*`), che si registra da solo.
-- **Menu dentro modali, slide panel e filtri delle tabelle**, attivazione sul contenuto
-  aggiornato via ajax.
-- **Bootstrap 4 oggi, Bootstrap 5 dopo:** il componente non dipende da nessuno dei due.
-- **CSS dei rivenditori:** il Manager ricompila i suoi CSS con i colori del rivenditore;
-  i colori del componente devono poter arrivare da variabili Sass o custom property.
+- **Existing request formats**, without changing the routes: `GET <url>?term=<text>`
+  with response `[{id, text, html?}]` (select2); `?term=` with a response of strings or
+  `{label, value}` (jQuery UI); text appended to the URL with response
+  `{<field>: [...]}` (typeahead and tagsinput).
+- **Header** `X-Requested-With: XMLHttpRequest` on every request: without it, the
+  Manager router does not reach the ajax actions.
+- **Tags value** sent as a comma-separated string.
+- **Events listened to by Cathedral** (today `hidden.bs.select` and `autocompleteselect`):
+  Cathedral will be detached from jQuery (manager-shellrent#6025); meanwhile the events
+  also reach jQuery listeners if the page loads the adapter (`./jquery` or the
+  `*.jquery.*` bundle), which registers itself.
+- **Menus inside modals, slide panels and table filters**, activation on content
+  updated via ajax.
+- **Bootstrap 4 today, Bootstrap 5 later:** the component depends on neither.
+- **Reseller CSS:** the Manager recompiles its CSS with the reseller's colors;
+  the component's colors must be able to come from Sass variables or custom properties.
 
-## Come mantenere questa documentazione
+## How to maintain this documentation
 
-- Spostare una proposta tra le decisioni solo dopo la conferma del manutentore, con la data.
-- Aggiornare "Stato corrente" quando cambia ciò che è verificato, senza registrare come
-  fatto un lavoro non provato.
-- Quando un comportamento è stabile, descriverlo in un contratto in `docs/` e qui lasciare
-  solo il rimando.
+- Move a proposal into the decisions only after the maintainer's confirmation, with the date.
+- Update "Current state" when what is verified changes, without recording as
+  done any work that has not been tested.
+- When a behavior is stable, describe it in a contract in `docs/` and leave here
+  only the reference.

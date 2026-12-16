@@ -1,132 +1,132 @@
-# Contratto del ciclo di vita
+# Lifecycle contract
 
-Questo documento descrive valore da script, aggiornamenti, stato del campo e risorse della
-tendina (#5), come verificati dai test. Identità, configurazione ed eventi sono nel
-[contratto del componente](component-contract.md); tastiera, ARIA e form nel
-[contratto di interazione](interaction-contract.md). Le modalità `remote`, `tags` e
-`autocomplete` estenderanno questo contratto con i loro task.
+This document describes value from script, updates, field state and resources of the
+dropdown (#5), as verified by the tests. Identity, configuration and events are in the
+[component contract](component-contract.md); keyboard, ARIA and forms in the
+[interaction contract](interaction-contract.md). The `remote`, `tags` and
+`autocomplete` modes will extend this contract with their tasks.
 
-## Principio
+## Principle
 
-La `<select>` originale è la fonte del valore. Il componente non tiene una copia del valore:
-legge `option.selected` quando disegna il bottone e le option, e scrive solo
-`option.selected` quando l'utente o uno script scelgono. Invio, `FormData`, reset,
-`disabled` e `required` funzionano quindi come per la `<select>` nativa.
+The original `<select>` is the source of the value. The component does not keep a copy of the value:
+it reads `option.selected` when it renders the button and the options, and writes only
+`option.selected` when the user or a script makes a selection. Submission, `FormData`, reset,
+`disabled` and `required` therefore work as for the native `<select>`.
 
-## Metodi
+## Methods
 
-| Metodo | Comportamento |
+| Method | Behavior |
 | --- | --- |
-| `val()` | Il valore: stringa, oppure elenco dei valori di una multipla; `undefined` dopo `dispose()` |
-| `val(valore)` | Sceglie il valore (un elenco per la multipla, dove i valori che non esistono si ignorano; sulla singola un valore che non esiste lascia la `<select>` senza scelta, come `select.value`), aggiorna bottone e option, lancia `input`, `change` e `changed` con `previousValue`; restituisce il nuovo valore |
-| `render()` | Riscrive bottone, stato delle option e stato del campo dalla `<select>`; emette `rendered` |
-| `refresh()` | Ricostruisce bottone e menu leggendo di nuovo option, gruppi, separatori e stato; il menu aperto resta aperto, con l'option scelta attiva; emette `refreshed` |
-| `update(opzioni)` | Unisce le opzioni a quelle attuali e ricostruisce la vista. Una configurazione non valida solleva `TypeError` o `RangeError` e lascia l'istanza com'era; un cambio di modalità è rifiutato (`TypeError`) |
-| `setStyle(classi, 'add' \| 'remove')` | Aggiunge o toglie classi del bottone; senza secondo argomento sostituisce quelle di `style`. Il cambio entra nella configurazione e resta dopo `refresh()` e `update()` |
-| `mobile()` | Come `update({ mobile: true })`: menu nativo del dispositivo sugli schermi touch, come il metodo di bootstrap-select |
-| `enable()`, `disable()` | Cambiano `disabled` della `<select>` e aggiornano il bottone; `disable()` chiude il menu aperto |
-| `data()` | Gli oggetti delle option scelte, con i campi aggiuntivi dei risultati remoti e di `data`; `undefined` dopo `dispose()` |
-| `dispose()` | Chiude, annulla la richiesta remota in corso (senza `requestAbort`), rimuove contenitore, bottone, menu (anche da un `container` esterno), regioni `aria-live`, messaggi, listener, timer, osservatore e istanza di Popper; rimette la `<select>` dov'era con attributi e classi originali. È ripetibile; dopo, `getOrCreateInstance` crea una nuova istanza |
+| `val()` | The value: a string, or the list of values of a multiple select; `undefined` after `dispose()` |
+| `val(value)` | Selects the value (a list for the multiple, where values that do not exist are ignored; on the single select a value that does not exist leaves the `<select>` without a selection, like `select.value`), updates the button and options, dispatches `input`, `change` and `changed` with `previousValue`; returns the new value |
+| `render()` | Rewrites the button, the option state and the field state from the `<select>`; emits `rendered` |
+| `refresh()` | Rebuilds the button and the menu, reading options, groups, dividers and state again; an open menu stays open, with the selected option active; emits `refreshed` |
+| `update(options)` | Merges the options with the current ones and rebuilds the view. An invalid configuration throws `TypeError` or `RangeError` and leaves the instance as it was; a mode change is rejected (`TypeError`) |
+| `setStyle(classes, 'add' \| 'remove')` | Adds or removes button classes; without a second argument it replaces those of `style`. The change enters the configuration and persists after `refresh()` and `update()` |
+| `mobile()` | Like `update({ mobile: true })`: the device's native menu on touch screens, like the bootstrap-select method |
+| `enable()`, `disable()` | Change `disabled` of the `<select>` and update the button; `disable()` closes the open menu |
+| `data()` | The objects of the selected options, with the additional fields of the remote results and of `data`; `undefined` after `dispose()` |
+| `dispose()` | Closes, aborts the remote request in progress (without `requestAbort`), removes the container, button, menu (also from an external `container`), `aria-live` regions, messages, listeners, timers, observer and Popper instance; puts the `<select>` back where it was with its original attributes and classes. It is repeatable; afterwards, `getOrCreateInstance` creates a new instance |
 
-Con il menu aperto `refresh()` e `update()` lo lasciano aperto, ricollegano Popper agli
-antenati che scorrono e lo chiudono se intanto la `<select>` è stata disabilitata. Un
-listener di `input`, `change` o `changed` può chiamare `dispose()`: il componente si ferma
-senza errori. `refresh()` non rilegge gli attributi `data-super-select-*`: per cambiare la configurazione
-si usa `update()`. Il segnaposto `title` (l'option vuota aggiunta alla creazione) resta
-quello creato all'inizio.
+With the menu open, `refresh()` and `update()` leave it open, reattach Popper to the
+scrolling ancestors and close it if the `<select>` has been disabled in the meantime. A
+listener of `input`, `change` or `changed` can call `dispose()`: the component stops
+without errors. `refresh()` does not reread the `data-super-select-*` attributes: to change the configuration
+use `update()`. The `title` placeholder (the empty option added at creation) stays
+the one created at the start.
 
-Con i tag (#8) `val(valore)` accetta anche un elenco, unito dal delimitatore su un
-`<input>`; un `change` lanciato da uno script, `val()` e `refresh()` rileggono i tag dal
-valore dell'elemento, tenendo gli oggetti dei valori già presenti, e riscrivono
-nell'elemento i valori tenuti (senza duplicati, entro `maxTags`). `update({ tags })` applica
-ai tag presenti il nuovo delimitatore, i limiti e gli accessori. `render()` ridisegna i
-tag. Il reset del form ripristina i tag della creazione. `dispose()` lascia il valore
-nell'elemento; le option create per i tag di una `<select multiple>` restano finché sono
-scelte.
+With tags (#8) `val(value)` also accepts a list, joined by the delimiter on an
+`<input>`; a `change` dispatched by a script, `val()` and `refresh()` reread the tags from
+the element value, keeping the objects of the values already present, and write back
+to the element the kept values (without duplicates, within `maxTags`). `update({ tags })` applies
+the new delimiter, limits and accessors to the existing tags. `render()` redraws the
+tags. Form reset restores the tags present at creation. `dispose()` leaves the value
+in the element; the options created for the tags of a `<select multiple>` stay as long as they are
+selected.
 
-`update({ data })` aggiunge come option gli elementi nuovi di `data`, come alla creazione.
+`update({ data })` adds the new items of `data` as options, as at creation.
 
-Con l'autocompletamento (#9) il valore è il testo del campo: `val(testo)` lo scrive senza
-aprire i suggerimenti e lo considera scelto per `forceSelection` (dopo `val()` e dopo il
-reset `data()` è vuoto); `render()` riapplica gli attributi del campo; `refresh()`, `update()` e
-la disabilitazione chiudono il menu; `dispose()` restituisce al campo attributi e classi e
-ferma le richieste e il `prefetch` in corso.
+With autocomplete (#9) the value is the field text: `val(text)` writes it without
+opening the suggestions and considers it selected for `forceSelection` (after `val()` and after
+reset `data()` is empty); `render()` reapplies the field attributes; `refresh()`, `update()` and
+disabling close the menu; `dispose()` restores the field's attributes and classes and
+stops the requests and the `prefetch` in progress.
 
-Nella ricerca remota un nuovo rendering con il menu aperto (`refresh()`, `update()`)
-annulla la richiesta della vista precedente e ne fa una nuova con il campo di ricerca
-vuoto; `update()` svuota anche la `cache` delle risposte. Le option create dai risultati
-scelti e da `data` restano nella `<select>` anche dopo `dispose()`: contengono il valore.
+In remote search a new rendering with the menu open (`refresh()`, `update()`)
+aborts the request of the previous view and makes a new one with an empty search
+field; `update()` also clears the response `cache`. The options created from the selected
+results and from `data` stay in the `<select>` even after `dispose()`: they hold the value.
 
-## Modifiche fatte da script
+## Changes made by script
 
-Il componente non osserva la `<select>` per il valore. Uno script che cambia `select.value`
-o le option deve fare una di queste cose:
+The component does not observe the `<select>` for the value. A script that changes `select.value`
+or the options must do one of these things:
 
-- lanciare `change` sulla `<select>`: il bottone si aggiorna ed esce `changed` con il
-  payload a `null`;
-- chiamare `render()` (solo il bottone e lo stato) o `refresh()` (anche le option);
-- usare `val(valore)`.
+- dispatch `change` on the `<select>`: the button updates and `changed` is emitted with the
+  payload set to `null`;
+- call `render()` (only the button and the state) or `refresh()` (the options too);
+- use `val(value)`.
 
-Altrimenti il bottone mostra il valore precedente, come nell'originale. Lo stesso vale per
-le classi `is-invalid`/`is-valid` e per `disabled` cambiati da script a menu chiuso.
+Otherwise the button shows the previous value, as in the original. The same applies to
+the `is-invalid`/`is-valid` classes and to `disabled` changed by script while the menu is closed.
 
-L'unica osservazione del DOM è attiva **solo a menu aperto**: se il campo esce dalla pagina,
-per esempio perché una parte della pagina viene ricaricata, oppure viene disabilitato
-(anche da un `<fieldset>`), il menu si chiude (`reason: 'removed'` o `'disabled'`).
-Senza questo controllo Popper perderebbe il riferimento e il menu resterebbe in alto a
-sinistra sopra la pagina.
+The only DOM observation is active **only while the menu is open**: if the field leaves the page,
+for example because a part of the page is reloaded, or is disabled
+(also by a `<fieldset>`), the menu closes (`reason: 'removed'` or `'disabled'`).
+Without this check Popper would lose its reference and the menu would remain at the top
+left above the page.
 
-## Stato del campo
+## Field state
 
-- **Disabilitato.** Vale `disabled` della `<select>` o di un `<fieldset>` che la contiene
-  (`:disabled`). Il bottone è `disabled`, il contenitore ha `super-select-disabled`, il menu
-  non si apre e il valore non viene inviato.
-- **Validazione nativa.** Con `required` e nessun valore, l'invio è bloccato dal browser,
-  che segnala la `<select>`: il suo evento nativo `invalid` porta il campo in errore.
-  - Il contenitore riceve `super-select-is-invalid` e il bottone `aria-invalid="true"`.
-  - Il messaggio del browser (`validationMessage`) compare in
-    `.super-select-feedback`, collegato al bottone con `aria-describedby`.
-  - Il focus va al bottone.
-  - Una scelta valida toglie l'errore.
-- **Classi dell'applicazione.** `is-invalid` e `is-valid` sulla `<select>` diventano
-  `super-select-is-invalid` e `super-select-is-valid` sul contenitore, alla creazione e a
-  ogni `render()`, `refresh()` e `change`.
-- **Ordine di tabulazione.** `tabindex` e `autofocus` della `<select>` passano al bottone;
-  la `<select>` ha `tabindex="-1"` finché l'istanza è attiva.
+- **Disabled.** Determined by `disabled` of the `<select>` or of a `<fieldset>` that contains it
+  (`:disabled`). The button is `disabled`, the container has `super-select-disabled`, the menu
+  does not open and the value is not submitted.
+- **Native validation.** With `required` and no value, submission is blocked by the browser,
+  which flags the `<select>`: its native `invalid` event puts the field in an error state.
+  - The container gets `super-select-is-invalid` and the button `aria-invalid="true"`.
+  - The browser message (`validationMessage`) appears in
+    `.super-select-feedback`, linked to the button with `aria-describedby`.
+  - Focus moves to the button.
+  - A valid selection removes the error.
+- **Application classes.** `is-invalid` and `is-valid` on the `<select>` become
+  `super-select-is-invalid` and `super-select-is-valid` on the container, at creation and on
+  every `render()`, `refresh()` and `change`.
+- **Tab order.** `tabindex` and `autofocus` of the `<select>` move to the button;
+  the `<select>` has `tabindex="-1"` while the instance is active.
 
-## Form
+## Forms
 
-- **Invio.** `FormData` e l'invio contengono il valore della `<select>`, uno per la singola
-  e uno per ogni scelta della multipla (`name[]`).
-- **Reset.** Il reset del form (pulsante o `form.reset()`) riporta la `<select>` alle scelte
-  iniziali. Il componente aggiorna bottone e option subito dopo il reset del browser e
-  chiude il menu. Un reset annullato con `preventDefault()` non cambia niente.
-  - Con il segnaposto `title` il reset torna al segnaposto.
-  - Il listener è sul form a cui la `<select>` appartiene alla creazione: dopo uno
-    spostamento in un altro form serve `refresh()`.
+- **Submission.** `FormData` and the submission contain the value of the `<select>`, one for the single select
+  and one for each selection of the multiple (`name[]`).
+- **Reset.** Form reset (button or `form.reset()`) returns the `<select>` to its initial
+  selections. The component updates the button and options right after the browser reset and
+  closes the menu. A reset canceled with `preventDefault()` changes nothing.
+  - With the `title` placeholder, reset returns to the placeholder.
+  - The listener is on the form the `<select>` belongs to at creation: after
+    moving it to another form, `refresh()` is needed.
 
-## Risorse
+## Resources
 
-Le risorse di una vista sono in un `ResourceScope`: listener su bottone, menu, campo di
-ricerca, `<select>` e form, e i timer. Si rilasciano a ogni nuova vista (`refresh`,
-`update`) e con `dispose()`.
+The resources of a view are in a `ResourceScope`: listeners on the button, menu, search
+field, `<select>` and form, and the timers. They are released on every new view (`refresh`,
+`update`) and with `dispose()`.
 
-- I listener sul documento sono quelli condivisi di #1 (`click` e `keyup`).
-- Popper aggiunge i suoi listener di `scroll` e `resize` solo a menu aperto.
-- L'osservatore del DOM esiste solo a menu aperto.
-- La ricerca remota ha al massimo una richiesta in corso e un timer di attesa, annullati da
-  una nuova ricerca, dalla chiusura del menu, da una nuova vista e da `dispose()`.
+- The listeners on the document are the shared ones from #1 (`click` and `keyup`).
+- Popper adds its `scroll` and `resize` listeners only while the menu is open.
+- The DOM observer exists only while the menu is open.
+- Remote search has at most one request in progress and one wait timer, canceled by
+  a new search, by closing the menu, by a new view and by `dispose()`.
 
-Dopo apertura, chiusura e `dispose()` i listener su `document` e `window` tornano quelli
-di partenza.
+After opening, closing and `dispose()` the listeners on `document` and `window` return to
+the initial ones.
 
-## Verifiche
+## Verification
 
-| Area | Regressioni |
+| Area | Regressions |
 | --- | --- |
-| `val`, `refresh` con il menu aperto, `update` valido e rifiutato, `setStyle`, `enable`/`disable` e `fieldset`, `FormData`, reset (anche con `title`), `required`, classi di stato, `tabindex` e `autofocus`, contenuto ricaricato con `init`, campo tolto a menu aperto, listener rimasti, `dispose` con menu aperto e `container`, ricreazione | [forms.spec.js](../tests/browser/forms.spec.js) |
-| Gli stessi casi senza layout, osservatore a menu aperto, reset annullato, `mobile()` | [dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js) |
-| Tag: `val`, `change` da script, `refresh`, reset, `required`, `disabled`, `dispose` | [tags-dom.test.js](../tests/unit/tags-dom.test.js), [tags.spec.js](../tests/browser/tags.spec.js) |
-| Ricerca remota: nuova richiesta dopo `refresh` e `update` con la `cache`, `dispose` con richiesta in corso, reset ai valori iniziali | [remote-dom.test.js](../tests/unit/remote-dom.test.js), [remote.spec.js](../tests/browser/remote.spec.js) |
-| Regressioni della review della M2: `limit: Infinity`, `display: 'static'` dell'autocompletamento, risultato remoto senza `id`, `data()` dopo `val()` e reset, tag tolto con il mouse durante la scrittura, `Invio` nei tag con i suggerimenti aperti, valore dei tag riscritto dopo `val`/`refresh`/`update`, regione `aria-live` dopo `refresh`, `render()` dell'autocompletamento, suggerimenti aggiunti con `update()`, risposta asincrona immediata, `update({ data })`, oggetto di `select` di un risultato remoto, `hide` annullato e campo rimosso | [m2-regressions-dom.test.js](../tests/unit/m2-regressions-dom.test.js), [tags.spec.js](../tests/browser/tags.spec.js) |
-| Regressioni della review della M1: `refresh`/`update` con campo disabilitato, `dispose` dentro un listener, segnaposto `title` con un valore già scelto, istanza sostituita, Popper dopo un nuovo rendering, entrambi i limiti in "Seleziona tutto", `Alt`+`↑` sulla multipla, option rimossa, `aria-activedescendant` nella lista virtuale | [dropdown-regressions-dom.test.js](../tests/unit/dropdown-regressions-dom.test.js) |
+| `val`, `refresh` with the menu open, valid and rejected `update`, `setStyle`, `enable`/`disable` and `fieldset`, `FormData`, reset (also with `title`), `required`, state classes, `tabindex` and `autofocus`, content reloaded with `init`, field removed with the menu open, leftover listeners, `dispose` with the menu open and `container`, re-creation | [forms.spec.js](../tests/browser/forms.spec.js) |
+| The same cases without layout, observer with the menu open, canceled reset, `mobile()` | [dropdown-forms-dom.test.js](../tests/unit/dropdown-forms-dom.test.js) |
+| Tags: `val`, `change` from script, `refresh`, reset, `required`, `disabled`, `dispose` | [tags-dom.test.js](../tests/unit/tags-dom.test.js), [tags.spec.js](../tests/browser/tags.spec.js) |
+| Remote search: new request after `refresh` and `update` with the `cache`, `dispose` with a request in progress, reset to the initial values | [remote-dom.test.js](../tests/unit/remote-dom.test.js), [remote.spec.js](../tests/browser/remote.spec.js) |
+| Regressions from the M2 review: `limit: Infinity`, `display: 'static'` of autocomplete, remote result without `id`, `data()` after `val()` and reset, tag removed with the mouse while typing, `Enter` in tags with the suggestions open, tag value written back after `val`/`refresh`/`update`, `aria-live` region after `refresh`, `render()` of autocomplete, suggestions added with `update()`, immediate asynchronous response, `update({ data })`, `select` object of a remote result, canceled `hide` and removed field | [m2-regressions-dom.test.js](../tests/unit/m2-regressions-dom.test.js), [tags.spec.js](../tests/browser/tags.spec.js) |
+| Regressions from the M1 review: `refresh`/`update` with a disabled field, `dispose` inside a listener, `title` placeholder with a value already selected, replaced instance, Popper after a new rendering, both limits in "Select all", `Alt`+`↑` on the multiple, removed option, `aria-activedescendant` in the virtual list | [dropdown-regressions-dom.test.js](../tests/unit/dropdown-regressions-dom.test.js) |

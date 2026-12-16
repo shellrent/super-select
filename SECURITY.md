@@ -1,13 +1,10 @@
-# Sicurezza
+# Security
 
-Per segnalare una vulnerabilità di Super Select **non aprire una issue pubblica**: usa la
-[segnalazione privata di GitHub](https://github.com/shellrent/super-select/security/advisories/new)
-(scheda *Security* → *Report a vulnerability*). Indica la versione, un caso riproducibile e
-l'impatto atteso; rispondiamo appena possibile e concordiamo con te tempi e modi della
-pubblicazione della correzione.
+To report a vulnerability in Super Select, **do not open a public issue**: use
+[GitHub private vulnerability reporting](https://github.com/shellrent/super-select/security/advisories/new)
+(*Security* tab → *Report a vulnerability*). Include the version, a reproducible case and
+the expected impact; we will reply as soon as possible and agree with you on the timing
+and the way the fix is published.
 
-Ricevono correzioni di sicurezza l'ultima versione stabile e, finché non esce la `1.0.0`,
-l'ultima release candidate pubblicata con il dist-tag `next`.
-
-To report a vulnerability, please use GitHub's private vulnerability reporting instead of
-a public issue.
+Security fixes are provided for the latest stable version and, until `1.0.0` is
+released, for the latest release candidate published with the `next` dist-tag.
