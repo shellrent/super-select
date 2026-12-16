@@ -36,46 +36,51 @@ const PAGE_SIZE = 10
 
 const fold = text => text.toLocaleLowerCase('it').normalize('NFD').replace(/\p{Diacritic}/gu, '')
 
-const send = (response, status, body) => {
-  response.statusCode = status
-  response.setHeader('Content-Type', 'application/json; charset=utf-8')
-  response.setHeader('Cache-Control', 'no-store')
-  response.end(JSON.stringify(body))
-}
-
-const handle = (request, response) => {
-  const url = new URL(request.url, 'http://localhost')
-  const route = url.pathname.replace(/^\/+/, '')
-  const term = fold(url.searchParams.get('term') ?? '')
+/**
+ * The answer of a route, without Node or the DOM: the development server sends it, and
+ * the demos of the documentation site answer their requests with it in the browser.
+ * `route` is the path after /examples/api/, `headers` has lower-case names.
+ * @param {{ route: string, searchParams: URLSearchParams, headers?: Record<string, string> }} request
+ * @returns {{ status: number, body: unknown, delay: number }}
+ */
+export const answer = ({ route, searchParams, headers = {} }) => {
+  const term = fold(searchParams.get('term') ?? '')
   const found = CITIES.filter(city => fold(city.text).includes(term))
   const [base, rest = ''] = route.split(/\/(.*)/s)
   if (base === 'typeahead' || base === 'tags') {
     const text = fold(decodeURIComponent(rest))
     if (base === 'typeahead') {
-      send(response, 200, { cities: CITIES.filter(city => fold(city.text).includes(text)).map(city => city.text) })
-    } else {
-      const regions = [...new Set(CITIES.map(city => city.region))].filter(region => fold(region).includes(text))
-      send(response, 200, { regions: regions.map(region => ({ value: fold(region).replace(/\W+/g, '-'), text: region })) })
+      return { status: 200, body: { cities: CITIES.filter(city => fold(city.text).includes(text)).map(city => city.text) }, delay: 0 }
     }
-  } else if (route === 'autocomplete') {
-    send(response, 200, found.map(city => ({ label: `${city.text} (${city.region})`, value: city.text })))
-  } else if (route === 'prefetch') {
-    send(response, 200, CITIES.map(city => city.text))
-  } else if (route === 'error') {
-    send(response, 500, { error: 'Errore simulato' })
-  } else if (route === 'cities-paged') {
-    const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
-    const results = found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ id, text, region }) => ({ id, text, region }))
-    send(response, 200, { results, pagination: { more: page * PAGE_SIZE < found.length } })
-  } else if (route === 'cities' || route === 'slow') {
-    if (request.headers['x-requested-with'] !== 'XMLHttpRequest') {
-      send(response, 400, { error: 'Richiesta non ajax' })
-      return
-    }
-    setTimeout(() => send(response, 200, found), route === 'slow' ? 1500 : 150)
-  } else {
-    send(response, 404, { error: 'Rotta sconosciuta' })
+    const regions = [...new Set(CITIES.map(city => city.region))].filter(region => fold(region).includes(text))
+    return { status: 200, body: { regions: regions.map(region => ({ value: fold(region).replace(/\W+/g, '-'), text: region })) }, delay: 0 }
   }
+  if (route === 'autocomplete') {
+    return { status: 200, body: found.map(city => ({ label: `${city.text} (${city.region})`, value: city.text })), delay: 0 }
+  }
+  if (route === 'prefetch') return { status: 200, body: CITIES.map(city => city.text), delay: 0 }
+  if (route === 'error') return { status: 500, body: { error: 'Errore simulato' }, delay: 0 }
+  if (route === 'cities-paged') {
+    const page = Math.max(1, Number(searchParams.get('page')) || 1)
+    const results = found.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ id, text, region }) => ({ id, text, region }))
+    return { status: 200, body: { results, pagination: { more: page * PAGE_SIZE < found.length } }, delay: 0 }
+  }
+  if (route === 'cities' || route === 'slow') {
+    if (headers['x-requested-with'] !== 'XMLHttpRequest') return { status: 400, body: { error: 'Richiesta non ajax' }, delay: 0 }
+    return { status: 200, body: found, delay: route === 'slow' ? 1500 : 150 }
+  }
+  return { status: 404, body: { error: 'Rotta sconosciuta' }, delay: 0 }
+}
+
+const handle = (request, response) => {
+  const url = new URL(request.url, 'http://localhost')
+  const { status, body, delay } = answer({ route: url.pathname.replace(/^\/+/, ''), searchParams: url.searchParams, headers: request.headers })
+  setTimeout(() => {
+    response.statusCode = status
+    response.setHeader('Content-Type', 'application/json; charset=utf-8')
+    response.setHeader('Cache-Control', 'no-store')
+    response.end(JSON.stringify(body))
+  }, delay)
 }
 
 /** Vite plugin with the routes of /examples/api/. */

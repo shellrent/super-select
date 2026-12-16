@@ -1,4 +1,4 @@
-<p align="center">
+<p align="center" class="readme-logo">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/shellrent/super-select/main/docs/assets/super-select-logo-dark.svg">
     <img src="https://raw.githubusercontent.com/shellrent/super-select/main/docs/assets/super-select-logo.svg" alt="Super Select" width="530">
@@ -14,6 +14,8 @@
   <a href="https://github.com/shellrent/super-select/actions/workflows/ci.yml"><img src="https://github.com/shellrent/super-select/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/npm/l/@shellrent/super-select" alt="MIT license"></a>
 </p>
+
+**[Documentation and demos](https://super-select.shellrent.dev/)**
 
 Super Select is one framework-independent component with four modes. It replaces four
 jQuery plugins, with their behavior and options:
@@ -190,6 +192,9 @@ scheme. Tokens, variants and classes are in the [theme contract](docs/style-cont
 
 ## Documentation
 
+The [documentation site](https://super-select.shellrent.dev/) has these documents and
+[live demos](https://super-select.shellrent.dev/demos) of every mode.
+
 - [Component contract](docs/component-contract.md): options, attributes, events, methods.
 - [Interaction contract](docs/interaction-contract.md): keyboard, mouse, menu, search, tags, autocomplete.
 - [Lifecycle contract](docs/lifecycle-contract.md): forms, values from scripts, `refresh`, `dispose`.
@@ -231,6 +236,9 @@ shows each original plugin next to Super Select; it requires `npm run originals`
 | `npm run test:package` | `npm pack`, installation in a temporary project and checks of the installed package |
 | `npm run test:integrations` | Production builds of the integration examples and their tests in three engines |
 | `npm run check` | Lint, unit tests, build, types, package, integrations and component tests in Chromium |
+| `npm run docs:dev` | Documentation site with live reload ([VitePress](https://vitepress.dev/)) |
+| `npm run docs:build` / `npm run docs:preview` | Builds the site into `.vitepress/dist` and serves it on port 4185 |
+| `npm run test:site` | Builds the site and tests its pages and demos in three engines |
 | `npm run originals` | Downloads the original plugins, jQuery 3.7.1 and Bootstrap 4.6.2 into `.cache/originals/` (see [AGENTS.md](AGENTS.md#original-plugins)) |
 | `npm pack` | Build and creation of a local npm archive |
 

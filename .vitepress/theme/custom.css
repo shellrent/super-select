@@ -1,0 +1,87 @@
+/* Brand colors from the logo, for links and buttons of the site. */
+:root {
+  --vp-c-brand-1: #6d42e8;
+  --vp-c-brand-2: #7c55f0;
+  --vp-c-brand-3: #8b61ff;
+  --vp-c-brand-soft: rgb(139 97 255 / 14%);
+}
+
+.dark {
+  --vp-c-brand-1: #b597ff;
+  --vp-c-brand-2: #a781ff;
+  --vp-c-brand-3: #8b61ff;
+}
+
+/* The README logo is for GitHub and npm: the site shows the cover instead. */
+.readme-logo {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.site-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 2rem;
+  border-radius: 1rem;
+}
+
+/* A demo: the live fields, then the code that creates them. */
+.demo {
+  display: grid;
+  gap: .5rem;
+  max-width: 32rem;
+  padding: 1.25rem;
+  margin: 1rem 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: .75rem;
+}
+
+.demo label {
+  font-weight: 600;
+}
+
+.demo output {
+  font-family: var(--vp-font-family-mono);
+  font-size: .875rem;
+  color: var(--vp-c-text-2);
+}
+
+/* The README badges stay on one line, as on GitHub. */
+.vp-doc p[align="center"] {
+  text-align: center;
+}
+
+.vp-doc p[align="center"] img {
+  display: inline-block;
+  margin: 0 .125rem;
+}
+
+/* The autocomplete keeps the text field of the application, as typeahead.js: on this
+   site the application style is a simple form field, with a class of the application:
+   the hint copies its box and font. */
+.demo .form-field {
+  width: 100%;
+  padding: .375rem .75rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--vp-c-text-1);
+  border: 1px solid var(--vp-c-border);
+  border-radius: .375rem;
+}
+
+.demo .form-field:focus {
+  border-color: var(--vp-c-brand-1);
+  outline: 2px solid var(--vp-c-brand-soft);
+}

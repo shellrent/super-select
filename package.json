@@ -25,7 +25,7 @@
     "build:css": "node build/styles.mjs",
     "lint": "npm run lint:js && npm run lint:css",
     "lint:js": "eslint . --max-warnings 0",
-    "lint:css": "stylelint \"scss/**/*.scss\" \"examples/**/*.css\"",
+    "lint:css": "stylelint \"scss/**/*.scss\" \"examples/**/*.css\" \".vitepress/theme/*.css\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -37,7 +37,11 @@
     "test:integrations:build": "node tests/integrations/check.mjs",
     "check": "npm run lint && npm test && npm run build && tsc -p tests/types/tsconfig.json && tsc -p tests/types/tsconfig.bundler.json && npm run test:package && npm run test:integrations:build && playwright test --config playwright.integrations.config.mjs --project=chromium && playwright test --project=chromium",
     "originals": "node build/originals.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "docs:dev": "vitepress dev",
+    "docs:build": "vitepress build",
+    "docs:preview": "vitepress preview --port 4185",
+    "test:site": "npm run docs:build && playwright test --config playwright.site.config.mjs"
   },
   "main": "dist/js/super-select.cjs",
   "module": "dist/js/super-select.esm.mjs",
@@ -85,6 +89,7 @@
     "stylelint": "^18.2.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
+    "vitepress": "^1.6.4",
     "vitest": "^5.1.2"
   },
   "browserslist": [

@@ -1,6 +1,6 @@
 # Checks shared by the CI and the release workflows: lint, unit tests with coverage,
 # build, type tests, the installed package and the npm archive, then the component
-# suites and the integration examples on the three engines. The `build` artifact
+# suites, the integration examples and the documentation site on the three engines. The `build` artifact
 # (dist/ and the archive in .cache/packages/) is what the release workflow publishes.
 name: Checks
 
@@ -86,6 +86,7 @@ jobs:
           if-no-files-found: ignore
           path: test-results/
 
+  # The integration examples and the documentation site, built for production.
   integrations:
     name: Integrations (${{ matrix.browser }})
     needs: build
@@ -112,6 +113,8 @@ jobs:
       - run: npm run test:integrations:build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --config playwright.integrations.config.mjs --project=${{ matrix.browser }}
+      - run: npm run docs:build
+      - run: npx playwright test --config playwright.site.config.mjs --project=${{ matrix.browser }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
