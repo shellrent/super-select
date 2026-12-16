@@ -199,7 +199,7 @@ Taken with #1 from Tick Tock Picker's `main` (after #7, #8, #24) and adapted to 
 - #1 (foundations): base code, `SuperSelect` class without UI, configuration,
   modes, texts, `init(root)`, jQuery adapter, build with Popper and bundle, comparison
   page with the originals, [component contract](component-contract.md).
-  No published version. Full plan in issues #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (on hold until browsers support the customizable select).
+  Full plan in issues #1–#13: M1 #1–#6, M2 #7–#9, M3 #10–#11, M4 #12, M5 #13 (on hold until browsers support the customizable select).
 - #2 (single dropdown): button and menu like bootstrap-select, options, groups, separators,
   subtexts, icons, sanitized HTML, placeholder, keyboard and ARIA combobox, Popper with top
   layer, look and positioning options, events and methods; basic multiple, completed
@@ -223,6 +223,10 @@ Taken with #1 from Tick Tock Picker's `main` (after #7, #8, #24) and adapted to 
   - high contrast, reduced motion, `coarse` pointer, 320px window;
   - axe WCAG 2.2 AA; coexistence with Bootstrap 5.3 (and 4.6 locally);
   - complete [theme contract](style-contract.md).
+- GH-2 (task 12, first release candidate): version `0.1.0-rc.0` and its changelog entry,
+  prepared in the release pull request. The first publication is manual
+  (`build/release.mjs --direct`), then the trusted publisher is configured on npmjs.com;
+  adoption in the Manager follows.
 - GH-1 (task 11, distribution): declarations checked against the code
   (`types-contract.test.js`: options of every group, labels, methods, events) with typed
   payloads for native listeners (`HTMLElementEventMap`) and jQuery handlers; TypeScript

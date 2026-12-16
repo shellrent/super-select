@@ -8,8 +8,10 @@ numbers of the tasks completed before the move to GitHub.
 
 ## [Unreleased]
 
-First development cycle. No version has been published yet; the first release candidate
-will be `0.1.0-rc.0`, with the `next` dist-tag.
+## [0.1.0-rc.0] - 2026-12-16
+
+First release candidate, published on npm with the `next` dist-tag. It covers the four
+modes of the original plugins, the optional jQuery adapter and the verified distribution.
 
 ### Added
 
@@ -41,3 +43,6 @@ will be `0.1.0-rc.0`, with the `next` dist-tag.
   concatenated in a vendor bundle, Vite, jQuery, Alpine, Next.js) (GH-1).
 - Public repository on GitHub and publication on the public npm registry with trusted
   publishing and staged approval (GH-4).
+
+[Unreleased]: https://github.com/shellrent/super-select/compare/v0.1.0-rc.0...HEAD
+[0.1.0-rc.0]: https://github.com/shellrent/super-select/releases/tag/v0.1.0-rc.0

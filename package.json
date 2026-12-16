@@ -1,6 +1,6 @@
 {
   "name": "@shellrent/super-select",
-  "version": "0.0.1",
+  "version": "0.1.0-rc.0",
   "private": false,
   "description": "Framework-independent select, remote search, tags and autocomplete without jQuery.",
   "author": "Tobia Zanarella",
