@@ -1,12 +1,11 @@
 # Super Select
 
-`@shellrent-library/super-select`: tendina di selezione, ricerca remota, tag e
+`@shellrent/super-select`: tendina di selezione, ricerca remota, tag e
 autocompletamento in JavaScript, senza jQuery.
 Autore: Tobia Zanarella. Licenza del progetto: MIT.
 
-Il repository è sul [GitLab interno](https://dev-git.shellrent.com/shellrent-library/super-select),
-progetto privato ID `168`. Il pacchetto è configurato per il registry npm del progetto
-con `private: false`; l'accesso dipende dai permessi GitLab.
+Repository: [github.com/shellrent/super-select](https://github.com/shellrent/super-select).
+Pacchetto pubblico su npm: [`@shellrent/super-select`](https://www.npmjs.com/package/@shellrent/super-select).
 
 ## Scopo
 
@@ -154,7 +153,7 @@ I file generati non sono versionati. Export: la root, `/jquery`, `/css`, `/css/r
 ### jQuery facoltativo
 
 Il nucleo non contiene codice jQuery. Chi usa jQuery carica anche l'adapter
-(`import '@shellrent-library/super-select/jquery'` oppure il bundle
+(`import '@shellrent/super-select/jquery'` oppure il bundle
 `super-select.jquery.bundle.js`): se `window.jQuery` esiste registra da solo
 `$.fn.superSelect` e inoltra gli eventi ai listener jQuery. Per un jQuery non globale c'è
 `registerJQuery($)`; `data-super-select-no-jquery` sul `<body>` disattiva l'adapter.
@@ -176,55 +175,60 @@ L'entry point Sass è `scss/super-select.scss`. I default hanno `!default` in
 `scss/_variables.scss` e si configurano prima del primo caricamento del modulo:
 
 ```scss
-@use "pkg:@shellrent-library/super-select" with (
+@use "pkg:@shellrent/super-select" with (
   $primary: #12654a,
   $border-radius: .25rem
 );
 ```
 
 Oppure, senza il NodePackageImporter di Sass,
-`@use "node_modules/@shellrent-library/super-select/scss/super-select" with (…)`.
+`@use "node_modules/@shellrent/super-select/scss/super-select" with (…)`.
 Le classi generate usano il prefisso `super-select-` e le custom property
 `--super-select-`: si possono cambiare anche a runtime, senza ricompilare. Caricare
 una sola variante CSS; non servono Bootstrap, reset o font esterni.
 
-## Registry interno GitLab
+## Distribuzione
 
-- Progetto: [shellrent-library/super-select](https://dev-git.shellrent.com/shellrent-library/super-select), ID `168`.
-- Remote SSH: `git@dev-git.shellrent.com:shellrent-library/super-select.git`.
-- Registry del progetto: `https://dev-git.shellrent.com/api/v4/projects/168/packages/npm/`.
-- `.npmrc` associa lo scope `@shellrent-library` a questo endpoint e legge il token da
-  `NPM_TOKEN`. `publishConfig.registry` fissa la stessa destinazione per la pubblicazione.
-
-La [pipeline](.gitlab-ci.yml) esegue lint, test unitari, build e prove sui tre motori.
-Si pubblica **solo da un tag di rilascio**, come in Tick Tock Picker:
-
-1. In una merge request cambiare la versione senza creare il tag, per esempio
-   `npm version preminor --preid rc --no-git-tag-version` (da `0.0.1` a `0.1.0-rc.0`).
-2. Dopo il merge creare da `main` il tag `v<versione>`.
-3. Nella pipeline del tag, dopo il successo dei job, avviare a mano `publish:npm`.
-   Il job usa `CI_JOB_TOKEN` e pubblica l'archivio prodotto da `build`; fallisce se
-   il tag non corrisponde alla versione o se la versione esiste già. Le prerelease
-   vanno sul dist-tag `next`, le versioni stabili su `latest`.
-
-I tag `v*` vanno protetti (**Settings > Repository > Protected tags**), con creazione
-consentita solo ai Maintainer.
-
-### Installazione da un altro progetto
-
-Si usa il **deploy token del gruppo `shellrent-library`** con `read_package_registry`,
-salvato nel Syspass aziendale, e l'endpoint npm di gruppo, che non dipende dall'ID
-del progetto:
-
-```ini
-@shellrent-library:registry=https://dev-git.shellrent.com/api/v4/groups/shellrent-library/-/packages/npm/
-//dev-git.shellrent.com/api/v4/groups/shellrent-library/-/packages/npm/:_authToken=${NPM_TOKEN}
-```
-
-Nel progetto che usa la libreria si committano le due righe lasciando `${NPM_TOKEN}`;
-in locale e in CI `NPM_TOKEN` contiene il deploy token. Non committare mai il token.
+Il pacchetto è pubblico sul registry di npm, con lo scope dell'organizzazione `shellrent`:
 
 ```sh
-npm install @shellrent-library/super-select        # versione stabile (latest)
-npm install @shellrent-library/super-select@next   # release candidate
+npm install @shellrent/super-select        # versione stabile (latest)
+npm install @shellrent/super-select@next   # release candidate
 ```
+
+### Rilascio
+
+La [CI](.github/workflows/ci.yml) esegue su ogni pull request e su `main` lint, test
+unitari con coverage, build, archivio npm e prove sui tre motori
+([controlli comuni](.github/workflows/checks.yml)). Si pubblica **solo da un tag di
+rilascio**, come in Tick Tock Picker:
+
+1. In una pull request cambiare la versione senza creare il tag, per esempio
+   `npm version preminor --preid rc --no-git-tag-version` (da `0.0.1` a `0.1.0-rc.0`).
+2. Dopo il merge creare da `main` il tag `v<versione>` e inviarlo.
+3. Il [workflow di rilascio](.github/workflows/release.yml) ripete i controlli e, se
+   passano, esegue `build/release.mjs` nell'environment `npm`: l'archivio verificato
+   viene messo in attesa su npm (`npm stage publish`) con il trusted publishing (OIDC,
+   nessun token). Lo script fallisce se il tag non corrisponde alla versione o se la
+   versione esiste già. Le prerelease vanno sul dist-tag `next`, le versioni stabili
+   su `latest`.
+4. Un owner dell'organizzazione npm approva la versione nella scheda *Staged Packages*
+   del pacchetto su npmjs.com (o con `npm stage approve <id>`), con la 2FA: solo allora
+   è pubblicata, con la provenance.
+
+**Prima pubblicazione.** Il trusted publisher si configura nelle impostazioni di un
+pacchetto che esiste già, quindi la prima versione la pubblica a mano un owner, con la
+2FA, dall'archivio verificato dal workflow del tag:
+
+```sh
+rm -rf .cache/packages
+gh run download <id-del-run> -n build      # dist/ e .cache/packages/ del run del tag
+npm login
+RELEASE_TAG=v<versione> node build/release.mjs --direct --dry-run
+RELEASE_TAG=v<versione> node build/release.mjs --direct
+```
+
+Poi, in *Settings* del pacchetto su npmjs.com: trusted publisher GitHub Actions
+(`shellrent`, `super-select`, workflow `release.yml`, environment `npm`) e
+*Require two-factor authentication and disallow tokens*. Dalla versione successiva vale
+il flusso sopra.

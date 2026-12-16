@@ -1,8 +1,14 @@
-// Publishes the archive verified by the CI `build` job to the internal GitLab npm
-// registry. Only release tags may publish: the tag must match `v<version>` of the
-// package, prereleases go to the `next` dist-tag and stable versions to `latest`,
-// and a version that already exists in the registry stops the job with a clear error
-// instead of relying on the registry's rejection.
+// Publishes the archive verified by the `build` job of the release workflow to the
+// public npm registry. Only release tags may publish: the tag must match `v<version>`
+// of the package, prereleases go to the `next` dist-tag and stable versions to
+// `latest`, and a version that already exists in the registry stops the job with a
+// clear error instead of relying on the registry's rejection.
+//
+// By default the archive is staged (`npm stage publish`, authenticated by trusted
+// publishing): it goes live only when a maintainer approves it on npmjs.com with 2FA.
+// `--direct` publishes at once with `npm publish`, for the first version of the
+// package, which a maintainer publishes by hand because trusted publishing can only be
+// configured on a package that exists.
 import { execFile } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -20,7 +26,7 @@ const SEMVER = /^(?<core>\d+\.\d+\.\d+)(?:-(?<prerelease>[0-9A-Za-z-]+(?:\.[0-9A
  */
 export function resolveRelease({ tag, version }) {
   if (!tag) {
-    throw new Error('Publishing is only allowed from a release tag (CI_COMMIT_TAG is empty).')
+    throw new Error('Publishing is only allowed from a release tag (no tag in RELEASE_TAG or GITHUB_REF_NAME).')
   }
 
   const match = SEMVER.exec(version)
@@ -33,6 +39,33 @@ export function resolveRelease({ tag, version }) {
   }
 
   return { version, distTag: match.groups.prerelease ? 'next' : 'latest' }
+}
+
+/**
+ * The release tag: `RELEASE_TAG` when set (manual publishing), otherwise the tag that
+ * started the GitHub Actions workflow. A branch run has no tag.
+ * @param {Record<string, string | undefined>} env
+ * @returns {string | undefined}
+ */
+export function releaseTag(env) {
+  if (env.RELEASE_TAG) {
+    return env.RELEASE_TAG
+  }
+
+  return env.GITHUB_REF_TYPE === 'tag' ? env.GITHUB_REF_NAME : undefined
+}
+
+/**
+ * The npm arguments that publish the archive: staged by default, direct on request.
+ * @param {{ archive: string, distTag: string, direct?: boolean, dryRun?: boolean }} options
+ * @returns {string[]}
+ */
+export function publishArguments({ archive, distTag, direct = false, dryRun = false }) {
+  return [
+    ...(direct ? ['publish'] : ['stage', 'publish']),
+    archive, '--tag', distTag, '--access', 'public', '--ignore-scripts',
+    ...(dryRun ? ['--dry-run'] : [])
+  ]
 }
 
 /**
@@ -65,7 +98,7 @@ async function publishedVersions(name) {
 async function main() {
   const root = join(fileURLToPath(import.meta.url), '../..')
   const metadata = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-  const { version, distTag } = resolveRelease({ tag: process.env.CI_COMMIT_TAG, version: metadata.version })
+  const { version, distTag } = resolveRelease({ tag: releaseTag(process.env), version: metadata.version })
 
   const directory = join(root, '.cache/packages')
   const archives = (await readdir(directory)).filter(file => file.endsWith('.tgz'))
@@ -78,10 +111,10 @@ async function main() {
 
   // `--dry-run` runs every check and lets npm report the archive without uploading it.
   const dryRun = process.argv.includes('--dry-run')
-  console.log(`${dryRun ? 'Dry run: would publish' : 'Publishing'} ${metadata.name}@${version} with dist-tag "${distTag}".`)
-  const { stdout, stderr } = await run('npm', [
-    'publish', join(directory, expected), '--tag', distTag, '--ignore-scripts', ...(dryRun ? ['--dry-run'] : [])
-  ])
+  const direct = process.argv.includes('--direct')
+  const action = direct ? 'publish' : 'stage for approval'
+  console.log(`${dryRun ? 'Dry run: would ' : ''}${action} ${metadata.name}@${version} with dist-tag "${distTag}".`)
+  const { stdout, stderr } = await run('npm', publishArguments({ archive: join(directory, expected), distTag, direct, dryRun }))
   process.stdout.write(stdout)
   process.stderr.write(stderr)
 }

@@ -418,7 +418,7 @@ Modello finale di tick-tock-picker#8. Il nucleo non contiene codice jQuery: un t
 la stringa `jquery` nei sorgenti del nucleo e nei bundle compilati, chunk compresi. Senza
 l'adapter, la presenza di `window.jQuery` non cambia nulla: niente plugin né eventi jQuery.
 
-L'adapter è `@shellrent-library/super-select/jquery` (sorgente `js/jquery.js`) oppure il
+L'adapter è `@shellrent/super-select/jquery` (sorgente `js/jquery.js`) oppure il
 bundle `super-select.jquery.bundle.js`. Caricato in una pagina con `window.jQuery`,
 registra subito `$.fn.superSelect`; se jQuery arriva dopo, lo registra al
 `DOMContentLoaded`. `registerJQuery($)` lo registra su un'istanza non globale; la

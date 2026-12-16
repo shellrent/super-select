@@ -12,8 +12,8 @@ accessibilità e convivenza con il CSS dell'applicazione. Il comportamento è ne
 Caricare **una sola** variante CSS, oltre al JavaScript:
 
 ```js
-import '@shellrent-library/super-select/css'            // tema predefinito
-import '@shellrent-library/super-select/css/bootstrap'  // variante Bootstrap
+import '@shellrent/super-select/css'            // tema predefinito
+import '@shellrent/super-select/css/bootstrap'  // variante Bootstrap
 ```
 
 | CSS sotto `dist/css/` | Export | Scopo |
@@ -30,14 +30,14 @@ incorporati e usati come maschere, colorati con il colore del testo.
 L'entry point Sass è `scss/super-select.scss` (export `sass` della root):
 
 ```scss
-@use "pkg:@shellrent-library/super-select" with (
+@use "pkg:@shellrent/super-select" with (
   $primary: #12654a,
   $dropdown-option-padding-x: 1rem
 );
 ```
 
 Senza il `NodePackageImporter` di Sass si usa il percorso
-`node_modules/@shellrent-library/super-select/scss/super-select`. La variante Bootstrap è
+`node_modules/@shellrent/super-select/scss/super-select`. La variante Bootstrap è
 `scss/themes/bootstrap/bootstrap.scss`, configurabile allo stesso modo.
 
 ## Principi

@@ -303,7 +303,7 @@ describe('autocomplete', () => {
   })
 
   it('keeps the request of a new query when the open menu is left empty, and opens again with its answer', async () => {
-    // Firefox in CI (pipeline 23660): the answer to "p" opened the menu, "pa" emptied it
+    // Firefox in CI (GitLab pipeline 23660): the answer to "p" opened the menu, "pa" emptied it
     // and closing it aborted the request of "pa", so the suggestions never came.
     const answers = []
     vi.stubGlobal('fetch', vi.fn((url, init) => new Promise((resolve, reject) => {
