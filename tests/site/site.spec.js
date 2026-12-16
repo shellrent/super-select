@@ -8,7 +8,7 @@ const PAGES = ['/', '/demos', '/docs/component-contract', '/docs/interaction-con
 
 const watchErrors = page => {
   const errors = []
-  page.on('pageerror', error => errors.push(error.message))
+  page.on('pageerror', error => errors.push(`${page.url()}: ${error.message}`))
   // Only the errors of the site: Firefox also reports the cookies refused to the badges of GitHub.
   page.on('console', message => message.type() === 'error' && !/^https?:\/\/(?!127\.0\.0\.1)/.test(message.location().url) && errors.push(message.text()))
   return errors
@@ -23,6 +23,9 @@ test('every page opens without errors and its links to the site resolve', async 
   for (const path of PAGES) {
     const response = await page.goto(path)
     expect(response.status(), path).toBe(200)
+    // VitePress prefetches the pages linked from this one: leaving before they arrive
+    // makes Firefox abort them and report it as an error of the page.
+    await page.waitForLoadState('networkidle')
     await expect(page.locator('h1'), path).toHaveCount(1)
     for (const href of await page.locator('a[href^="/"]').evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute('href')))) {
       links.add(href.split('#')[0])
