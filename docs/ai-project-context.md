@@ -223,10 +223,11 @@ Taken with #1 from Tick Tock Picker's `main` (after #7, #8, #24) and adapted to 
   - high contrast, reduced motion, `coarse` pointer, 320px window;
   - axe WCAG 2.2 AA; coexistence with Bootstrap 5.3 (and 4.6 locally);
   - complete [theme contract](style-contract.md).
-- GH-2 (task 12, first release candidate): version `0.1.0-rc.0` and its changelog entry,
-  prepared in the release pull request. The first publication is manual
-  (`build/release.mjs --direct`), then the trusted publisher is configured on npmjs.com;
-  adoption in the Manager follows.
+- GH-2 (task 12, first release candidate): `0.1.0-rc.0` published on npm on
+  2026-12-16 by hand (`dist-tags` `latest` and `next`), from the archive verified by the
+  tag run; staging the new package also created the placeholder `0.0.0-stage`. The
+  trusted publisher (`release.yml`) is configured and is validated by `0.1.0-rc.1`, the
+  first release through the workflow. Adoption in the Manager follows.
 - GH-1 (task 11, distribution): declarations checked against the code
   (`types-contract.test.js`: options of every group, labels, methods, events) with typed
   payloads for native listeners (`HTMLElementEventMap`) and jQuery handlers; TypeScript

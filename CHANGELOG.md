@@ -8,6 +8,16 @@ numbers of the tasks completed before the move to GitHub.
 
 ## [Unreleased]
 
+## [0.1.0-rc.1] - 2026-12-16
+
+Second release candidate, the first one published by the release workflow, with trusted
+publishing and provenance. The component does not change.
+
+### Changed
+
+- Release documentation: the archive of the tag run is downloaded into an empty folder,
+  and the first publication asks for the 2FA in the terminal (GH-2).
+
 ## [0.1.0-rc.0] - 2026-12-16
 
 First release candidate, published on npm with the `next` dist-tag. It covers the four
@@ -44,5 +54,6 @@ modes of the original plugins, the optional jQuery adapter and the verified dist
 - Public repository on GitHub and publication on the public npm registry with trusted
   publishing and staged approval (GH-4).
 
-[Unreleased]: https://github.com/shellrent/super-select/compare/v0.1.0-rc.0...HEAD
+[Unreleased]: https://github.com/shellrent/super-select/compare/v0.1.0-rc.1...HEAD
+[0.1.0-rc.1]: https://github.com/shellrent/super-select/compare/v0.1.0-rc.0...v0.1.0-rc.1
 [0.1.0-rc.0]: https://github.com/shellrent/super-select/releases/tag/v0.1.0-rc.0
