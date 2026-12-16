@@ -59,7 +59,7 @@ Without Sass's `NodePackageImporter`, use the path
 
 - **Default.** Tick Tock Picker palette: primary `#5856d6`, menu with shadow, radius
   `.375rem`.
-- **Bootstrap.** The Bootstrap 4.6 values, like bootstrap-select 1.13 in the Manager:
+- **Bootstrap.** The Bootstrap 4.6 values, like bootstrap-select 1.13 with Bootstrap 4:
   - field like `.form-control`: border `#ced4da`, text `#495057`, focus `#80bdff` with
     a light blue ring, radius `.25rem`;
   - menu like `.dropdown-menu`, without shadow;

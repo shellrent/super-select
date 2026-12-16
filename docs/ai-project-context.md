@@ -223,12 +223,26 @@ Taken with #1 from Tick Tock Picker's `main` (after #7, #8, #24) and adapted to 
   - high contrast, reduced motion, `coarse` pointer, 320px window;
   - axe WCAG 2.2 AA; coexistence with Bootstrap 5.3 (and 4.6 locally);
   - complete [theme contract](style-contract.md).
-- #10 (jQuery, in progress in the MR): the adapter's plugin reaches every public method,
+- GH-1 (task 11, distribution): declarations checked against the code
+  (`types-contract.test.js`: options of every group, labels, methods, events) with typed
+  payloads for native listeners (`HTMLElementEventMap`) and jQuery handlers; TypeScript
+  checks in `tests/types/`; the installed archive in `tests/package/`; integration
+  examples (UMD, concatenated `vendor.js`, Vite, jQuery, Alpine, Next.js) built for
+  production and tested in the three engines; README rewritten for the public, with the
+  logo in `docs/assets/` and runnable examples (`readme.spec.js`);
+  [distribution contract](distribution-contract.md); `CHANGELOG.md`. Public documents no
+  longer mention the Manager: its migration examples moved to
+  [manager-migration.md](manager-migration.md).
+  Known limit: in the Bootstrap variant `$primary` has no effect, because the colors that
+  derive from it are fixed to the Bootstrap 4 values; configure the single variables
+  (`$dropdown-option-active-bg`, `$input-focus-border-color`, the focus ring).
+- #10 (jQuery): the adapter's plugin reaches every public method,
   with the getters (`val()`, `data`, `items`, `input`) returning the value of the first
   element; events to jQuery handlers with the payload also as the second argument; hooks
   in `$.event.special.select` so that `select.super-select` does not receive the native
   `select` and does not call `input.select()`; tests with jQuery 4 and 3 for every mode;
-  [migration guide](migration.md) with the Manager examples.
+  [migration guide](migration.md), with the Manager examples now in
+  [manager-migration.md](manager-migration.md).
 - M2 review (2026-11-30): comparison of issues #7–#9 with code, tests and documents and
   independent code review. Fixes in the MR of #9:
   - gaps: `limit: Infinity` (Manager tags), `display: 'static'`
@@ -242,7 +256,7 @@ Taken with #1 from Tick Tock Picker's `main` (after #7, #8, #24) and adapted to 
     immediate response, `update({ data })`, `select` object of a remote result) and 3 minor
     ones (`hide` canceled during a choice, field removed with the menu open, options created
     for tags left in the `<select>`).
-- #9 (autocomplete, in progress in the MR): `autocomplete` mode on an `<input>` like
+- #9 (autocomplete): `autocomplete` mode on an `<input>` like
   typeahead.js with Bloodhound (datasets, synchronous and asynchronous sources, `local`, `prefetch`
   with localStorage, `remote` on the #7 engine with `prepare` and `transform`, tokenizer,
   `sufficient`, `sorter`, sanitized templates, highlighting, hint, `forceSelection`), events,
@@ -342,6 +356,11 @@ Constraints that come from manager-shellrent#6017 and that the component must al
 - **Bootstrap 4 today, Bootstrap 5 later:** the component depends on neither.
 - **Reseller CSS:** the Manager recompiles its CSS with the reseller's colors;
   the component's colors must be able to come from Sass variables or custom properties.
+
+How the current uses of the plugins in the Manager map to Super Select (partials,
+`PluginHandler.js`, `FormManager`, Cathedral) is in the internal
+[Manager migration examples](manager-migration.md). Public documents (README, contracts,
+migration guide, GitHub Pages) do not mention the Manager (decision of 2026-12-16).
 
 ## How to maintain this documentation
 

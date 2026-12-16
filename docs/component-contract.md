@@ -194,13 +194,13 @@ replaces the whole group. Functions can only be passed from JavaScript.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | `null`, `array` | `null` | Initial tags (values or objects) instead of the element value, like `data-tagsvalues` in the Manager |
+| `items` | `null`, `array` | `null` | Initial tags (values or objects) instead of the element value |
 | `itemValue`, `itemText`, `itemTitle` | `null`, field, `function` | `null` | Value, text and title of an object; without them, an object gives `value` or `id` and `text` or `label`, a string is both value and text (on a `<select>` the text is that of its option) |
 | `tagClass` | `null`, `string`, `function` | `null` | Additional tag classes, also as a function of the item |
 | `freeInput` | `boolean` | `true` | Typed text becomes a tag; with `itemValue` only through `createTag` |
 | `addOnBlur` | `boolean` | `true` | The text becomes a tag when the field loses focus |
 | `maxTags`, `maxChars` | `null`, `number` | `null` | Maximum number of tags; length at which the text becomes a tag |
-| `confirmKeys` | `string[]` | `['Enter', ',']` | `KeyboardEvent.key` values that confirm the tag (the Manager adds `' '`) |
+| `confirmKeys` | `string[]` | `['Enter', ',']` | `KeyboardEvent.key` values that confirm the tag (add `' '` to confirm with the space bar) |
 | `delimiter` | `string` | `','` | Separator of the values of an `<input>` |
 | `delimiterRegex` | `null`, `RegExp`, `string` | `null` | Splits the value of an `<input>` instead of `delimiter` |
 | `cancelConfirmKeysOnEmpty` | `boolean` | `false` | With an empty field the confirm keys have their normal effect (Enter submits the form) |
@@ -232,7 +232,7 @@ autocomplete })` replaces the whole group. Functions can only be passed from Jav
 | `name` | `null`, `string` | `dataset-<n>` | Name, also in the `super-select-dataset-<name>` class and in the events |
 | `source` | `null`, `array`, `function` | `null` | A list (local data) or `(query, sync, async)` like typeahead |
 | `async` | `null`, `boolean` | `null` | Whether asynchronous results arrive; by default from the source |
-| `limit` | `number` | `5` | Maximum number of suggestions; also `Infinity`, like the Manager's tags |
+| `limit` | `number` | `5` | Maximum number of suggestions; also `Infinity` |
 | `display` | `null`, field, `function` | `null` | Text written in the field; without it, a string or `value`, `text`, `label` of an object (in tags the tag text) |
 | `templates` | `null`, `object` | `null` | `notFound`, `pending`, `header`, `footer` (HTML text or a function of `{ query, suggestions, dataset }`) and `suggestion` (a function of the suggestion); HTML always sanitized, or a node |
 | `local` | `null`, `array` | `null` | Indexed local data |
@@ -245,7 +245,7 @@ autocomplete })` replaces the whole group. Functions can only be passed from Jav
 
 The parameters of a search are `{ term, _type: 'query' }` and, for the next page,
 `{ term, _type: 'query:append', page }`, as in select2; `term` is always a string,
-empty on opening. Without `processResults` the Manager format, `GET <url>?term=`
+empty on opening. Without `processResults` the select2 format, `GET <url>?term=`
 with the response `[{ id, text, html }]`, works as is.
 
 Disallowed values of `size`, `display`, `dropdownAlignRight`, `width` (`true`),
