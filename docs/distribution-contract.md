@@ -136,6 +136,7 @@ integration examples in Chromium and the component tests in Chromium.
 | [tests/package/check.mjs](../tests/package/check.mjs) | A real archive installed in a temporary project: metadata, content, export targets, Sass entries with configuration, imports without a DOM, declarations compiled without the development dependencies of the library, no jQuery in the core bundles and chunks |
 | [tests/integrations](../tests/integrations/browser.spec.js) | Production builds of every example from the installed archive, in Chromium, Firefox and WebKit: choice, tags, `FormData`, reset, and unmount and mount again in Alpine and Next.js |
 | [readme.spec.js](../tests/browser/readme.spec.js) | The usage examples of the README run without errors |
+| [tests/site](../tests/site/site.spec.js) | The documentation site: pages, links, demos, dark mode and cleanup, in the three engines |
 | [distribution.spec.js](../tests/browser/distribution.spec.js), [data-api.spec.js](../tests/browser/data-api.spec.js), [jquery.spec.js](../tests/browser/jquery.spec.js) | Built files in the browser, initialization from HTML, jQuery 3.7 and 4 |
 
 The [CI workflow](../.github/workflows/ci.yml) runs on pull requests and on `main` with
@@ -144,10 +145,33 @@ Node 24 and `npm ci`; the jobs are in the shared [checks workflow](../.github/wo
 - **Lint, unit tests and build:** lint, unit tests with coverage, build, types, installed
   package and the npm archive; `dist/` and the archive are the `build` artifact.
 - **Components:** the component tests in Chromium, Firefox and WebKit.
-- **Integrations:** the examples built from the installed archive, in the three engines.
+- **Integrations:** the examples built from the installed archive and the documentation
+  site, in the three engines.
 
 Reports and traces of failures stay for seven days. The rulesets of the repository require
 these checks and the CodeQL results before a pull request is merged into `main`.
+
+## Documentation site
+
+The site at [super-select.shellrent.dev](https://super-select.shellrent.dev/) is built with
+VitePress from the repository (`.vitepress/config.mjs`):
+
+- the README is the home page, with the cover instead of the logo;
+- the public documents are its pages: the contracts, the migration guide and the
+  changelog. Internal documents are excluded;
+- relative links to files that are not pages (tests, examples, workflows, internal
+  documents) are rewritten to GitHub, so the same Markdown works on GitHub and on the
+  site. Any other dead link fails the build;
+- the [demos](https://super-select.shellrent.dev/demos) (`site/demos.md`) run every mode
+  from the sources. The remote routes are answered in the browser by the same function
+  as the development server (`answer()` of `examples/mock-api.mjs`). The fields are
+  created after the page is mounted, with `init()`, and disposed when it is left.
+
+The [Pages workflow](../.github/workflows/pages.yml) builds and deploys the site at every
+push to `main`. The integration job of the CI builds it and runs
+[tests/site](../tests/site/site.spec.js) in the three engines: every page without errors
+and with valid links, the demos with their values, the dark mode, and the cleanup when the
+demos page is left.
 
 ## Publication
 

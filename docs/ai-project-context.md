@@ -132,6 +132,7 @@ Made by the maintainer before #11 (task 11, GH-1).
 | Package | `@shellrent/super-select` on the public npm registry, in the existing `shellrent` npm organization |
 | Internal content | The "Use in the Manager" section and the references to Manager issues stay as they are |
 | Language | All repository documentation is in English (README, `AGENTS.md`, `docs/`, `SECURITY.md`); it was translated in [GH-7](https://github.com/shellrent/super-select/issues/7) |
+| Site generator | VitePress (stable), with the repository as its source; the README is the home page (GH-20) |
 | Site | GitHub Pages with one subdomain per project, `super-select.shellrent.dev` (CNAME to `shellrent.github.io`); the site with documentation and demo is a separate task |
 
 ### Base code taken from Tick Tock Picker
@@ -223,6 +224,11 @@ Taken with #1 from Tick Tock Picker's `main` (after #7, #8, #24) and adapted to 
   - high contrast, reduced motion, `coarse` pointer, 320px window;
   - axe WCAG 2.2 AA; coexistence with Bootstrap 5.3 (and 4.6 locally);
   - complete [theme contract](style-contract.md).
+- GH-20 (documentation site): VitePress at super-select.shellrent.dev, built from the
+  README and the public documents with the links to other files rewritten to GitHub;
+  English demos of every mode with the remote routes answered in the browser by
+  `answer()` of `examples/mock-api.mjs`; Pages workflow on `main`; site tests in the
+  integration job of the CI.
 - GH-2 (task 12, first release candidate): `0.1.0-rc.0` published on npm on
   2026-12-16 by hand (`dist-tags` `latest` and `next`), from the archive verified by the
   tag run; staging the new package also created the placeholder `0.0.0-stage`. The

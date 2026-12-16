@@ -8,6 +8,11 @@ numbers of the tasks completed before the move to GitHub.
 
 ## [Unreleased]
 
+### Added
+
+- Documentation site with live demos of every mode at
+  [super-select.shellrent.dev](https://super-select.shellrent.dev/) (GH-20).
+
 ## [0.1.0-rc.1] - 2026-12-16
 
 Second release candidate, the first one published by the release workflow, with trusted

@@ -197,6 +197,10 @@ faithfully:
   keyboard, forms and events.
 - The usage examples of the README run in `tests/browser/readme.spec.js`: keep them
   runnable when the API changes.
+- `npm run test:site`: builds the documentation site (`.vitepress/`, `site/`) and tests
+  its pages and demos. The site publishes the README and the public documents listed in
+  `PAGES` of `.vitepress/config.mjs`: add a new public document there. Relative links to
+  other files are rewritten to GitHub; the build fails on any other dead link.
 - Choose the checks according to the change; for documentation-only changes, verify
   links, commands and `git diff --check`.
 - In the final report, state what changed, which checks were run and any limits or

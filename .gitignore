@@ -9,6 +9,8 @@ coverage/
 out/
 .astro/
 .vite/
+.vitepress/dist/
+.vitepress/cache/
 *.tsbuildinfo
 *.tgz
 playwright-report/
