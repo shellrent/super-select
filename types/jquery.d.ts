@@ -1,5 +1,12 @@
 /// <reference types="jquery" />
-import type { SuperSelect, SuperSelectData, SuperSelectOptions, SuperSelectTagItem } from './index.js'
+import type { SuperSelect, SuperSelectData, SuperSelectEventMap, SuperSelectOptions, SuperSelectTagItem } from './index.js'
+
+/** The payload of an event, without the members of `Event`. */
+export type SuperSelectPayload<Name extends keyof SuperSelectEventMap> = Omit<SuperSelectEventMap[Name], keyof Event>
+
+/** A jQuery event of Super Select: the payload is on the event and is the second argument of the handler. */
+export type JQuerySuperSelectEvent<Name extends keyof SuperSelectEventMap, Element = HTMLElement> =
+  JQuery.TriggeredEvent<Element> & SuperSelectPayload<Name>
 
 /**
  * `$.fn.superSelect`: every public method of `SuperSelect` (#10). The methods that read a
@@ -28,7 +35,9 @@ export interface JQuerySuperSelectPlugin {
 export function registerJQuery(jQuery: JQueryStatic): void
 
 declare global {
-  interface JQuery {
+  interface JQuery<TElement = HTMLElement> {
+    on<Name extends keyof SuperSelectEventMap>(events: Name, handler: (this: TElement, event: JQuerySuperSelectEvent<Name, TElement>, payload: SuperSelectPayload<Name>) => unknown): this
+    one<Name extends keyof SuperSelectEventMap>(events: Name, handler: (this: TElement, event: JQuerySuperSelectEvent<Name, TElement>, payload: SuperSelectPayload<Name>) => unknown): this
     superSelect: JQuerySuperSelectPlugin
   }
 }

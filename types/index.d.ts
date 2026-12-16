@@ -386,17 +386,23 @@ export interface SuperSelectClearEvent extends Event {
   readonly data: SuperSelectData[]
 }
 
-/** `request` (cancelable): the request about to start. */
-export interface SuperSelectRequestEvent extends Event {
+/** The events of the requests also report the dataset of the autocomplete that made them. */
+interface SuperSelectRemoteEvent extends Event {
   readonly params: SuperSelectQueryParams
+  /** Autocomplete: the name of the dataset; absent in the remote search. */
+  readonly dataset?: string | null
+}
+
+/** `request` (cancelable): the request about to start. */
+export interface SuperSelectRequestEvent extends SuperSelectRemoteEvent {
   readonly url: string
   readonly method: string
   readonly headers: Record<string, string>
+  readonly credentials: RequestCredentials
   readonly body: string | null
 }
 
-export interface SuperSelectResponseEvent extends Event {
-  readonly params: SuperSelectQueryParams
+export interface SuperSelectResponseEvent extends SuperSelectRemoteEvent {
   readonly results: SuperSelectItem[]
   readonly pagination: { more: boolean }
   readonly cached: boolean
@@ -404,12 +410,17 @@ export interface SuperSelectResponseEvent extends Event {
   readonly response: unknown
 }
 
-export interface SuperSelectRequestErrorEvent extends Event {
-  readonly params: SuperSelectQueryParams
+export interface SuperSelectRequestErrorEvent extends SuperSelectRemoteEvent {
   /** 'network', 'http', 'parse', 'format', 'transport' or 'request'. */
   readonly reason: string
   readonly status: number | null
   readonly error: Error
+}
+
+/** `rendered`: after creation and `render()`; the autocomplete adds the query and its suggestions. */
+export interface SuperSelectRenderedEvent extends Event {
+  readonly query?: string
+  readonly suggestions?: unknown[]
 }
 
 export interface SuperSelectEventMap {
@@ -418,7 +429,7 @@ export interface SuperSelectEventMap {
   'hide.super-select': SuperSelectToggleEvent
   'hidden.super-select': SuperSelectToggleEvent
   'loaded.super-select': Event
-  'rendered.super-select': Event
+  'rendered.super-select': SuperSelectRenderedEvent
   'refreshed.super-select': Event
   'changed.super-select': SuperSelectChangedEvent
   'maxReached.super-select': Event
@@ -431,7 +442,7 @@ export interface SuperSelectEventMap {
   'cleared.super-select': SuperSelectClearEvent
   'request.super-select': SuperSelectRequestEvent
   'response.super-select': SuperSelectResponseEvent
-  'requestAbort.super-select': Event & { readonly params: SuperSelectQueryParams }
+  'requestAbort.super-select': SuperSelectRemoteEvent
   'requestError.super-select': SuperSelectRequestErrorEvent
   'autocomplete.super-select': SuperSelectSuggestionEvent
   'highlight.super-select': SuperSelectSuggestionEvent
@@ -504,3 +515,8 @@ export class SuperSelect {
  * (and root itself). Throws the error of an invalid element, or an AggregateError.
  */
 export function init(root?: Document | Element | DocumentFragment): void
+
+declare global {
+  /** Types the payload of `addEventListener(SuperSelect.eventName('changed'), …)`. */
+  interface HTMLElementEventMap extends SuperSelectEventMap {}
+}

@@ -2,7 +2,7 @@
 // dataset, those of Bloodhound. Without `datasets` the group itself is the only dataset.
 import { normalizeRemote } from '../util/remote.js'
 
-const TypeaheadDefault = Object.freeze({
+export const TypeaheadDefault = Object.freeze({
   minLength: 1,
   highlight: false,
   hint: true,
@@ -28,7 +28,7 @@ export const DatasetDefault = Object.freeze({
   sorter: null
 })
 
-const PrefetchDefault = Object.freeze({
+export const PrefetchDefault = Object.freeze({
   url: null,
   cache: true,
   cacheKey: null,
