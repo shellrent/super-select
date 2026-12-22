@@ -12,7 +12,9 @@ country.on(SuperSelect.eventName('changed'), (event, payload) => {
   void payload.previousValue
 })
 $('#order').on('submit', event => event.preventDefault())
-if (import.meta.hot) import.meta.hot.dispose(() => {
+// A statement that starts with `import.meta` is a syntax error for CodeQL.
+const hot = import.meta.hot
+if (hot) hot.dispose(() => {
   country.off(SuperSelect.EVENT_KEY)
   country.add(labels).superSelect('dispose')
 })

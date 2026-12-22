@@ -10,4 +10,6 @@ country.addEventListener(SuperSelect.eventName('changed'), () => {
   document.querySelector('#value').textContent = country.value
 })
 document.querySelector('#order').addEventListener('submit', event => event.preventDefault())
-if (import.meta.hot) import.meta.hot.dispose(() => instances.forEach(instance => instance.dispose()))
+// A statement that starts with `import.meta` is a syntax error for CodeQL.
+const hot = import.meta.hot
+if (hot) hot.dispose(() => instances.forEach(instance => instance.dispose()))
