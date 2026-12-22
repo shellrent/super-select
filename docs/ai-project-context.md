@@ -229,6 +229,10 @@ Taken with #1 from Tick Tock Picker's `main` (after #7, #8, #24) and adapted to 
   English demos of every mode with the remote routes answered in the browser by
   `answer()` of `examples/mock-api.mjs`; Pages workflow on `main`; site tests in the
   integration job of the CI.
+- `overrides` in `package.json` gives VitePress 1.6.4 the version 6.4.6 of Vite, accepted by its
+  Vue plugin: the 5.x it asks for has known vulnerabilities in its development server and no
+  fix. Remove it when a stable VitePress uses a fixed Vite. It concerns only the site: the
+  project itself uses Vite 8, and the package does not contain it.
 - GH-2 (task 12, first release candidate): `0.1.0-rc.0` published on npm on
   2026-12-16 by hand (`dist-tags` `latest` and `next`), from the archive verified by the
   tag run; staging the new package also created the placeholder `0.0.0-stage`. The
